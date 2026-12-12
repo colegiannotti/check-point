@@ -1,0 +1,143 @@
+# Checkpoint — Build Plan
+
+SPEC.md says **what** the app does. This file says **in what order we build it**. PROGRESS.md says **where the last session stopped**.
+
+## How to use this file
+
+- **One task per session.** Start a session, read PLAN.md and PROGRESS.md, do the first unchecked task, stop. Small tasks keep each diff small enough to actually read, and keep Claude's context focused.
+- **A task is done only when its "Done when" line is true** and typecheck + tests pass. Then check the box in the same commit as the work.
+- **Tasks marked 👤 are Cole's** (accounts, devices, decisions). Claude can prepare them but can't finish them.
+- **Plans change.** If a task turns out too big, split it here before starting. If a decision changes, update SPEC.md too. Never silently skip a task: strike it through with a one-line reason.
+- Task IDs (P1.3 etc.) are stable. Reference them in commit messages and PROGRESS.md, e.g. `P1.3: playtime estimation`.
+
+**Why phases in this order:** pure logic first, because it's testable without a browser and it's where the subtle bugs live (playtime gaps, auto-close times, import migrations). Screens come after, as thin layers that call tested logic. Same idea as writing and simulating PLC function blocks before wiring up the HMI.
+
+---
+
+## Phase 0 — Repo and tooling
+
+Goal: an empty app that builds, tests, deploys, and has a green CI check. Nothing user-visible yet.
+
+- [ ] **P0.1 👤 Create the GitHub repo** and commit SPEC.md, CLAUDE.md, PLAN.md, PROGRESS.md, `.claude/`.
+  Done when: the repo exists with those files on `main`.
+- [ ] **P0.2 Scaffold Vite + React + TypeScript** (`npm create vite@latest . -- --template react-ts`), delete the demo content, show a "Checkpoint" heading.
+  Done when: `npm run dev` shows the heading and `npm run build` succeeds.
+- [ ] **P0.3 Add test and typecheck scripts.** Install Vitest; add `"typecheck": "tsc -b"` and `"test": "vitest run"` to package.json; add one trivial passing test. Update the Commands section of CLAUDE.md to match.
+  Why `tsc -b` and not `tsc --noEmit`: the Vite template's root tsconfig.json has `"files": []` and only points to tsconfig.app.json / tsconfig.node.json, so `tsc --noEmit` at the root checks nothing and always passes. `-b` follows those references, and it's incremental, so it stays fast enough for the after-edit hook.
+  Done when: `npm run typecheck` and `npm test` both pass, and a deliberate type error makes `npm run typecheck` fail.
+- [ ] **P0.4 Add CI.** `.github/workflows/ci.yml`: on push and pull request, `npm ci`, `npm run typecheck`, `npm test`.
+  Done when: a push shows a green check on GitHub, and a deliberately failing test shows red (then revert).
+- [ ] **P0.5 Folder layout.** Create `src/logic/` (pure TS, no React, no Dexie), `src/data/` (Dexie database + data-access layer), `src/ui/` (screens and components). Add a short note to CLAUDE.md Conventions about which goes where.
+  Done when: folders exist with an index file each, and CLAUDE.md describes them.
+- [ ] **P0.6 👤 Hosting.** Connect the repo to a free static host (Cloudflare Pages, Netlify or Vercel) with build command `npm run build`, output `dist`.
+  Done when: pushing to `main` updates a public URL that shows the heading.
+- [ ] **P0.7 PWA basics.** Web app manifest (name "Checkpoint", dark theme color, icons), iOS meta tags (`apple-mobile-web-app-capable`, status bar style, apple-touch-icon), near-black background. A service worker for offline can wait until P2.
+  Done when: on the deployed URL, iPhone Safari → Share → Add to Home Screen shows "Checkpoint" with the icon and opens full screen. (👤 Cole checks on the phone.)
+
+---
+
+## Phase 1 — Core logic with tests
+
+Goal: every rule in SPEC.md that isn't UI exists as a pure function or data-layer call with unit tests. No screens yet.
+
+Rules for this phase: functions take the current time as a parameter (never `Date.now()` inside), never store derived values, and every function gets tests for the normal case plus the edge cases listed in its task.
+
+- [ ] **P1.1 Record types.** `src/logic/types.ts`: TypeScript types for Game, Session, ClockReading, LogEntry, RubricCategory, RubricSubcategory, RubricScore, Settings, plus a shared base (id, createdAt, updatedAt, deletedAt). Decide and note in SPEC.md how timestamps are stored (recommendation: ISO 8601 UTC strings; readable in the export file and sort correctly as text).
+  Done when: types compile and match the SPEC data model field for field (no derived fields like totalPlaytime).
+- [ ] **P1.2 Dexie database + data-access layer.** `src/data/db.ts` (Dexie version 1 schema and indexes) and `src/data/repo.ts` with create/update/softDelete/get/list per record type. IDs from `crypto.randomUUID()`; create/update set the timestamps; list hides soft-deleted records by default. Tests use `fake-indexeddb` (Node has no IndexedDB).
+  Done when: tests cover create → read, update bumps updatedAt, soft delete hides the record but keeps it in the table.
+- [ ] **P1.3 Settings.** Read/write the single Settings record with defaults (sessionMaxMinutes = 240, pinnedGameId = null).
+  Done when: tests cover reading defaults on an empty DB and saving a change.
+- [ ] **P1.4 Current-game rule.** `src/logic/currentGame.ts`: one pure function `(games, sessions, entries, clockReadings, pinnedGameId) → gameId | null`. Pin wins; else the "playing" game with the latest session or entry; else null. A pin pointing at a finished, dropped or deleted game is ignored.
+  Done when: tests cover pin, no pin with several playing games, entries with no session counting as activity, empty state, stale pin.
+- [ ] **P1.5 Playtime.** `src/logic/playtime.ts`: total playtime = latest clock reading by time taken; estimated untracked playtime = gaps between consecutive readings not covered by recorded sessions; session duration and count; the start-of-session estimate (last reading + real time elapsed).
+  Done when: tests cover no readings, one reading, readings with no session, a gap fully covered, a gap partly covered, a clock that went backwards (must not produce negative time).
+- [ ] **P1.6 Session lifecycle.** `src/logic/sessions.ts`: start (ends any other open session first), end by hand, `isOverdue(session, now, max)`, `autoCloseEndTime(session, max)` = start + max + 10 min, and the "still playing → yes" path (ask again after another max period).
+  Done when: tests cover one-open-session rule, overdue at exactly max, auto-close end time, "yes" pushes the next prompt out by max, ending by hand uses `now`.
+- [ ] **P1.7 Lazy auto-close on app open.** A function that, given `now`, finds an open session past start + max + 10 min, closes it with the auto-close end time and the auto-closed flag, and reports it so the UI can show the auto-close prompt.
+  Done when: tests cover app opened before the deadline (nothing happens), after it (closed with the right end time), and with no open session.
+- [ ] **P1.8 Log entries.** Create (attaches to the current game and to the open session if any; never starts a session), edit text/type/session, soft delete and undo (restore).
+  Done when: tests cover entry with and without an open session, edit, delete + undo.
+- [ ] **P1.9 Export.** `src/logic/exportImport.ts`: one JSON object with header (`schemaVersion`, `exportedAt`, app version) and every record of every type, soft-deleted ones included.
+  Done when: test exports sample data and checks every table and a soft-deleted record are present.
+- [ ] **P1.10 Import + round-trip.** Validate the file, refuse newer `schemaVersion`, migration hook for older versions (none exist yet, but the slot and its test exist), replace all data. Round-trip test: export → import into empty DB → export again; equal except `exportedAt`.
+  Done when: round-trip test passes; importing a file with a higher schemaVersion is refused with a clear error.
+- [ ] **P1.11 Sample data.** Seed function with the SPEC sample set (FF7 current; Nine Sols, Baldur's Gate 3, Slice & Dice, Factorio across stages; sessions, clock readings incl. one without a session, entries incl. one without a session, a 3–4 category rubric, scores for one finished game). Only runs on an empty DB, and in dev.
+  Done when: a test seeds an empty DB and `currentGame` returns FF7.
+
+---
+
+## Phase 2 — Clickable prototype
+
+Goal: SPEC development stage 2. Home, Log Entry and sessions working on sample data, installable on the iPhone. Each screen task: logic stays in `src/logic`, components only call it through the data layer.
+
+- [ ] **P2.1 App shell and theme.** Routing between screens, near-black background, purple primary, cool secondary accent, base typography and spacing as CSS variables. No red/orange/yellow except an `--error` variable.
+  Done when: a placeholder Home renders with the theme on desktop and iPhone-sized viewport; screenshot attached to the session notes.
+- [ ] **P2.2 Data hook.** A small React hook/pattern for reading live data from the data layer (e.g. Dexie `liveQuery`) so screens update when records change.
+  Done when: a test or demo shows a component re-rendering after a record is added.
+- [ ] **P2.3 Home dashboard (current game).** Cover art, total playtime, session count, most recent entry, latest next-session note, trophy %. No AI items, no placeholders for them.
+  Done when: with sample data, Home shows FF7's numbers matching the logic functions.
+- [ ] **P2.4 Home empty state.** Top up-next game + "Start playing" (moves it to playing); "Add a game" when the queue is empty (can link to a stub for now).
+  Done when: manually emptying "playing" shows the up-next game; emptying up-next shows "Add a game".
+- [ ] **P2.5 Quick-action row.** Three buttons: Start/End Session (left), New Entry (center, largest), Achievements (right, stub screen).
+  Done when: buttons navigate or toggle correctly; layout is symmetrical on an iPhone-sized viewport.
+- [ ] **P2.6 Log Entry screen.** Large text field (keyboard dictation works), optional type, Save. On save: toast "Saved to [game]" with Undo; Home updates immediately.
+  Done when: saving from Home and returning shows the new entry; Undo removes it. (👤 Cole tests dictation on the phone.)
+- [ ] **P2.7 Edit and delete entries.** From where entries are listed (Home's most recent entry for now): edit text/type/session; delete with Undo toast.
+  Done when: edit persists after reload; delete + Undo restores.
+- [ ] **P2.8 Start session with clock prompt.** Start asks for the in-game clock, prefilled with the estimate; accept, edit or skip. Starting for another game ends the open one.
+  Done when: start → prompt shows the estimate from P1.5; skipping still starts the session.
+- [ ] **P2.9 End session with optional clock reading.**
+  Done when: ending saves the end time and optional reading; Home playtime updates.
+- [ ] **P2.10 "Are you still playing?" and auto-close prompt.** Live prompt at the max while the app is open (10-minute in-app timer); on app open, run P1.7 and show the auto-close prompt to fix the end time and add a clock reading.
+  Done when: with the max temporarily set to 1 minute, both paths work in the browser.
+- [ ] **P2.11 Settings screen.** Session max; Export (downloads the JSON file); Import (confirm, auto-export current data first, then replace).
+  Done when: export → clear site data → import restores everything. (👤 Cole also checks on the iPhone that the file can be saved to and picked from Files.)
+- [ ] **P2.12 Data safety on launch.** Call `navigator.storage.persist()`; add a service worker so the installed app opens offline.
+  Done when: installed app opens in airplane mode. (👤 Cole checks on the phone.)
+- [ ] **P2.13 👤 Prototype review.** Cole uses it for real for a few sessions.
+  Done when: findings are written to PROGRESS.md and new questions are added to SPEC.md Open questions.
+
+---
+
+## Phase 3 — Iterate visually
+
+Goal: SPEC development stage 3. Tasks here come from P2.13 findings, so they're added then. Always include:
+
+- [ ] **P3.1 👤 Revisit the provisional current-game pin** (keep, change, or remove). Update SPEC.md.
+- [ ] **P3.2 👤 Revisit the 4-hour session max default.** Update SPEC.md.
+
+---
+
+## Phase 4a — Library, Game Detail, Review
+
+- [ ] **P4a.1 Lifecycle logic.** Allowed stage moves, up-next ordering (reorder), finishing/dropping clears a pin on that game. Tests.
+- [ ] **P4a.2 Library screen.** All games, filter by stage, move between stages, long-press to pin.
+- [ ] **P4a.3 Up-next reorder.** Drag to reorder (check iOS touch support first).
+- [ ] **P4a.4 Add Game (manual).** Title, platform, stage, release date; cover art from sample/placeholder until the game database integration exists.
+- [ ] **P4a.5 Game Detail: header and playtime.** Stage, pin toggle, cover, playtime incl. estimated untracked.
+- [ ] **P4a.6 Game Detail: sessions and clock readings.** List, add/edit/delete clock readings incl. readings with no session.
+- [ ] **P4a.7 Game Detail: entries timeline.** Grouped by session; entries with no session shown on their own.
+- [ ] **P4a.8 Badge logic.** "Needs review / score / tier" computed from data. Tests.
+- [ ] **P4a.9 Finish flow.** review → score → tier, each "Skip for now"; badges open their step. (Score and tier steps can be stubs until 4b.)
+- [ ] **P4a.10 Review screen.** All entries for the game together, review text editor.
+
+Each task's done-check: works with sample data, logic tasks have tests, typecheck + tests green. Spell out a specific "Done when" before starting each one.
+
+## Phase 4b — Rubric, scoring, tiers, rankings
+
+- [ ] **P4b.1 Score logic.** Score = sum points ÷ sum maxPointsAtScoring × 100; no opted-in subcategories = no score; "rubric changed" detection. Tests incl. a rubric change after scoring.
+- [ ] **P4b.2 Rubric Editor.** Categories, subcategories, point values, order.
+- [ ] **P4b.3 Rubric scoring UI.** Opt in to subcategories, award points (snapshot max), rescore offer.
+- [ ] **P4b.4 Tier picker.** S–F, purple-to-blue tier colors.
+- [ ] **P4b.5 Rankings screen.** By score or grouped by tier, both shown on each game.
+
+## Phase 4c — Achievements, completion candidates, Release Tracker
+
+- [ ] **P4c.1 Achievements screen.** Completion goal, progress %, missable notes (from Home and Game Detail).
+- [ ] **P4c.2 Completion-candidate logic + prompt.** Tier B or better and no goal → flag and offer platinum/100%. Tests.
+- [ ] **P4c.3 Release Tracker.** Watchlist by release date, countdown, day-one flag.
+
+## Phase 5 — Make it real (break into tasks when we get here)
+
+Storage hardening, AI summary (via serverless function, never a key in the client), game database lookup (check IGDB licensing first), maybe trophy sync. Each becomes its own small-task list here before work starts.

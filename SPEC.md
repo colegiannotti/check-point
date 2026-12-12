@@ -1,0 +1,277 @@
+# Checkpoint — Spec
+
+**Checkpoint** is the app's name everywhere (code, manifest, home-screen label, docs).
+
+Single source of truth for what the app does and why. When a design decision changes, update this file in the same commit.
+
+## Purpose
+
+A personal game companion where I plan what to play next, journal my thoughts and progress during a playthrough, and rank and review games once I'm done.
+
+The app is organized around each game's **lifecycle**:
+
+`watchlist → backlog → up next → playing → finished / dropped`
+
+Planning is managing the early stages. Journaling happens while playing. Review and ranking happen at the end.
+
+## Problem
+
+I currently track games in a phone spreadsheet, which is too slow for capturing thoughts mid-session. I need to jot down a thought in seconds while playing. When I finish a game, my notes from the playthrough should already be collected, so writing the review means editing them, not starting from scratch.
+
+## User and context
+
+- For now, I am the only user. Version 1 has no accounts, sharing or multi-user features, but the data model is built so they can be added later (see Future direction).
+- I play on a PS Portal around the house and in a dark home theater.
+- My phone (iPhone) is always within reach and is the main interface.
+- I only play games I can pause, so capture must be fast but does not need to be one-handed or eyes-free.
+- I enter thoughts by typing or speaking (voice becomes text). I only ever read entries back; there is no audio playback.
+
+## Core features
+
+### 1. Quick capture (top priority)
+- Create a typed or spoken log entry for the current game in a couple of taps.
+- Entries attach to the current game, and to the open session if there is one. **An entry can have no session**; saving one never starts a session on its own.
+- Optional entry type: thought, plan note, next-session note.
+- **Edit and delete entries.** Any entry's text, type and session can be edited later. Delete is a soft delete with an Undo toast, since the record isn't erased anyway.
+- **Save feedback:** saving shows a toast, "Saved to [game]", with **Undo** for a few seconds, and the Home dashboard updates immediately (most recent entry, next-session note). Undo soft-deletes the entry. *Possible later polish:* a purple pulse on the dashboard.
+
+**Current game rule:**
+1. **Pin (provisional).** I can pin a game by hand (long-press it, or tap a pin icon). A pinned game is the current game, overriding step 2. The pin lasts until that game is finished (or dropped) or another game is pinned, which replaces it. Only one game can be pinned.
+2. **Latest activity.** With no pin, the current game is the game in "playing" with the most recent session or log entry. Several games can be in "playing" at once; this rule picks one without asking.
+3. **Empty.** If nothing is pinned and no game is in "playing," Home shows the empty state (see Home screen detail).
+
+The pin is **provisional**: I may replace it after real use. Keep it isolated so it can be swapped out without touching the rest: one pure function in the current-game module decides the current game, and the pin is a single stored setting (the pinned game's ID), not a field spread across Game records. Removing the pin means deleting that setting and step 1.
+
+### 2. Sessions and playtime
+- Start/End Session button tracks real-world session time.
+- On session start, ask for the **in-game clock reading**, prefilled with an estimate (last known reading + real time elapsed since). I can accept, edit, or skip it.
+- On session end, an optional in-game clock reading.
+- A clock reading can also be added on its own from Game Detail, with no session (e.g. "I played at a friend's house, it says 32:10 now").
+- **Total playtime follows the latest in-game clock reading**, not the sum of recorded sessions.
+- Gaps between readings that no recorded session covers show as **estimated untracked playtime**. This covers sessions I forgot to record.
+- In-game clocks can pause in menus or roll back on reload, so estimates are approximate and readings are always editable.
+- **One open session at a time.** Starting a session for another game ends the open one first.
+- **Forgotten sessions auto-close.** The session max is **4 hours** by default (adjustable in settings).
+  - **At the max**, the app asks **"Are you still playing?"**
+    - *Yes* keeps the session open and asks again after another max period.
+    - *No* ends the session now, with the usual optional end clock reading.
+    - *No answer within 10 minutes* auto-closes the session with **end time = start + max + 10 minutes** and sets the auto-closed flag.
+  - **Evaluated lazily, no push notifications in v1.** iOS PWA push needs a server, and Checkpoint is local-only. So the check runs whenever the app is open or opened:
+    - If the app is open when the max is reached, the prompt appears live and the 10-minute timer runs in the app.
+    - If the app is closed, the next time it opens it looks for an open session past start + max + 10 min, closes it with that end time, and shows the auto-close prompt.
+  - **Auto-close prompt:** says the session was auto-closed and lets me fix the end time and add an end clock reading.
+  - **End-time rule (which wins):** an auto-closed session always gets start + max + 10 min, never the time of its last entry or clock reading. Reason: entries are sparse, so "last activity" would cut off any playing I did after my last note and systematically under-count. The timeout end time is predictable, and the prompt is where I correct it. The old "later of last entry or clock reading" rule is retired.
+  - Ending a session by hand (End Session, or starting another game) is unaffected: its end time is the moment I end it.
+
+### 3. Planning
+- Manage the backlog and a reorderable up-next queue.
+- Watchlist for unreleased games, with release dates and a day-one flag.
+
+### 4. Review
+- When a game is finished, show all its log entries together plus an AI summary of my opinions (once the AI integration exists), and write the review from them.
+
+**Finish flow.** Marking a game finished starts a guided sequence: **review → score → tier**.
+- Each step has **"Skip for now"**. Finishing never blocks on any step.
+- Each skipped (or never completed) step shows a badge on the game: **"Needs review"**, **"Needs score"**, **"Needs tier"**. Tapping a badge opens that step.
+- A badge disappears once the step has data: review text is non-empty, at least one rubric score exists, or a tier is set. Badges are computed from the game's data, not stored, so they can't get out of sync.
+- Marking a game *dropped* does not start the flow.
+
+### 5. Ranking
+- **Master rubric**, editable: categories contain subcategories; each subcategory has a **fixed max point value** set in the rubric, not per game.
+  - Example: Combat → Fun (10 pts), Complexity, Fairness (5 pts), Smoothness.
+- **Per game:** I opt in to the subcategories that apply and award points for each. Subcategories not opted in do not count.
+- **Score** = points earned ÷ points possible, shown out of 100. Higher-point subcategories naturally carry more weight. No opted-in subcategories = no score.
+- **Rubric changes don't rewrite past scores.** Each score remembers the max points of its subcategory at the time I scored it, and "points possible" uses those remembered values. If the rubric has changed since a game was scored, Game Detail shows a small "rubric changed" notice and offers to rescore.
+- **Gut-feel tier** (S, A, B, C, D, F): assigned by feel, separately. Never calculated from the score.
+- Rankings view: finished games sorted by score or grouped by tier. Show both on each game so disagreements between score and tier are visible.
+
+### 6. Achievements
+- Per game: completion goal (platinum/100% or none), progress %, notes on missable trophies.
+- Entered manually for now. Structure the data so it could later sync from Steam or PSN.
+- **Completion candidate:** when a game's tier is B or higher and it has no completion goal, flag it and offer to set the goal to platinum/100%. (I try to 100% or platinum games I rate B or better.)
+
+## Screens
+
+| Screen | Contents |
+| --- | --- |
+| Home | Top half: current-game dashboard (or the empty state). Bottom half: three quick-action buttons. |
+| Log Entry | Large text field (keyboard dictation works here), optional type, save. |
+| Library | All games, filterable by lifecycle stage. Long-press a game to pin it as current. Move games between stages, reorder up next, Add Game (search a game database). |
+| Game Detail | One game's full history: stage, pin toggle, "Needs …" badges, cover art, playtime (incl. estimated untracked), sessions, clock readings (add/edit), entries timeline grouped by session (entries with no session shown on their own), plan notes, review, rubric scoring, tier, trophy progress. |
+| Rankings | Finished games by score or by tier. |
+| Rubric Editor | Manage categories, subcategories, point values. |
+| Release Tracker | Watchlist games by upcoming release date, with countdown and day-one flag. |
+| Settings | Export and import data, session max (default 4 hours). |
+| Achievements | Current game's completion goal, progress, missable notes. Opened from Home and Game Detail. |
+
+### Home screen detail
+**Top half — dashboard for the current game:**
+- Cover art
+- Total playtime and session count
+- Most recent entry
+- Latest next-session note, if any (what I meant to do when I picked the game back up)
+- Trophy progress %
+- *Once the AI integration exists:* AI summary of my opinions so far, and rubric categories I haven't written about yet (so I know where to add detail)
+
+**Empty state** (nothing pinned, no game in "playing"):
+- Shows the **top game in the up-next queue** (cover art, title) with a large **"Start playing"** button. Tapping it moves the game to "playing," which makes it the current game.
+- If the up-next queue is empty too, it shows an **"Add a game"** button instead, which opens Add Game.
+- The three quick-action buttons stay the same.
+
+Home must be useful **without AI**: everything above the AI line works from local data alone. Until AI exists, the AI items are simply not shown; no placeholders or empty boxes.
+
+**Bottom half — three buttons in a symmetrical row:**
+- Center (largest): **New Entry**
+- Left: **Start/End Session**
+- Right: **Achievements**
+
+## Data model
+
+**Rules for every record** (so sync and multiple users can be added later without a rewrite):
+- ID is a UUID, never an auto-incrementing number.
+- Has `createdAt` and `updatedAt` timestamps.
+- Deletion sets a `deletedAt` timestamp instead of erasing the record, so deletions can sync.
+- All reads and writes go through one data-access layer; UI code never talks to IndexedDB directly.
+
+**Stored vs. computed:** a record stores only facts I entered or that came from outside. Anything that can be calculated from other records is computed when needed and never stored, so it can't drift out of sync with its source. See the computed list at the end of this section.
+
+**Game**
+- title, platform, cover art, lifecycle stage, release date, day-one flag
+- completion goal (platinum/100% | none), trophy progress %, missable-trophy notes
+- review text, gut-feel tier
+- Cover art, platforms and release date come from a game database lookup (sample data until the integration exists).
+
+**Session** — belongs to a game
+- start time, end time (empty while open), auto-closed flag
+
+**Settings** — one record of app settings
+- session max (minutes, default 240), pinned game ID (empty when nothing is pinned; provisional, see Current game rule)
+
+**Clock reading** — belongs to a game; optionally belongs to a session
+- in-game time (stored as minutes), when it was taken, source (session start | session end | manual)
+- Editable and deletable like any record. A reading can exist with no session.
+
+**Log entry** — belongs to a game; optionally belongs to a session
+- timestamp, text, optional type (thought | plan note | next-session note)
+
+**Rubric category**
+- name, display order
+
+**Rubric subcategory** — belongs to a rubric category
+- name, max point value, display order
+
+**Rubric score** — belongs to a game and a rubric subcategory
+- points awarded, max points at scoring (a copy of the subcategory's max when I scored it)
+- A subcategory is "opted in" for a game when a (non-deleted) score exists for it. At most one per game and subcategory.
+
+**Computed, never stored**
+- Total playtime: the latest clock reading by time taken.
+- Estimated untracked playtime: clock reading gaps not covered by recorded sessions.
+- Session duration and session count.
+- Current game (see the Current game rule).
+- Score: sum of points ÷ sum of max points at scoring.
+- "Rubric changed" notice: any score whose max points at scoring differs from the subcategory's current max.
+- Completion candidate flag.
+- "Needs review / score / tier" badges.
+- Whether an open session is overdue (past start + max) and its auto-close end time.
+- AI opinion summary and uncovered rubric categories: generated from log entries. They may be cached to save API costs, but the cache is disposable and is regenerated when entries change. It is never treated as data.
+
+## Visual style
+
+- Futuristic, high-budget, focused.
+- Reference: PS5 home screen — dark, cinematic, built around large cover art. A starting point, not an exact model.
+- Dark mode by default (used in a dark home theater). Near-black background.
+- Purple primary accent; cool secondary accent (cyan or blue) used sparingly.
+- Subtle glows, smooth transitions, depth — restrained. One focal point per screen, generous spacing, no clutter.
+- Red, orange and yellow are **not part of the theme**. Use them only for functional signals (errors, destructive-action warnings).
+- Tier colors: purple-to-blue gradient (S = bright violet → F = dim slate blue).
+
+## Platform and technical decisions
+
+| Decision | Choice | Reason |
+| --- | --- | --- |
+| Platform | PWA added to the iPhone home screen | Developed on Windows; a native iOS app needs macOS or a paid Apple Developer account plus cloud builds |
+| Language | TypeScript | Compiler catches mistakes; typecheck is a check Claude can run |
+| UI | React + Vite | Most common setup, most examples |
+| Storage | IndexedDB via Dexie | On-device, offline, can sync to a server later |
+| Tests | Vitest | Fast, works with Vite |
+| Hosting | Free static host (Cloudflare Pages, Netlify or Vercel) | Auto-deploys on push to GitHub |
+| CI | GitHub Actions: typecheck + tests on every push and pull request | Catches mistakes automatically, even in diffs I don't read closely |
+| Secrets | Small serverless function (later) | API keys never ship in client code |
+
+**Data safety**
+- Request persistent storage (`navigator.storage.persist()`) on launch.
+- **Export and import ship in the first version.** Browser storage is not a backup, and a backup I can't restore isn't a backup.
+- **Export** writes one JSON file containing every record of every type, including soft-deleted ones, plus a header: `schemaVersion`, `exportedAt`, app version.
+- **Import** reads that file, checks `schemaVersion`, migrates older versions forward, and refuses newer ones it doesn't understand. In v1 import replaces all data: it asks for confirmation and automatically exports the current data first. (Merging belongs with sync, later.)
+- `schemaVersion` goes up whenever the stored data shape changes, in step with the Dexie version migration.
+- **Round-trip test required:** export sample data, import it into an empty database, export again; the two files must match (except `exportedAt`). Also test importing a file from each older `schemaVersion`.
+
+**Voice input**
+- Use a large text field and the iPhone keyboard's built-in dictation. No Web Speech API in v1 (unreliable in home-screen PWAs).
+
+**Architecture**
+- App logic (rubric scoring, playtime estimation, lifecycle rules, current-game rule incl. pin, session auto-close and its overdue check (pass the current time in, so tests don't depend on the clock), finish-flow badges, export/import, data model) lives in plain TypeScript modules, separate from UI components. This logic must have unit tests.
+
+**Continuous integration**
+- A GitHub Actions workflow runs `npm ci`, the typecheck and all tests on every push and every pull request. A red check means don't merge or deploy until it's fixed.
+
+## Integrations (later — sample data until then)
+
+- **Game database** (e.g. IGDB): search by name to fill cover art, platforms, release dates. Commercial use may require an IGDB partnership and visible attribution; RAWG's terms are non-commercial only. Check licensing before building on either.
+- **AI summary**: summarize log entries and find uncovered rubric categories. Costs money per call, so in a published app it is a per-user running cost (a natural paid-tier feature).
+- **Trophy sync**: Steam has an official Web API. PSN has only unofficial, reverse-engineered APIs that can break and carry account risk; acceptable for personal use only, never in a published app. Manual entry until decided.
+
+## Open questions
+
+None right now. New questions from using the prototype go here.
+
+**Decided** (kept here so the reasoning isn't lost)
+- *New Entry without a session:* entries may have no session; saving one does not auto-start a session.
+- *Rubric versioning:* scores keep the max points they were scored under; rescoring is offered, never automatic.
+- *App name (2026-12-12):* **Checkpoint**. Short enough to fit under an iOS home-screen icon, and a gaming term for "save your progress," which is what a journal entry is.
+- *Empty Home (2026-12-12):* top up-next game with "Start playing," or "Add a game" if the queue is empty. Home always offers the next useful action instead of a blank dashboard.
+- *Save feedback (2026-12-12):* "Saved to [game]" toast with Undo, plus an instant dashboard update. Names the game so a save to the wrong game is caught right away; purple pulse is optional polish.
+- *Finish flow (2026-12-12):* guided review → score → tier, each skippable, with "Needs …" badges. Guides me while the game is fresh, but never blocks finishing, and the badges keep skipped steps from being forgotten.
+- *Current game pin (2026-12-12, provisional):* manual pin by long-press or pin icon; lasts until the game is finished or another is pinned; overrides latest activity. Handles juggling several "playing" games; isolated so it can be replaced after real use.
+- *Session auto-close (2026-12-12):* default max 4 hours (was 6), "Are you still playing?" at the max, auto-close at start + max + 10 min with no answer, checked lazily on app open. 4 hours is closer to a real session; the timeout end time replaces the last-activity rule because sparse entries under-count; no push because it needs a server.
+- **Game database licensing:** confirm IGDB's current commercial-use terms (partnership, attribution) before relying on it.
+
+## Future direction (not in v1)
+
+Long-term goal: publish the app with a **free tier and a paid tier**, including **social features**. Nothing here gets built until the personal version has proven useful. It is recorded so early decisions don't block it.
+
+**Already designed for**
+- Record rules in the Data model (UUIDs, timestamps, soft deletes, one data-access layer) allow server sync and multiple users.
+- App logic separate from UI allows a native app later if needed.
+
+**Deferred until then**
+- Accounts and sign-in, a server database and sync, payments, social features, moderation tools.
+- **Push notifications**, added together with sync (both need a server). First use: a real "Are you still playing?" notification when a session reaches the max, instead of the lazy check on app open.
+
+**When this phase starts, research first:** App Store rules for wrapped web apps (Guideline 4.2), user-generated content and moderation (1.2), in-app account deletion (5.1.1(v)), privacy policy and payment rules; commercial licensing for game data and cover art; and per-user AI costs, which shape what is free vs. paid. The pre-revision spec in `archive/` has fuller notes.
+
+## Development cycle
+
+Each stage is a checkpoint before investing further.
+
+1. **Spec** — this file. ✅
+2. **Clickable prototype** — Home, Log Entry (incl. edit/delete) and sessions, with sample data. Repo, CI check and JSON export/import set up from the start.
+3. **Iterate visually** — use it, react, adjust. New open questions get decided here; revisit the provisional current-game pin and the 4-hour session max.
+4. **Add features one at a time**, in phase order:
+   1. Library + Game Detail + Review
+   2. Rubric Editor + scoring + tiers + Rankings
+   3. Achievements + completion candidates + Release Tracker
+5. **Make it real** — real storage hardening, AI summary, game database lookup, maybe trophy sync.
+
+## Per-feature workflow
+
+1. Plan first; approve the approach before code is written.
+2. Build one slice.
+3. Check: typecheck and tests pass locally; screenshot the result.
+4. Fresh-eyes review of the diff.
+5. Read the diff, commit, push; confirm the GitHub check is green. Clear context before the next unrelated task.
+
+## Sample data
+
+Current game: Final Fantasy VII (original). Others spread across stages: Nine Sols, Baldur's Gate 3, Slice & Dice, Factorio. Include sample sessions, clock readings (one with no session), log entries (one with no session), a rubric with 3–4 categories, and rubric scores for at least one finished game.
