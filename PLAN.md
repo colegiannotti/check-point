@@ -18,9 +18,9 @@ SPEC.md says **what** the app does. This file says **in what order we build it**
 
 Goal: an empty app that builds, tests, deploys, and has a green CI check. Nothing user-visible yet.
 
-- [ ] **P0.1 👤 Create the GitHub repo** and commit SPEC.md, CLAUDE.md, PLAN.md, PROGRESS.md, `.claude/`.
+- [x] **P0.1 👤 Create the GitHub repo** and commit SPEC.md, CLAUDE.md, PLAN.md, PROGRESS.md, `.claude/`.
   Done when: the repo exists with those files on `main`.
-- [ ] **P0.2 Scaffold Vite + React + TypeScript** (`npm create vite@latest . -- --template react-ts`), delete the demo content, show a "Checkpoint" heading.
+- [x] **P0.2 Scaffold Vite + React + TypeScript** (`npm create vite@latest . -- --template react-ts`), delete the demo content, show a "Checkpoint" heading.
   Done when: `npm run dev` shows the heading and `npm run build` succeeds.
 - [ ] **P0.3 Add test and typecheck scripts.** Install Vitest; add `"typecheck": "tsc -b"` and `"test": "vitest run"` to package.json; add one trivial passing test. Update the Commands section of CLAUDE.md to match.
   Why `tsc -b` and not `tsc --noEmit`: the Vite template's root tsconfig.json has `"files": []` and only points to tsconfig.app.json / tsconfig.node.json, so `tsc --noEmit` at the root checks nothing and always passes. `-b` follows those references, and it's incremental, so it stays fast enough for the after-edit hook.
