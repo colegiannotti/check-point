@@ -18,7 +18,7 @@ The spec lives in SPEC.md. Read it before starting a feature, and update it in t
 - One test file: npx vitest run path/to/file.test.ts
 - Tests live next to the code they test, named *.test.ts.
 - After every .ts/.tsx edit, a hook (.claude/hooks/check-after-edit.mjs) runs the typecheck and related tests and reports failures. Fix them before moving on.
-- CI: .github/workflows runs typecheck + all tests on every push and PR. Keep it green.
+- CI: .github/workflows/ci.yml runs typecheck, lint, all tests and build (Node 24, `npm ci`) on every push and PR. Keep it green.
 
 # Conventions
 - App logic (rubric scoring, playtime estimation, lifecycle rules, data model) lives in plain TypeScript modules outside UI components, with unit tests.

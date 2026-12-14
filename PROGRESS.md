@@ -19,6 +19,11 @@ Session handoff notes. Claude starts each session with no memory of the last one
 
 ---
 
+## 2026-12-14 — P0.4: CI workflow
+**Done:** Added `.github/workflows/ci.yml`: on every push and PR, Ubuntu + Node 24 runs `npm ci`, typecheck, lint, test, build (lint and build added beyond the PLAN line, Cole approved). Concurrency cancels stale runs on the same branch. Verified on PR #4: first push green; a deliberately failing test turned it red at the Test step (Build skipped); reverting it turned it green again. CLAUDE.md CI line updated.
+**Broke / learned:** Vitest 5 requires Node 22.12+ or 24+, so CI pins Node 24 (LTS). Use `actions/checkout@v7` and `actions/setup-node@v7` (latest majors as of today). Steps run in order and stop at the first failure, so a red run's later steps show "skipped".
+**Next:** P0.5 (folder layout).
+
 ## 2026-12-14 — P0.3: Test and typecheck scripts
 **Done:** Installed Vitest 5.1 (supports Vite 8; no extra config needed). Added `"typecheck": "tsc -b"` and `"test": "vitest run"` to package.json, plus `src/sanity.test.ts` (one trivial passing test). Verified: `npm run typecheck`, `npm test`, `npm run build`, `npm run lint` all pass; a deliberate type error in `src/` and one in `vite.config.ts` each made `npm run typecheck` fail (exit 1); the after-edit hook now runs and exits 2 on a type error. CLAUDE.md Commands confirmed against package.json (added lint and test-file location, dropped the "confirm after scaffolding" note).
 **Broke / learned:** Tests import `describe/it/expect` from `'vitest'` explicitly (no globals), so no tsconfig changes were needed. No jsdom yet: Phase 1 logic is plain TypeScript. Test files are inside `src/`, so `tsc -b` typechecks them too.
