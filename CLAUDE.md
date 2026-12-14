@@ -12,13 +12,13 @@ The spec lives in SPEC.md. Read it before starting a feature, and update it in t
 # Commands
 - Dev server: npm run dev
 - Build: npm run build
+- Lint: npm run lint (oxlint)
 - Typecheck: npm run typecheck (= tsc -b; plain `tsc --noEmit` checks nothing with the Vite template's tsconfig references)
 - All tests: npm test (= vitest run)
 - One test file: npx vitest run path/to/file.test.ts
+- Tests live next to the code they test, named *.test.ts.
 - After every .ts/.tsx edit, a hook (.claude/hooks/check-after-edit.mjs) runs the typecheck and related tests and reports failures. Fix them before moving on.
 - CI: .github/workflows runs typecheck + all tests on every push and PR. Keep it green.
-
-(Confirm these match package.json after the project is scaffolded.)
 
 # Conventions
 - App logic (rubric scoring, playtime estimation, lifecycle rules, data model) lives in plain TypeScript modules outside UI components, with unit tests.

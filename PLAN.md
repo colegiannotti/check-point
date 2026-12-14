@@ -22,7 +22,7 @@ Goal: an empty app that builds, tests, deploys, and has a green CI check. Nothin
   Done when: the repo exists with those files on `main`.
 - [x] **P0.2 Scaffold Vite + React + TypeScript** (`npm create vite@latest . -- --template react-ts`), delete the demo content, show a "Checkpoint" heading.
   Done when: `npm run dev` shows the heading and `npm run build` succeeds.
-- [ ] **P0.3 Add test and typecheck scripts.** Install Vitest; add `"typecheck": "tsc -b"` and `"test": "vitest run"` to package.json; add one trivial passing test. Update the Commands section of CLAUDE.md to match.
+- [x] **P0.3 Add test and typecheck scripts.** Install Vitest; add `"typecheck": "tsc -b"` and `"test": "vitest run"` to package.json; add one trivial passing test. Update the Commands section of CLAUDE.md to match.
   Why `tsc -b` and not `tsc --noEmit`: the Vite template's root tsconfig.json has `"files": []` and only points to tsconfig.app.json / tsconfig.node.json, so `tsc --noEmit` at the root checks nothing and always passes. `-b` follows those references, and it's incremental, so it stays fast enough for the after-edit hook.
   Done when: `npm run typecheck` and `npm test` both pass, and a deliberate type error makes `npm run typecheck` fail.
 - [ ] **P0.4 Add CI.** `.github/workflows/ci.yml`: on push and pull request, `npm ci`, `npm run typecheck`, `npm test`.
