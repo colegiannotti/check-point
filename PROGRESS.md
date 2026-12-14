@@ -19,6 +19,11 @@ Session handoff notes. Claude starts each session with no memory of the last one
 
 ---
 
+## 2026-12-14 — P0.5: Folder layout
+**Done:** Created `src/logic/`, `src/data/`, `src/ui/`, each with an `index.ts` (a comment on what belongs there; the folder's public surface). Moved `App.tsx` to `src/ui/` (exported from `src/ui/index.ts`; `main.tsx` stays at `src/` as the entry point) and `sanity.test.ts` to `src/logic/`. Added a Folder layout section to CLAUDE.md Conventions. Cole approved an extra: `.oxlintrc.json` overrides with `no-restricted-imports` enforce the import direction (logic: no React/Dexie/data/ui; data: no React/ui; ui: no Dexie). Verified: deliberate bad imports in each folder fail `npm run lint` (exit 1) with the folder's message; typecheck, lint, test, build all pass.
+**Broke / learned:** oxlint (1.97) supports ESLint-style `overrides` with `files` globs, so per-folder rules need no extra plugin. The rule checks import paths, not what's inside them, so a relative path like `../../ui/x` is caught by the `**/ui/**` pattern but a renamed folder would slip past: update the patterns if folders are ever renamed.
+**Next:** P0.6 (👤 hosting) is Cole's; P0.7 (PWA basics) is the next Claude task, and needs P0.6's URL to finish.
+
 ## 2026-12-14 — P0.4: CI workflow
 **Done:** Added `.github/workflows/ci.yml`: on every push and PR, Ubuntu + Node 24 runs `npm ci`, typecheck, lint, test, build (lint and build added beyond the PLAN line, Cole approved). Concurrency cancels stale runs on the same branch. Verified on PR #4: first push green; a deliberately failing test turned it red at the Test step (Build skipped); reverting it turned it green again. CLAUDE.md CI line updated.
 **Broke / learned:** Vitest 5 requires Node 22.12+ or 24+, so CI pins Node 24 (LTS). Use `actions/checkout@v7` and `actions/setup-node@v7` (latest majors as of today). Steps run in order and stop at the first failure, so a red run's later steps show "skipped".

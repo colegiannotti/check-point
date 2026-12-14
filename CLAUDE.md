@@ -22,6 +22,12 @@ The spec lives in SPEC.md. Read it before starting a feature, and update it in t
 
 # Conventions
 - App logic (rubric scoring, playtime estimation, lifecycle rules, data model) lives in plain TypeScript modules outside UI components, with unit tests.
+- Folder layout (imports point one way: `ui → data → logic`, and `ui → logic`):
+  - `src/logic/`: pure TypeScript rules and record types. No React, no Dexie, no browser APIs; imports nothing else from `src/`.
+  - `src/data/`: Dexie database, schema migrations and the data-access layer. May import `src/logic`; never React or `src/ui`.
+  - `src/ui/`: React screens and components. Uses `src/data` and `src/logic`; never imports Dexie.
+  - `src/main.tsx` is the entry point only. Each folder's `index.ts` is its public surface: import from the folder (`'../logic'`), not its internal files.
+  - Enforced by `no-restricted-imports` overrides in `.oxlintrc.json`, so a wrong import fails lint and CI.
 - No API keys or secrets in client code. External APIs go through a serverless function.
 - Store facts, compute everything else. Never store a value that can be derived from other records (total playtime, scores, session duration, current game, AI summary). AI output may be cached but is disposable.
 - Clock readings and rubric scores are their own records, not fields on Game or Session. Rubric scores snapshot maxPointsAtScoring.

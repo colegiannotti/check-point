@@ -4,5 +4,40 @@
   "rules": {
     "react/rules-of-hooks": "error",
     "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
+  },
+  "overrides": [
+    {
+      "files": ["src/logic/**"],
+      "rules": {
+        "no-restricted-imports": ["error", {
+          "patterns": [
+            { "group": ["react", "react-*", "react/**", "dexie", "dexie-*", "**/data", "**/data/**", "**/ui", "**/ui/**"],
+              "message": "src/logic is pure TypeScript: no React, no Dexie, no imports from src/data or src/ui. See CLAUDE.md, Folder layout." }
+          ]
+        }]
+      }
+    },
+    {
+      "files": ["src/data/**"],
+      "rules": {
+        "no-restricted-imports": ["error", {
+          "patterns": [
+            { "group": ["react", "react-*", "react/**", "**/ui", "**/ui/**"],
+              "message": "src/data may import src/logic, never React or src/ui. See CLAUDE.md, Folder layout." }
+          ]
+        }]
+      }
+    },
+    {
+      "files": ["src/ui/**"],
+      "rules": {
+        "no-restricted-imports": ["error", {
+          "patterns": [
+            { "group": ["dexie", "dexie-*"],
+              "message": "UI never touches the database directly; go through src/data. See CLAUDE.md, Folder layout." }
+          ]
+        }]
+      }
+    }
+  ]
 }
