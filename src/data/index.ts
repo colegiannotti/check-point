@@ -1,0 +1,8 @@
+// src/data: the data-access layer. The only code that talks to IndexedDB
+// (through Dexie): database schema and version migrations, and
+// create/update/softDelete/get/list for each record type. Stores facts only,
+// never derived values. May import from: src/logic. Never from src/ui or React.
+// Enforced by the no-restricted-imports override in .oxlintrc.json.
+//
+// Other folders import from this file ('../data'), not from the files behind it.
+export {}
