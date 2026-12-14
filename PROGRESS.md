@@ -19,6 +19,11 @@ Session handoff notes. Claude starts each session with no memory of the last one
 
 ---
 
+## 2026-12-14 — P0.3: Test and typecheck scripts
+**Done:** Installed Vitest 5.1 (supports Vite 8; no extra config needed). Added `"typecheck": "tsc -b"` and `"test": "vitest run"` to package.json, plus `src/sanity.test.ts` (one trivial passing test). Verified: `npm run typecheck`, `npm test`, `npm run build`, `npm run lint` all pass; a deliberate type error in `src/` and one in `vite.config.ts` each made `npm run typecheck` fail (exit 1); the after-edit hook now runs and exits 2 on a type error. CLAUDE.md Commands confirmed against package.json (added lint and test-file location, dropped the "confirm after scaffolding" note).
+**Broke / learned:** Tests import `describe/it/expect` from `'vitest'` explicitly (no globals), so no tsconfig changes were needed. No jsdom yet: Phase 1 logic is plain TypeScript. Test files are inside `src/`, so `tsc -b` typechecks them too.
+**Next:** P0.4 (CI workflow).
+
 ## 2026-12-12 — P0.2: Scaffold Vite + React + TypeScript
 **Done:** Ran `npm create vite@latest` (react-ts template; create-vite 9.4 gives Vite 8, React 19.3, TypeScript 7, oxlint). Deleted the demo (counter, logos, hero image, template CSS, icons sprite, template README). `App.tsx` now renders only a "Checkpoint" heading; page title "Checkpoint"; placeholder purple "C" favicon; package name `checkpoint`. Verified: `npm run build` passes, `npm run lint` clean, dev server shows the heading (checked in headless Chromium). Also checked off P0.1 (repo exists, docs merged in PR #1).
 **Broke / learned:** No CSS at all yet on purpose: theme is P2.1, PWA meta/manifest is P0.7. `npm run build` already runs `tsc -b` first, so a type error fails the build even before P0.3 adds a separate `typecheck` script.
