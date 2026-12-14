@@ -1,0 +1,45 @@
+# CI: on every push and pull request, install from the lockfile on a clean
+# machine and run the same checks you run locally. A red X on GitHub means
+# one of these steps failed; click it to see which one and why.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# A newer push to the same branch cancels the older, now-stale run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      # npm ci installs exactly what package-lock.json says, and fails if
+      # package.json and the lockfile disagree.
+      - run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+      # Same command the static host will run (PLAN P0.6).
+      - name: Build
+        run: npm run build

@@ -25,7 +25,7 @@ Goal: an empty app that builds, tests, deploys, and has a green CI check. Nothin
 - [x] **P0.3 Add test and typecheck scripts.** Install Vitest; add `"typecheck": "tsc -b"` and `"test": "vitest run"` to package.json; add one trivial passing test. Update the Commands section of CLAUDE.md to match.
   Why `tsc -b` and not `tsc --noEmit`: the Vite template's root tsconfig.json has `"files": []` and only points to tsconfig.app.json / tsconfig.node.json, so `tsc --noEmit` at the root checks nothing and always passes. `-b` follows those references, and it's incremental, so it stays fast enough for the after-edit hook.
   Done when: `npm run typecheck` and `npm test` both pass, and a deliberate type error makes `npm run typecheck` fail.
-- [ ] **P0.4 Add CI.** `.github/workflows/ci.yml`: on push and pull request, `npm ci`, `npm run typecheck`, `npm test`.
+- [x] **P0.4 Add CI.** `.github/workflows/ci.yml`: on push and pull request, `npm ci`, `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`.
   Done when: a push shows a green check on GitHub, and a deliberately failing test shows red (then revert).
 - [ ] **P0.5 Folder layout.** Create `src/logic/` (pure TS, no React, no Dexie), `src/data/` (Dexie database + data-access layer), `src/ui/` (screens and components). Add a short note to CLAUDE.md Conventions about which goes where.
   Done when: folders exist with an index file each, and CLAUDE.md describes them.
