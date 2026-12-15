@@ -5,4 +5,16 @@
 // Enforced by the no-restricted-imports override in .oxlintrc.json.
 //
 // Other folders import from this file ('../data'), not from the files behind it.
-export {}
+export { CheckpointDB, DB_NAME, DB_VERSION } from './db'
+export type { TableName, TableRecords } from './db'
+export { createRepos, DataIntegrityError, RecordNotFoundError } from './repo'
+export type {
+  LinkField,
+  NewRecord,
+  ReadOptions,
+  RecordChanges,
+  RecordTable,
+  Repo,
+  RepoOptions,
+  Repos,
+} from './repo'

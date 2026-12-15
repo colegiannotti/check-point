@@ -1,0 +1,85 @@
+// The on-device database: one IndexedDB database, opened through Dexie.
+//
+// IndexedDB is the browser's built-in database (on iPhone it's Safari's).
+// Dexie is a thin wrapper that gives it promises, typed tables and versioned
+// schema migrations. Only src/data talks to it; UI code goes through repo.ts.
+//
+// Schema changes: never edit the version(1) block once it has shipped to the
+// phone. Add a version(2) block with an upgrade function instead, bump
+// DB_VERSION, and bump the export schemaVersion with an import migration
+// (CLAUDE.md, Gotchas). On-device data is the only copy until sync exists.
+
+import { Dexie, type EntityTable } from 'dexie'
+import type {
+  ClockReading,
+  Game,
+  LogEntry,
+  Playthrough,
+  RubricCategory,
+  RubricScore,
+  RubricSubcategory,
+  Session,
+  Settings,
+} from '../logic'
+
+/** Current schema version. Export (P1.9) stamps this into the file header. */
+export const DB_VERSION = 1
+
+/** Default database name. Tests pass a unique name so each gets an empty database. */
+export const DB_NAME = 'checkpoint'
+
+/**
+ * Indexes per table, in Dexie's schema syntax. The first entry is the primary
+ * key: plain `id` means "I supply the key" (a UUID); `++id` would be an
+ * auto-increment counter, which we never use (two devices would both make id 7).
+ * The rest are secondary indexes: every parent link, so "all sessions of this
+ * playthrough" is a direct lookup, plus fields we'll sort or filter by.
+ *
+ * deletedAt is deliberately not indexed: IndexedDB leaves records whose
+ * indexed value is null out of that index, so it would skip exactly the live
+ * records. Filtering soft-deleted records in code is instant at this size.
+ * Only indexed fields go here; the other fields are stored all the same.
+ */
+export const SCHEMA_V1 = {
+  games: 'id, stage',
+  playthroughs: 'id, gameId',
+  sessions: 'id, playthroughId, startedAt',
+  clockReadings: 'id, playthroughId, sessionId, takenAt',
+  logEntries: 'id, gameId, playthroughId, sessionId, loggedAt',
+  rubricCategories: 'id',
+  rubricSubcategories: 'id, categoryId',
+  rubricScores: 'id, gameId, subcategoryId',
+  settings: 'id',
+} as const
+
+/** Which record type each table holds. The repo layer is typed from this. */
+export interface TableRecords {
+  games: Game
+  playthroughs: Playthrough
+  sessions: Session
+  clockReadings: ClockReading
+  logEntries: LogEntry
+  rubricCategories: RubricCategory
+  rubricSubcategories: RubricSubcategory
+  rubricScores: RubricScore
+  settings: Settings
+}
+
+export type TableName = keyof TableRecords
+
+export class CheckpointDB extends Dexie {
+  games!: EntityTable<Game, 'id'>
+  playthroughs!: EntityTable<Playthrough, 'id'>
+  sessions!: EntityTable<Session, 'id'>
+  clockReadings!: EntityTable<ClockReading, 'id'>
+  logEntries!: EntityTable<LogEntry, 'id'>
+  rubricCategories!: EntityTable<RubricCategory, 'id'>
+  rubricSubcategories!: EntityTable<RubricSubcategory, 'id'>
+  rubricScores!: EntityTable<RubricScore, 'id'>
+  settings!: EntityTable<Settings, 'id'>
+
+  constructor(name: string = DB_NAME) {
+    super(name)
+    this.version(1).stores(SCHEMA_V1)
+  }
+}
