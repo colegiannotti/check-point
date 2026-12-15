@@ -195,7 +195,7 @@ Home must be useful **without AI**: everything above the AI line works from loca
 | UI | React + Vite | Most common setup, most examples |
 | Storage | IndexedDB via Dexie | On-device, offline, can sync to a server later |
 | Tests | Vitest | Fast, works with Vite |
-| Hosting | Free static host (Cloudflare Pages, Netlify or Vercel) | Auto-deploys on push to GitHub |
+| Hosting | Cloudflare Workers (static assets, free tier); build `npm run build`, deploy `npx wrangler deploy`, settings in `wrangler.jsonc` | Auto-deploys on push to `main`; preview builds for other branches |
 | CI | GitHub Actions: typecheck + tests on every push and pull request | Catches mistakes automatically, even in diffs I don't read closely |
 | Secrets | Small serverless function (later) | API keys never ship in client code |
 
@@ -235,6 +235,7 @@ None right now. New questions from using the prototype go here.
 - *Finish flow (2026-12-12):* guided review → score → tier, each skippable, with "Needs …" badges. Guides me while the game is fresh, but never blocks finishing, and the badges keep skipped steps from being forgotten.
 - *Current game pin (2026-12-12, provisional):* manual pin by long-press or pin icon; lasts until the game is finished or another is pinned; overrides latest activity. Handles juggling several "playing" games; isolated so it can be replaced after real use.
 - *Session auto-close (2026-12-12):* default max 4 hours (was 6), "Are you still playing?" at the max, auto-close at start + max + 10 min with no answer, checked lazily on app open. 4 hours is closer to a real session; the timeout end time replaces the last-activity rule because sparse entries under-count; no push because it needs a server.
+- *Home-screen app shell (2026-12-15):* manifest `display: standalone`, near-black `#0b0b12` background/theme color, iOS status bar style `black` (content stays below the status bar). `black-translucent` (draw under the status bar) can be revisited in P2.1, because it needs safe-area padding on every screen. Icon is a placeholder purple "C"; sources in `public/icons/*.svg`.
 - **Game database licensing:** confirm IGDB's current commercial-use terms (partnership, attribution) before relying on it.
 
 ## Future direction (not in v1)

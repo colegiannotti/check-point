@@ -29,9 +29,10 @@ Goal: an empty app that builds, tests, deploys, and has a green CI check. Nothin
   Done when: a push shows a green check on GitHub, and a deliberately failing test shows red (then revert).
 - [x] **P0.5 Folder layout.** Create `src/logic/` (pure TS, no React, no Dexie), `src/data/` (Dexie database + data-access layer), `src/ui/` (screens and components). Add a short note to CLAUDE.md Conventions about which goes where.
   Done when: folders exist with an index file each, and CLAUDE.md describes them.
-- [ ] **P0.6 👤 Hosting.** Connect the repo to a free static host (Cloudflare Pages, Netlify or Vercel) with build command `npm run build`, output `dist`.
+- [x] **P0.6 👤 Hosting.** Connect the repo to a free static host (Cloudflare Pages, Netlify or Vercel) with build command `npm run build`, output `dist`.
   Done when: pushing to `main` updates a public URL that shows the heading.
-- [ ] **P0.7 PWA basics.** Web app manifest (name "Checkpoint", dark theme color, icons), iOS meta tags (`apple-mobile-web-app-capable`, status bar style, apple-touch-icon), near-black background. A service worker for offline can wait until P2.
+  Outcome: Cloudflare **Workers** (Cloudflare's newer flow; it replaces Pages for new projects), build `npm run build`, deploy `npx wrangler deploy`, preview builds on. See PROGRESS.md 2026-12-15.
+- [x] **P0.7 PWA basics.** Web app manifest (name "Checkpoint", dark theme color, icons), iOS meta tags (`apple-mobile-web-app-capable`, status bar style, apple-touch-icon), near-black background. A service worker for offline can wait until P2.
   Done when: on the deployed URL, iPhone Safari → Share → Add to Home Screen shows "Checkpoint" with the icon and opens full screen. (👤 Cole checks on the phone.)
 
 ---

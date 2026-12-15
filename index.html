@@ -2,9 +2,30 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Checkpoint</title>
+
+    <!-- Browser tab icon -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <!-- PWA: the manifest tells the phone this site is an installable app (name, icons, full screen). -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#0b0b12" />
+
+    <!-- iOS home-screen app. iOS reads these tags as well as (and sometimes instead of) the manifest. -->
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png" />
+    <meta name="apple-mobile-web-app-title" content="Checkpoint" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <!-- Older name of the same tag; older iOS versions only know this one. -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <!-- "black" keeps content below the status bar. "black-translucent" would draw under it,
+         but needs safe-area padding on every screen: revisit with the theme in P2.1. -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+
+    <!-- Near-black from the first frame, so there's no white flash before the app loads. Full theme is P2.1. -->
+    <style>
+      html, body { background: #0b0b12; color: #f2f2f7; margin: 0; }
+    </style>
   </head>
   <body>
     <div id="root"></div>
