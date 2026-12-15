@@ -45,7 +45,7 @@ Rules for this phase: functions take the current time as a parameter (never `Dat
 
 - [x] **P1.1 Record types.** `src/logic/types.ts`: TypeScript types for Game, Playthrough, Session, ClockReading, LogEntry, RubricCategory, RubricSubcategory, RubricScore, Settings, plus a shared base (id, createdAt, updatedAt, deletedAt). Decide and note in SPEC.md how timestamps are stored (recommendation: ISO 8601 UTC strings; readable in the export file and sort correctly as text).
   Done when: types compile and match the SPEC data model field for field (no derived fields like totalPlaytime).
-- [ ] **P1.2 Dexie database + data-access layer.** `src/data/db.ts` (Dexie version 1 schema and indexes) and `src/data/repo.ts` with create/update/softDelete/get/list per record type (incl. the Playthrough table). IDs from `crypto.randomUUID()`; create/update set the timestamps; list hides soft-deleted records by default. Tests use `fake-indexeddb` (Node has no IndexedDB).
+- [x] **P1.2 Dexie database + data-access layer.** `src/data/db.ts` (Dexie version 1 schema and indexes) and `src/data/repo.ts` with create/update/softDelete/get/list per record type (incl. the Playthrough table). IDs from `crypto.randomUUID()`; create/update set the timestamps; list hides soft-deleted records by default. Tests use `fake-indexeddb` (Node has no IndexedDB).
   Done when: tests cover create → read, update bumps updatedAt, soft delete hides the record but keeps it in the table.
 - [ ] **P1.3 Settings.** Read/write the single Settings record (id = `SETTINGS_ID`) with defaults (sessionMaxMinutes = 240, pinnedGameId = null).
   Done when: tests cover reading defaults on an empty DB and saving a change.
