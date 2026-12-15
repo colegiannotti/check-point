@@ -27,10 +27,19 @@ export type Id = string
 export type Timestamp = string
 
 /**
- * A calendar date with no time of day, "YYYY-MM-DD", e.g. "2026-03-20".
- * Used for release dates: storing those as UTC instants could shift them a day.
+ * A calendar date with no time of day, at year, month or day precision:
+ * "YYYY", "YYYY-MM" or "YYYY-MM-DD", e.g. "2027", "2027-09", "2027-09-14".
+ * Used for release dates, which often aren't announced to the day. Storing them
+ * as UTC instants could shift them a day; as text they sort correctly at any precision.
  */
 export type CalendarDate = string
+
+/**
+ * The one Settings record always has this ID, on every device, so a future sync
+ * sees one record (newest updatedAt wins) instead of one per device.
+ * Still a valid UUID, so the "every ID is a UUID" rule holds.
+ */
+export const SETTINGS_ID: Id = '00000000-0000-4000-8000-000000000001'
 
 /** Fields every record has, so records can sync between devices later. */
 export interface BaseRecord {
@@ -69,6 +78,10 @@ export type CompletionGoal = (typeof COMPLETION_GOALS)[number]
 export const TIERS = ['S', 'A', 'B', 'C', 'D', 'F'] as const
 export type Tier = (typeof TIERS)[number]
 
+/** How a playthrough ended. null on the record while it's ongoing. */
+export const PLAYTHROUGH_OUTCOMES = ['finished', 'dropped'] as const
+export type PlaythroughOutcome = (typeof PLAYTHROUGH_OUTCOMES)[number]
+
 /** Where a clock reading was entered. */
 export const CLOCK_READING_SOURCES = ['sessionStart', 'sessionEnd', 'manual'] as const
 export type ClockReadingSource = (typeof CLOCK_READING_SOURCES)[number]
@@ -81,10 +94,12 @@ export type LogEntryType = (typeof LOG_ENTRY_TYPES)[number]
 // Records
 // ---------------------------------------------------------------------------
 
+/**
+ * A game title (e.g. FF7). Holds my plan for it now (stage, queue place) and my
+ * current opinion (review, tier). Each run of it is a Playthrough.
+ */
 export interface Game extends BaseRecord {
   title: string
-  /** The platform I play it on, e.g. "PS5". null = not set. */
-  platform: string | null
   /** Cover image URL. null = none yet (placeholder shown). */
   coverArtUrl: string | null
   stage: LifecycleStage
@@ -105,9 +120,32 @@ export interface Game extends BaseRecord {
   tier: Tier | null
 }
 
-/** A real-world play session. Duration is computed, never stored. */
-export interface Session extends BaseRecord {
+/**
+ * One run of a game, e.g. my 2027 PS5 save, or a New Game+ in 2030.
+ * An in-game clock belongs to a save file, so sessions and clock readings
+ * belong to a playthrough, not directly to the game. A replay or restart is a
+ * new playthrough whose clock starts at 0 without breaking the old one's math.
+ * Game.stage stays the plan for the game now; playthroughs are the history.
+ */
+export interface Playthrough extends BaseRecord {
   gameId: Id
+  /** Platform for this run, e.g. "PS5". null = not set. */
+  platform: string | null
+  /** Optional name, '' when blank, e.g. "NG+", "Hard mode", "Second try". */
+  label: string
+  startedAt: Timestamp
+  /** endedAt and outcome are both null while the run is ongoing, set together when it ends. */
+  endedAt: Timestamp | null
+  outcome: PlaythroughOutcome | null
+}
+
+/**
+ * A real-world play session. Duration is computed, never stored.
+ * No gameId: the game is one hop away through the playthrough, and a second
+ * copy could disagree with it.
+ */
+export interface Session extends BaseRecord {
+  playthroughId: Id
   startedAt: Timestamp
   /** null while the session is open. */
   endedAt: Timestamp | null
@@ -115,9 +153,9 @@ export interface Session extends BaseRecord {
   autoClosed: boolean
 }
 
-/** The in-game playtime clock as read at some moment. */
+/** The in-game playtime clock (of one playthrough's save) as read at some moment. */
 export interface ClockReading extends BaseRecord {
-  gameId: Id
+  playthroughId: Id
   /** null = taken outside any session (e.g. added from Game Detail). */
   sessionId: Id | null
   /** In-game clock in whole minutes, e.g. 32:10 → 1930. */
@@ -128,7 +166,13 @@ export interface ClockReading extends BaseRecord {
 
 /** A typed or dictated journal note. */
 export interface LogEntry extends BaseRecord {
+  /**
+   * Kept even with a playthrough, because a note can exist with no playthrough.
+   * When playthroughId is set, its game must be this gameId (the data layer checks).
+   */
   gameId: Id
+  /** null = no playthrough, e.g. a note on a watchlist game ("trailer looks great"). */
+  playthroughId: Id | null
   /** null = written with no open session. */
   sessionId: Id | null
   /** When the note was written. Separate from createdAt so it can be corrected. */
@@ -162,7 +206,7 @@ export interface RubricScore extends BaseRecord {
   maxPointsAtScoring: number
 }
 
-/** The single app-settings record. */
+/** The single app-settings record. Its id is always SETTINGS_ID. */
 export interface Settings extends BaseRecord {
   /** Session max before "Are you still playing?", in minutes. Default 240. */
   sessionMaxMinutes: number

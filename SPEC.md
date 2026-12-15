@@ -131,28 +131,39 @@ Home must be useful **without AI**: everything above the AI line works from loca
 - ID is a UUID, never an auto-incrementing number.
 - Has `createdAt` and `updatedAt` timestamps.
 - Deletion sets a `deletedAt` timestamp instead of erasing the record, so deletions can sync.
+- **Timestamps are ISO 8601 UTC strings**, e.g. `2026-12-15T16:32:09.000Z`: readable in the export file, unchanged by JSON, and they sort correctly as text. **Release dates are date-only strings** at year, month or day precision (`2027`, `2027-09`, `2027-09-14`), since unannounced games rarely have a full date and a UTC instant could shift a date by a day.
+- Exact field names and allowed values live in `src/logic/types.ts`.
 - All reads and writes go through one data-access layer; UI code never talks to IndexedDB directly.
 
 **Stored vs. computed:** a record stores only facts I entered or that came from outside. Anything that can be calculated from other records is computed when needed and never stored, so it can't drift out of sync with its source. See the computed list at the end of this section.
 
-**Game**
-- title, platform, cover art, lifecycle stage, release date, day-one flag
+**Game** — the title itself (e.g. FF7): my plan for it now and my current opinion of it
+- title, cover art, lifecycle stage, up-next position (empty unless in up next), release date, day-one flag
 - completion goal (platinum/100% | none), trophy progress %, missable-trophy notes
 - review text, gut-feel tier
 - Cover art, platforms and release date come from a game database lookup (sample data until the integration exists).
+- Up-next position is a stored number (lower first) because the order is a fact I enter. A plain number so a game can later go between two others (e.g. 2.5) without renumbering.
 
-**Session** — belongs to a game
+**Playthrough** — belongs to a game; one run of it (e.g. my 2027 PS5 save, or a New Game+ in 2030)
+- platform, label (optional, e.g. "NG+"), start time, end time and outcome (finished | dropped; both empty while ongoing)
+- Why it exists: an in-game clock belongs to a save file. A replay or restart starts a new clock at 0:00, which would break "total playtime = latest reading" if readings belonged to the game. Sessions and clock readings therefore belong to a playthrough.
+- Stage stays on Game (the plan now); playthroughs are the history of runs. A game finished in 2027 and queued for a replay is in "up next" with one finished playthrough. The lifecycle rules open a playthrough on "Start playing" (if none is open) and close it with an outcome on finish or drop. Resuming a dropped game asks: continue the old save (reopen that playthrough) or start over (new playthrough).
+- Review, tier, rubric scores, completion goal and trophy progress stay on Game: trophies usually carry across runs, and Rankings use one current opinion per game.
+
+**Session** — belongs to a playthrough
 - start time, end time (empty while open), auto-closed flag
+- No game ID of its own: the game is reached through the playthrough, so there is no second copy to disagree.
 
-**Settings** — one record of app settings
+**Settings** — one record of app settings, always with the same fixed ID (a valid UUID) on every device, so a later sync sees one record instead of one per device
 - session max (minutes, default 240), pinned game ID (empty when nothing is pinned; provisional, see Current game rule)
 
-**Clock reading** — belongs to a game; optionally belongs to a session
+**Clock reading** — belongs to a playthrough; optionally belongs to a session
 - in-game time (stored as minutes), when it was taken, source (session start | session end | manual)
 - Editable and deletable like any record. A reading can exist with no session.
 
-**Log entry** — belongs to a game; optionally belongs to a session
+**Log entry** — belongs to a game; optionally belongs to a playthrough and to a session
 - timestamp, text, optional type (thought | plan note | next-session note)
+- Keeps its own game ID because a note can have no playthrough (e.g. on a watchlist game). When it has one, the playthrough's game must match.
 
 **Rubric category**
 - name, display order
@@ -165,8 +176,9 @@ Home must be useful **without AI**: everything above the AI line works from loca
 - A subcategory is "opted in" for a game when a (non-deleted) score exists for it. At most one per game and subcategory.
 
 **Computed, never stored**
-- Total playtime: the latest clock reading by time taken.
-- Estimated untracked playtime: clock reading gaps not covered by recorded sessions.
+- Playtime of a playthrough: its latest clock reading by time taken. A game's total across runs: the sum of each playthrough's latest reading.
+- Estimated untracked playtime: gaps between a playthrough's clock readings not covered by its recorded sessions.
+- A game's finished or dropped date: its playthroughs' end times.
 - Session duration and session count.
 - Current game (see the Current game rule).
 - Score: sum of points ÷ sum of max points at scoring.
@@ -235,6 +247,7 @@ None right now. New questions from using the prototype go here.
 - *Finish flow (2026-12-12):* guided review → score → tier, each skippable, with "Needs …" badges. Guides me while the game is fresh, but never blocks finishing, and the badges keep skipped steps from being forgotten.
 - *Current game pin (2026-12-12, provisional):* manual pin by long-press or pin icon; lasts until the game is finished or another is pinned; overrides latest activity. Handles juggling several "playing" games; isolated so it can be replaced after real use.
 - *Session auto-close (2026-12-12):* default max 4 hours (was 6), "Are you still playing?" at the max, auto-close at start + max + 10 min with no answer, checked lazily on app open. 4 hours is closer to a real session; the timeout end time replaces the last-activity rule because sparse entries under-count; no push because it needs a server.
+- *Record types (2026-12-15):* ISO 8601 UTC string timestamps; partial release dates; up-next order as a number on Game (over a linked list, which is fragile on disk and in sync, or a queue array, which duplicates stage); a **Playthrough** record between Game and its sessions and clock readings, so replays, restarts and platform changes don't break playtime; a fixed Settings ID for sync. Reasoning: the "Stress test: Checkpoint record types" doc, and this section.
 - *Home-screen app shell (2026-12-15):* manifest `display: standalone`, near-black `#0b0b12` background/theme color, iOS status bar style `black` (content stays below the status bar). `black-translucent` (draw under the status bar) can be revisited in P2.1, because it needs safe-area padding on every screen. Icon is a placeholder purple "C"; sources in `public/icons/*.svg`.
 - **Game database licensing:** confirm IGDB's current commercial-use terms (partnership, attribution) before relying on it.
 
