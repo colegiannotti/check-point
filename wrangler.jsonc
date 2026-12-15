@@ -1,0 +1,11 @@
+// Cloudflare Workers deploy settings (see SPEC.md, Hosting).
+// The Worker only serves the static files Vite builds into dist/; there is no server code.
+// `wrangler deploy` (production, main) can guess these, but `wrangler preview`
+// (PR preview builds) can't, so they live here.
+{
+  "name": "check-point",
+  "compatibility_date": "2026-12-08",
+  "assets": {
+    "directory": "./dist"
+  }
+}

@@ -195,7 +195,7 @@ Home must be useful **without AI**: everything above the AI line works from loca
 | UI | React + Vite | Most common setup, most examples |
 | Storage | IndexedDB via Dexie | On-device, offline, can sync to a server later |
 | Tests | Vitest | Fast, works with Vite |
-| Hosting | Cloudflare Workers (static assets, free tier); build `npm run build`, deploy `npx wrangler deploy` | Auto-deploys on push to `main`; preview builds for other branches |
+| Hosting | Cloudflare Workers (static assets, free tier); build `npm run build`, deploy `npx wrangler deploy`, settings in `wrangler.jsonc` | Auto-deploys on push to `main`; preview builds for other branches |
 | CI | GitHub Actions: typecheck + tests on every push and pull request | Catches mistakes automatically, even in diffs I don't read closely |
 | Secrets | Small serverless function (later) | API keys never ship in client code |
 
