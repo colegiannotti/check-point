@@ -7,3 +7,4 @@
 //
 // Other folders import from this file ('../logic'), not from the files behind it.
 export * from './types'
+export * from './settings'

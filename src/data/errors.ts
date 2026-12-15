@@ -1,0 +1,19 @@
+// Errors the data-access layer throws, shared by the record repos and the settings repo.
+
+import type { Id } from '../logic'
+
+/** No record with that id (or it's soft-deleted and the call needs a live one). */
+export class RecordNotFoundError extends Error {
+  constructor(table: string, id: Id) {
+    super(`${table}: no live record with id ${id}`)
+    this.name = 'RecordNotFoundError'
+  }
+}
+
+/** The write would break a data rule (bad link, duplicate score, ...). Nothing was written. */
+export class DataIntegrityError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'DataIntegrityError'
+  }
+}

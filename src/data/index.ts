@@ -18,3 +18,4 @@ export type {
   RepoOptions,
   Repos,
 } from './repo'
+export type { SettingsRepo } from './settings'

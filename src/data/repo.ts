@@ -1,7 +1,8 @@
 // The data-access layer: the only way the rest of the app reads or writes records.
 //
-// Every table gets the same calls: create, get, list, listBy, update,
-// softDelete, restore. On top of plain storage, this layer keeps the stored
+// Every record table gets the same calls: create, get, list, listBy, update,
+// softDelete, restore. Settings, a single record, has its own get/update
+// (settings.ts), reached as repos.settings. On top of plain storage, this layer keeps the stored
 // data consistent, the way a PLC interlock refuses an unsafe output:
 // - It owns the bookkeeping fields (id, createdAt, updatedAt, deletedAt);
 //   callers can't set them.
@@ -16,32 +17,16 @@
 
 import type { BaseRecord, Id, Timestamp } from '../logic'
 import type { CheckpointDB, TableName, TableRecords } from './db'
+import { DataIntegrityError, RecordNotFoundError } from './errors'
+import { createSettingsRepo, type SettingsRepo } from './settings'
 
-// ---------------------------------------------------------------------------
-// Errors
-// ---------------------------------------------------------------------------
-
-/** No record with that id (or it's soft-deleted and the call needs a live one). */
-export class RecordNotFoundError extends Error {
-  constructor(table: string, id: Id) {
-    super(`${table}: no live record with id ${id}`)
-    this.name = 'RecordNotFoundError'
-  }
-}
-
-/** The write would break a data rule (bad link, duplicate score, ...). Nothing was written. */
-export class DataIntegrityError extends Error {
-  constructor(message: string) {
-    super(message)
-    this.name = 'DataIntegrityError'
-  }
-}
+export { DataIntegrityError, RecordNotFoundError }
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
-/** Tables with the standard create/update/delete calls. Settings is a single record with its own calls (P1.3). */
+/** Tables with the standard create/update/delete calls. Settings is a single record with its own calls (settings.ts). */
 export type RecordTable = Exclude<TableName, 'settings'>
 
 type BaseField = keyof BaseRecord
@@ -96,7 +81,7 @@ export interface Repo<T extends RecordTable> {
   restore(id: Id): Promise<void>
 }
 
-export type Repos = { [T in RecordTable]: Repo<T> }
+export type Repos = { [T in RecordTable]: Repo<T> } & { settings: SettingsRepo }
 
 // ---------------------------------------------------------------------------
 // Data rules
@@ -391,5 +376,6 @@ export function createRepos(db: CheckpointDB, options: RepoOptions = {}): Repos 
     rubricCategories: makeRepo('rubricCategories'),
     rubricSubcategories: makeRepo('rubricSubcategories'),
     rubricScores: makeRepo('rubricScores'),
+    settings: createSettingsRepo(db, now),
   }
 }
