@@ -47,11 +47,11 @@ The pin is **provisional**: I may replace it after real use. Keep it isolated so
 
 ### 2. Sessions and playtime
 - Start/End Session button tracks real-world session time.
-- On session start, ask for the **in-game clock reading**, prefilled with an estimate (last known reading + real time elapsed since). I can accept, edit, or skip it.
+- On session start, ask for the **in-game clock reading**, prefilled with an estimate: the playthrough's playtime (last known reading + recorded session time since). Not real time since the reading, which would add days I wasn't playing. I can accept, edit, or skip it.
 - On session end, an optional in-game clock reading.
 - A clock reading can also be added on its own from Game Detail, with no session (e.g. "I played at a friend's house, it says 32:10 now").
-- **Total playtime follows the latest in-game clock reading**, not the sum of recorded sessions.
-- Gaps between readings that no recorded session covers show as **estimated untracked playtime**. This covers sessions I forgot to record.
+- **Total playtime follows the latest in-game clock reading**, not the sum of recorded sessions, plus any recorded session time after that reading (a session ended without a reading). A playthrough with no readings shows its session time.
+- Gaps between readings that no recorded session covers show as **estimated untracked playtime**. This covers sessions I forgot to record. Per gap: in-game time gained minus session time recorded in that gap, never below 0; a clock that went backwards adds 0.
 - In-game clocks can pause in menus or roll back on reload, so estimates are approximate and readings are always editable.
 - **One open session at a time.** Starting a session for another game ends the open one first.
 - **Forgotten sessions auto-close.** The session max is **4 hours** by default (adjustable in settings).
@@ -183,8 +183,8 @@ Home must be useful **without AI**: everything above the AI line works from loca
 - A subcategory is "opted in" for a game when a (non-deleted) score exists for it. At most one per game and subcategory.
 
 **Computed, never stored**
-- Playtime of a playthrough: its latest clock reading by time taken. A game's total across runs: the sum of each playthrough's latest reading.
-- Estimated untracked playtime: gaps between a playthrough's clock readings not covered by its recorded sessions.
+- Playtime of a playthrough: its latest clock reading by time taken (0 if none) + recorded session time after it. A game's total across runs: the sum of its playthroughs' playtimes.
+- Estimated untracked playtime: for each pair of a playthrough's consecutive readings, clock time gained minus session time recorded between them, floored at 0. Overlapping sessions count once; an open session runs until now.
 - A game's finished or dropped date: its playthroughs' end times.
 - Session duration and session count.
 - Current game (see the Current game rule).
@@ -258,6 +258,7 @@ None right now. New questions from using the prototype go here.
 - *Data layer (2026-12-15):* link checks and cascade soft delete as in Data model. Deleting a session doesn't delete its notes, because deleting a mistaken session shouldn't throw notes away. What deleting a rubric subcategory does to its scores is left to P4b.1.
 - *Current-game activity (2026-12-15):* activity includes playthrough start and clock readings, not just sessions and entries, as in the Current game rule. Without playthrough start, "Start playing" would not make a game current while an older playing game has notes. Ties break on game ID.
 - *Settings defaults (2026-12-15):* defaults live in code (`src/logic/settings.ts`) and are not written until a setting is changed, so a later change to a default reaches everyone who never changed that setting. The first save stores the whole record, so the other settings are fixed at their defaults from then on.
+- *Playtime (2026-12-15):* playtime = latest clock reading + recorded session time after it, not the reading alone. Skipping the end reading is common, and without this playtime would look stale and a sessions-only run would show 0. The same number prefills the session-start reading, replacing "last reading + real time elapsed", which would add days of not playing.
 - *Home-screen app shell (2026-12-15):* manifest `display: standalone`, near-black `#0b0b12` background/theme color, iOS status bar style `black` (content stays below the status bar). `black-translucent` (draw under the status bar) can be revisited in P2.1, because it needs safe-area padding on every screen. Icon is a placeholder purple "C"; sources in `public/icons/*.svg`.
 - **Game database licensing:** confirm IGDB's current commercial-use terms (partnership, attribution) before relying on it.
 
