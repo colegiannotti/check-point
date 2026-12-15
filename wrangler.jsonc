@@ -7,5 +7,7 @@
   "compatibility_date": "2026-12-08",
   "assets": {
     "directory": "./dist"
-  }
+  },
+  // Required by `wrangler preview` (PR preview builds). Empty = previews reuse the settings above.
+  "previews": {}
 }
