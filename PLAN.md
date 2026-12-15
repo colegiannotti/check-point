@@ -43,27 +43,27 @@ Goal: every rule in SPEC.md that isn't UI exists as a pure function or data-laye
 
 Rules for this phase: functions take the current time as a parameter (never `Date.now()` inside), never store derived values, and every function gets tests for the normal case plus the edge cases listed in its task.
 
-- [ ] **P1.1 Record types.** `src/logic/types.ts`: TypeScript types for Game, Session, ClockReading, LogEntry, RubricCategory, RubricSubcategory, RubricScore, Settings, plus a shared base (id, createdAt, updatedAt, deletedAt). Decide and note in SPEC.md how timestamps are stored (recommendation: ISO 8601 UTC strings; readable in the export file and sort correctly as text).
+- [x] **P1.1 Record types.** `src/logic/types.ts`: TypeScript types for Game, Playthrough, Session, ClockReading, LogEntry, RubricCategory, RubricSubcategory, RubricScore, Settings, plus a shared base (id, createdAt, updatedAt, deletedAt). Decide and note in SPEC.md how timestamps are stored (recommendation: ISO 8601 UTC strings; readable in the export file and sort correctly as text).
   Done when: types compile and match the SPEC data model field for field (no derived fields like totalPlaytime).
-- [ ] **P1.2 Dexie database + data-access layer.** `src/data/db.ts` (Dexie version 1 schema and indexes) and `src/data/repo.ts` with create/update/softDelete/get/list per record type. IDs from `crypto.randomUUID()`; create/update set the timestamps; list hides soft-deleted records by default. Tests use `fake-indexeddb` (Node has no IndexedDB).
+- [ ] **P1.2 Dexie database + data-access layer.** `src/data/db.ts` (Dexie version 1 schema and indexes) and `src/data/repo.ts` with create/update/softDelete/get/list per record type (incl. the Playthrough table). IDs from `crypto.randomUUID()`; create/update set the timestamps; list hides soft-deleted records by default. Tests use `fake-indexeddb` (Node has no IndexedDB).
   Done when: tests cover create → read, update bumps updatedAt, soft delete hides the record but keeps it in the table.
-- [ ] **P1.3 Settings.** Read/write the single Settings record with defaults (sessionMaxMinutes = 240, pinnedGameId = null).
+- [ ] **P1.3 Settings.** Read/write the single Settings record (id = `SETTINGS_ID`) with defaults (sessionMaxMinutes = 240, pinnedGameId = null).
   Done when: tests cover reading defaults on an empty DB and saving a change.
-- [ ] **P1.4 Current-game rule.** `src/logic/currentGame.ts`: one pure function `(games, sessions, entries, clockReadings, pinnedGameId) → gameId | null`. Pin wins; else the "playing" game with the latest session or entry; else null. A pin pointing at a finished, dropped or deleted game is ignored.
+- [ ] **P1.4 Current-game rule.** `src/logic/currentGame.ts`: one pure function `(games, playthroughs, sessions, entries, clockReadings, pinnedGameId) → gameId | null`. Pin wins; else the "playing" game with the latest session or entry (sessions reach their game through the playthrough); else null. A pin pointing at a finished, dropped or deleted game is ignored.
   Done when: tests cover pin, no pin with several playing games, entries with no session counting as activity, empty state, stale pin.
-- [ ] **P1.5 Playtime.** `src/logic/playtime.ts`: total playtime = latest clock reading by time taken; estimated untracked playtime = gaps between consecutive readings not covered by recorded sessions; session duration and count; the start-of-session estimate (last reading + real time elapsed).
-  Done when: tests cover no readings, one reading, readings with no session, a gap fully covered, a gap partly covered, a clock that went backwards (must not produce negative time).
-- [ ] **P1.6 Session lifecycle.** `src/logic/sessions.ts`: start (ends any other open session first), end by hand, `isOverdue(session, now, max)`, `autoCloseEndTime(session, max)` = start + max + 10 min, and the "still playing → yes" path (ask again after another max period).
+- [ ] **P1.5 Playtime.** `src/logic/playtime.ts`, per playthrough: playtime = its latest clock reading by time taken; estimated untracked playtime = gaps between its consecutive readings not covered by its recorded sessions; a game's total = sum over its playthroughs; session duration and count; the start-of-session estimate (last reading + real time elapsed).
+  Done when: tests cover no readings, one reading, readings with no session, a gap fully covered, a gap partly covered, a clock that went backwards (must not produce negative time), and a game with two playthroughs (the second's clock restarting at 0 is not "backwards").
+- [ ] **P1.6 Session lifecycle.** `src/logic/sessions.ts`: start on a playthrough (ends any other open session first), end by hand, `isOverdue(session, now, max)`, `autoCloseEndTime(session, max)` = start + max + 10 min, and the "still playing → yes" path (ask again after another max period).
   Done when: tests cover one-open-session rule, overdue at exactly max, auto-close end time, "yes" pushes the next prompt out by max, ending by hand uses `now`.
 - [ ] **P1.7 Lazy auto-close on app open.** A function that, given `now`, finds an open session past start + max + 10 min, closes it with the auto-close end time and the auto-closed flag, and reports it so the UI can show the auto-close prompt.
   Done when: tests cover app opened before the deadline (nothing happens), after it (closed with the right end time), and with no open session.
-- [ ] **P1.8 Log entries.** Create (attaches to the current game and to the open session if any; never starts a session), edit text/type/session, soft delete and undo (restore).
+- [ ] **P1.8 Log entries.** Create (attaches to the current game, its open playthrough if any, and the open session if any; never starts a session), edit text/type/session, soft delete and undo (restore).
   Done when: tests cover entry with and without an open session, edit, delete + undo.
 - [ ] **P1.9 Export.** `src/logic/exportImport.ts`: one JSON object with header (`schemaVersion`, `exportedAt`, app version) and every record of every type, soft-deleted ones included.
   Done when: test exports sample data and checks every table and a soft-deleted record are present.
 - [ ] **P1.10 Import + round-trip.** Validate the file, refuse newer `schemaVersion`, migration hook for older versions (none exist yet, but the slot and its test exist), replace all data. Round-trip test: export → import into empty DB → export again; equal except `exportedAt`.
   Done when: round-trip test passes; importing a file with a higher schemaVersion is refused with a clear error.
-- [ ] **P1.11 Sample data.** Seed function with the SPEC sample set (FF7 current; Nine Sols, Baldur's Gate 3, Slice & Dice, Factorio across stages; sessions, clock readings incl. one without a session, entries incl. one without a session, a 3–4 category rubric, scores for one finished game). Only runs on an empty DB, and in dev.
+- [ ] **P1.11 Sample data.** Seed function with the SPEC sample set (FF7 current, with an open playthrough; a finished game with one finished playthrough; Nine Sols, Baldur's Gate 3, Slice & Dice, Factorio across stages; sessions, clock readings incl. one without a session, entries incl. one without a session, a 3–4 category rubric, scores for one finished game). Only runs on an empty DB, and in dev.
   Done when: a test seeds an empty DB and `currentGame` returns FF7.
 
 ---
@@ -112,7 +112,7 @@ Goal: SPEC development stage 3. Tasks here come from P2.13 findings, so they're 
 
 ## Phase 4a — Library, Game Detail, Review
 
-- [ ] **P4a.1 Lifecycle logic.** Allowed stage moves, up-next ordering (reorder), finishing/dropping clears a pin on that game. Tests.
+- [ ] **P4a.1 Lifecycle logic.** Allowed stage moves, up-next ordering (reorder), finishing/dropping clears a pin on that game. Stage moves open and close playthroughs: "Start playing" opens one if none is open; finish/drop closes it with that outcome; resuming a dropped game offers continue (reopen) or start over (new playthrough). Tests.
 - [ ] **P4a.2 Library screen.** All games, filter by stage, move between stages, long-press to pin.
 - [ ] **P4a.3 Up-next reorder.** Drag to reorder (check iOS touch support first).
 - [ ] **P4a.4 Add Game (manual).** Title, platform, stage, release date; cover art from sample/placeholder until the game database integration exists.
