@@ -19,6 +19,16 @@ Session handoff notes. Claude starts each session with no memory of the last one
 
 ---
 
+## 2026-12-15 — P0.7: PWA basics (waiting on Cole's iPhone check)
+**Done:** `public/manifest.webmanifest` (name/short_name "Checkpoint", `display: standalone`, start_url `/`, background and theme `#0b0b12`, icons 192, 512 and maskable 512). PNG icons in `public/icons/` rendered once from the SVG sources there (placeholder purple "C"; iOS won't use SVG for home-screen icons). `index.html`: manifest link, theme-color, apple-touch-icon (180), apple-mobile-web-app-title, both web-app-capable tags (new and legacy name), status bar style `black`, inline near-black background. `pwa.test.ts` (repo root, typechecked via tsconfig.node.json) checks the tags, the manifest fields and that every icon path exists; verified it fails on a broken icon path. Typecheck, lint, tests, build pass. P0.7 box stays unchecked until Cole confirms Add to Home Screen on the iPhone.
+**Broke / learned:** iOS 26 opens any Home Screen site as a web app by default, but the manifest/meta tags still decide name, icon and full screen. iOS fails silently on a bad icon path (shows a page screenshot), hence the test. To regenerate icons: render the SVGs to PNG at 180/192/512 (done with Playwright; no script committed since it's a one-off).
+**Next:** P0.7 iPhone check (👤), then P1.1 (record types).
+
+## 2026-12-15 — P0.6: Hosting (Cole)
+**Done:** Cole connected the repo to **Cloudflare Workers** (Cloudflare's newer flow, not Pages): build `npm run build`, deploy `npx wrangler deploy`, preview builds on, Access off. Wrangler auto-detected the Vite project, so there's no wrangler config in the repo. The workers.dev URL shows the heading on desktop and iPhone.
+**Broke / learned:** PLAN and SPEC said "Cloudflare Pages"; updated to Workers. If deploy settings ever need to live in the repo (custom domain, SPA fallback routing), add a `wrangler.jsonc` then.
+**Next:** P0.7.
+
 ## 2026-12-14 — P0.5: Folder layout
 **Done:** Created `src/logic/`, `src/data/`, `src/ui/`, each with an `index.ts` (a comment on what belongs there; the folder's public surface). Moved `App.tsx` to `src/ui/` (exported from `src/ui/index.ts`; `main.tsx` stays at `src/` as the entry point) and `sanity.test.ts` to `src/logic/`. Added a Folder layout section to CLAUDE.md Conventions. Cole approved an extra: `.oxlintrc.json` overrides with `no-restricted-imports` enforce the import direction (logic: no React/Dexie/data/ui; data: no React/ui; ui: no Dexie). Verified: deliberate bad imports in each folder fail `npm run lint` (exit 1) with the folder's message; typecheck, lint, test, build all pass.
 **Broke / learned:** oxlint (1.97) supports ESLint-style `overrides` with `files` globs, so per-folder rules need no extra plugin. The rule checks import paths, not what's inside them, so a relative path like `../../ui/x` is caught by the `**/ui/**` pattern but a renamed folder would slip past: update the patterns if folders are ever renamed.
