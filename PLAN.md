@@ -132,6 +132,8 @@ Each task's done-check: works with sample data, logic tasks have tests, typechec
 - [ ] **P4b.3 Rubric scoring UI.** Opt in to subcategories, award points (snapshot max), rescore offer.
 - [ ] **P4b.4 Tier picker.** S–F, purple-to-blue tier colors.
 - [ ] **P4b.5 Rankings screen.** By score or grouped by tier, both shown on each game.
+- [ ] **P4b.6 Share a finished game.** A Share button on a finished game opens the iOS share sheet (`navigator.share`) with a ready-made text post: title, tier, score, short review excerpt. No server, nothing stored. Message building is a pure function in `src/logic` with tests; confirm the share sheet opens on the iPhone (home-screen app).
+- [ ] **P4b.7 Optional Discord webhook auto-post.** Setting for a Discord webhook URL (entered by Cole, stored on device only, never in code, left out of the export file). When set, finishing a game posts an embed to that channel; on failure, an error toast (no retry queue yet). Spike first: prove a direct browser POST to the webhook works from the iPhone (CORS). If it doesn't, strike this task until a serverless function exists.
 
 ## Phase 4c — Achievements, completion candidates, Release Tracker
 
@@ -141,4 +143,4 @@ Each task's done-check: works with sample data, logic tasks have tests, typechec
 
 ## Phase 5 — Make it real (break into tasks when we get here)
 
-Storage hardening, AI summary (via serverless function, never a key in the client), game database lookup (check IGDB licensing first), maybe trophy sync. Each becomes its own small-task list here before work starts.
+Storage hardening, AI summary (via serverless function, never a key in the client), game database lookup (check IGDB licensing first), maybe trophy sync. Discord features that read *from* Discord (notes bot, auto-detect what's playing) wait for sync; see SPEC.md Future direction. Each becomes its own small-task list here before work starts.
