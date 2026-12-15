@@ -43,7 +43,7 @@ Goal: every rule in SPEC.md that isn't UI exists as a pure function or data-laye
 
 Rules for this phase: functions take the current time as a parameter (never `Date.now()` inside), never store derived values, and every function gets tests for the normal case plus the edge cases listed in its task.
 
-- [ ] **P1.1 Record types.** `src/logic/types.ts`: TypeScript types for Game, Playthrough, Session, ClockReading, LogEntry, RubricCategory, RubricSubcategory, RubricScore, Settings, plus a shared base (id, createdAt, updatedAt, deletedAt). Decide and note in SPEC.md how timestamps are stored (recommendation: ISO 8601 UTC strings; readable in the export file and sort correctly as text).
+- [x] **P1.1 Record types.** `src/logic/types.ts`: TypeScript types for Game, Playthrough, Session, ClockReading, LogEntry, RubricCategory, RubricSubcategory, RubricScore, Settings, plus a shared base (id, createdAt, updatedAt, deletedAt). Decide and note in SPEC.md how timestamps are stored (recommendation: ISO 8601 UTC strings; readable in the export file and sort correctly as text).
   Done when: types compile and match the SPEC data model field for field (no derived fields like totalPlaytime).
 - [ ] **P1.2 Dexie database + data-access layer.** `src/data/db.ts` (Dexie version 1 schema and indexes) and `src/data/repo.ts` with create/update/softDelete/get/list per record type (incl. the Playthrough table). IDs from `crypto.randomUUID()`; create/update set the timestamps; list hides soft-deleted records by default. Tests use `fake-indexeddb` (Node has no IndexedDB).
   Done when: tests cover create → read, update bumps updatedAt, soft delete hides the record but keeps it in the table.
