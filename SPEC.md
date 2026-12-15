@@ -158,6 +158,8 @@ Home must be useful **without AI**: everything above the AI line works from loca
 
 **Settings** — one record of app settings, always with the same fixed ID (a valid UUID) on every device, so a later sync sees one record instead of one per device
 - session max (minutes, default 240), pinned game ID (empty when nothing is pinned; provisional, see Current game rule)
+- Defaults are not saved on read: a fresh install reads the defaults without writing, and the first saved change creates the record. A field missing from a stored record reads as its default, so a new setting needs no migration.
+- Session max is a whole number of minutes, at least 1. A new pin must point at a live game; a pin whose game was deleted later stays stored and is ignored by the current-game rule.
 
 **Clock reading** — belongs to a playthrough; optionally belongs to a session
 - in-game time (stored as minutes), when it was taken, source (session start | session end | manual)
@@ -251,6 +253,7 @@ None right now. New questions from using the prototype go here.
 - *Session auto-close (2026-12-12):* default max 4 hours (was 6), "Are you still playing?" at the max, auto-close at start + max + 10 min with no answer, checked lazily on app open. 4 hours is closer to a real session; the timeout end time replaces the last-activity rule because sparse entries under-count; no push because it needs a server.
 - *Record types (2026-12-15):* ISO 8601 UTC string timestamps; partial release dates; up-next order as a number on Game (over a linked list, which is fragile on disk and in sync, or a queue array, which duplicates stage); a **Playthrough** record between Game and its sessions and clock readings, so replays, restarts and platform changes don't break playtime; a fixed Settings ID for sync. Reasoning: the "Stress test: Checkpoint record types" doc, and this section.
 - *Data layer (2026-12-15):* link checks and cascade soft delete as in Data model. Deleting a session doesn't delete its notes, because deleting a mistaken session shouldn't throw notes away. What deleting a rubric subcategory does to its scores is left to P4b.1.
+- *Settings defaults (2026-12-15):* defaults live in code (`src/logic/settings.ts`) and are not written until a setting is changed, so a later change to a default reaches everyone who never changed that setting. The first save stores the whole record, so the other settings are fixed at their defaults from then on.
 - *Home-screen app shell (2026-12-15):* manifest `display: standalone`, near-black `#0b0b12` background/theme color, iOS status bar style `black` (content stays below the status bar). `black-translucent` (draw under the status bar) can be revisited in P2.1, because it needs safe-area padding on every screen. Icon is a placeholder purple "C"; sources in `public/icons/*.svg`.
 - **Game database licensing:** confirm IGDB's current commercial-use terms (partnership, attribution) before relying on it.
 

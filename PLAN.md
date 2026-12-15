@@ -47,7 +47,7 @@ Rules for this phase: functions take the current time as a parameter (never `Dat
   Done when: types compile and match the SPEC data model field for field (no derived fields like totalPlaytime).
 - [x] **P1.2 Dexie database + data-access layer.** `src/data/db.ts` (Dexie version 1 schema and indexes) and `src/data/repo.ts` with create/update/softDelete/get/list per record type (incl. the Playthrough table). IDs from `crypto.randomUUID()`; create/update set the timestamps; list hides soft-deleted records by default. Tests use `fake-indexeddb` (Node has no IndexedDB).
   Done when: tests cover create → read, update bumps updatedAt, soft delete hides the record but keeps it in the table.
-- [ ] **P1.3 Settings.** Read/write the single Settings record (id = `SETTINGS_ID`) with defaults (sessionMaxMinutes = 240, pinnedGameId = null).
+- [x] **P1.3 Settings.** Read/write the single Settings record (id = `SETTINGS_ID`) with defaults (sessionMaxMinutes = 240, pinnedGameId = null).
   Done when: tests cover reading defaults on an empty DB and saving a change.
 - [ ] **P1.4 Current-game rule.** `src/logic/currentGame.ts`: one pure function `(games, playthroughs, sessions, entries, clockReadings, pinnedGameId) → gameId | null`. Pin wins; else the "playing" game with the latest session or entry (sessions reach their game through the playthrough); else null. A pin pointing at a finished, dropped or deleted game is ignored.
   Done when: tests cover pin, no pin with several playing games, entries with no session counting as activity, empty state, stale pin.
