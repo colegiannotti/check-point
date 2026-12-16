@@ -23,7 +23,7 @@ import type {
 } from '../logic'
 
 /** Current schema version. Export (P1.9) stamps this into the file header. */
-export const DB_VERSION = 1
+export const DB_VERSION = 2
 
 /** Default database name. Tests pass a unique name so each gets an empty database. */
 export const DB_NAME = 'checkpoint'
@@ -81,5 +81,17 @@ export class CheckpointDB extends Dexie {
   constructor(name: string = DB_NAME) {
     super(name)
     this.version(1).stores(SCHEMA_V1)
+    // v2 (P1.6): sessions gain stillPlayingAt (last "Yes, still playing" tap).
+    // No index changes; existing sessions get null (never confirmed).
+    this.version(2)
+      .stores(SCHEMA_V1)
+      .upgrade((tx) =>
+        tx
+          .table('sessions')
+          .toCollection()
+          .modify((session: Record<string, unknown>) => {
+            if (session.stillPlayingAt === undefined) session.stillPlayingAt = null
+          }),
+      )
   }
 }

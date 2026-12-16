@@ -18,4 +18,5 @@ export type {
   RepoOptions,
   Repos,
 } from './repo'
+export type { SessionCommands } from './sessions'
 export type { SettingsRepo } from './settings'

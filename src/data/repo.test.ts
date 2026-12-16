@@ -71,6 +71,7 @@ async function seedRun() {
     startedAt: '2026-12-15T19:00:00.000Z',
     endedAt: null,
     autoClosed: false,
+    stillPlayingAt: null,
   })
   return { game, playthrough, session }
 }
@@ -85,9 +86,9 @@ function entryInput(
 }
 
 describe('database', () => {
-  it('opens at schema version 1 with one table per record type', async () => {
+  it('opens at schema version 2 with one table per record type', async () => {
     await db.open()
-    expect(DB_VERSION).toBe(1)
+    expect(DB_VERSION).toBe(2)
     expect(db.verno).toBe(DB_VERSION)
     expect(db.tables.map((t) => t.name).sort()).toEqual([
       'clockReadings',

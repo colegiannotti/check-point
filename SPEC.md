@@ -56,15 +56,16 @@ The pin is **provisional**: I may replace it after real use. Keep it isolated so
 - **One open session at a time.** Starting a session for another game ends the open one first.
 - **Forgotten sessions auto-close.** The session max is **4 hours** by default (adjustable in settings).
   - **At the max**, the app asks **"Are you still playing?"**
-    - *Yes* keeps the session open and asks again after another max period.
+    - *Yes* keeps the session open and asks again one max period after the tap. The tap time is stored on the session (`stillPlayingAt`), so closing the app after Yes doesn't lose it.
     - *No* ends the session now, with the usual optional end clock reading.
-    - *No answer within 10 minutes* auto-closes the session with **end time = start + max + 10 minutes** and sets the auto-closed flag.
+    - *No answer within 10 minutes* auto-closes the session with **end time = start + max + 10 minutes** and sets the auto-closed flag. After a Yes, the same rule runs from the tap: end time = last Yes + max + 10 minutes.
   - **Evaluated lazily, no push notifications in v1.** iOS PWA push needs a server, and Checkpoint is local-only. So the check runs whenever the app is open or opened:
     - If the app is open when the max is reached, the prompt appears live and the 10-minute timer runs in the app.
     - If the app is closed, the next time it opens it looks for an open session past start + max + 10 min, closes it with that end time, and shows the auto-close prompt.
   - **Auto-close prompt:** says the session was auto-closed and lets me fix the end time and add an end clock reading.
   - **End-time rule (which wins):** an auto-closed session always gets start + max + 10 min, never the time of its last entry or clock reading. Reason: entries are sparse, so "last activity" would cut off any playing I did after my last note and systematically under-count. The timeout end time is predictable, and the prompt is where I correct it. The old "later of last entry or clock reading" rule is retired.
-  - Ending a session by hand (End Session, or starting another game) is unaffected: its end time is the moment I end it.
+  - Ending a session by hand (End Session, or starting another game) is unaffected: its end time is the moment I end it. Exception: if its auto-close deadline has already passed (e.g. I start a new session the next day and the app never ran the check), it gets the auto-close end time and flag instead, as if the check had run.
+  - An end time can't be before the start time.
 
 ### 3. Planning
 - Manage the backlog and a reorderable up-next queue.
@@ -156,7 +157,8 @@ Home must be useful **without AI**: everything above the AI line works from loca
 - Review, tier, rubric scores, completion goal and trophy progress stay on Game: trophies usually carry across runs, and Rankings use one current opinion per game.
 
 **Session** — belongs to a playthrough
-- start time, end time (empty while open), auto-closed flag
+- start time, end time (empty while open), auto-closed flag, last "still playing" time (empty until I answer Yes; added in schema version 2)
+- At most one live session is open at a time; the data layer refuses a create, edit or undo that would open a second one.
 - No game ID of its own: the game is reached through the playthrough, so there is no second copy to disagree.
 
 **Settings** — one record of app settings, always with the same fixed ID (a valid UUID) on every device, so a later sync sees one record instead of one per device
@@ -192,7 +194,7 @@ Home must be useful **without AI**: everything above the AI line works from loca
 - "Rubric changed" notice: any score whose max points at scoring differs from the subcategory's current max.
 - Completion candidate flag.
 - "Needs review / score / tier" badges.
-- Whether an open session is overdue (past start + max) and its auto-close end time.
+- Whether an open session is overdue (past (last Yes, else start) + max) and its auto-close end time.
 - AI opinion summary and uncovered rubric categories: generated from log entries. They may be cached to save API costs, but the cache is disposable and is regenerated when entries change. It is never treated as data.
 
 ## Visual style
@@ -261,6 +263,7 @@ None right now. New questions from using the prototype go here.
 - *Settings defaults (2026-12-15):* defaults live in code (`src/logic/settings.ts`) and are not written until a setting is changed, so a later change to a default reaches everyone who never changed that setting. The first save stores the whole record, so the other settings are fixed at their defaults from then on.
 - *Playtime (2026-12-15):* playtime = latest clock reading + recorded session time after it, not the reading alone. Skipping the end reading is common, and without this playtime would look stale and a sessions-only run would show 0. The same number prefills the session-start reading, replacing "last reading + real time elapsed", which would add days of not playing.
 - *Home-screen app shell (2026-12-15):* manifest `display: standalone`, near-black `#0b0b12` background/theme color, iOS status bar style `black` (content stays below the status bar). `black-translucent` (draw under the status bar) can be revisited in P2.1, because it needs safe-area padding on every screen. Icon is a placeholder purple "C"; sources in `public/icons/*.svg`.
+- *Session lifecycle (2026-12-16):* the "Yes, still playing" tap is stored as `stillPlayingAt` on Session (schema v2), since keeping it only in memory would let a later app open auto-close a session I had just confirmed. Next prompt = (last Yes, else start) + max; auto-close end = that + 10 min. A session ended after its deadline gets the auto-close end time, not `now`, so a forgotten session doesn't count the hours I wasn't playing. Yes after the deadline is refused.
 - *Discord (2026-12-15):* sharing first (share sheet, then optional webhook); anything that reads from Discord waits for sync. Sending to Discord works straight from the phone; receiving needs something awake while the phone sleeps, which is a server. Reasoning: the "Discord integration for Checkpoint" doc.
 - **Game database licensing:** confirm IGDB's current commercial-use terms (partnership, attribution) before relying on it.
 

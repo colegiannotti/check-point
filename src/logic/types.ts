@@ -149,8 +149,13 @@ export interface Session extends BaseRecord {
   startedAt: Timestamp
   /** null while the session is open. */
   endedAt: Timestamp | null
-  /** True when the app closed it at start + max + 10 min (see SPEC). */
+  /** True when the app closed it at its auto-close end time (see SPEC). */
   autoClosed: boolean
+  /**
+   * When I last answered "Yes, still playing"; null = never. The next prompt
+   * comes due one session max after this (or after startedAt). Added in schema v2.
+   */
+  stillPlayingAt: Timestamp | null
 }
 
 /** The in-game playtime clock (of one playthrough's save) as read at some moment. */
