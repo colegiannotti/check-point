@@ -23,7 +23,7 @@ function playthrough(id: string, gameId = 'g', extra: Partial<Playthrough> = {})
 }
 
 function session(id: string, startedAt: string, endedAt: string | null, extra: Partial<Session> = {}): Session {
-  return { ...base(id), playthroughId: 'p', startedAt, endedAt, autoClosed: false, ...extra }
+  return { ...base(id), playthroughId: 'p', startedAt, endedAt, autoClosed: false, stillPlayingAt: null, ...extra }
 }
 
 function reading(id: string, takenAt: string, inGameMinutes: number, extra: Partial<ClockReading> = {}): ClockReading {

@@ -1,0 +1,198 @@
+// Node has no IndexedDB, so this import installs an in-memory one (fake-indexeddb).
+import 'fake-indexeddb/auto'
+import { Dexie } from 'dexie'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { CheckpointDB, SCHEMA_V1 } from './db'
+import { DataIntegrityError, RecordNotFoundError } from './errors'
+import { createRepos, type Repos } from './repo'
+
+/** 2026-12-15 at hh:mm UTC (hours may exceed 23). */
+const at = (hh: number, mm = 0) => new Date(Date.UTC(2026, 11, 15, hh, mm)).toISOString()
+
+// A clock the test sets by hand: `clock.time = at(21)` moves "now".
+const clock = { time: at(19) }
+
+function fakeIds() {
+  let n = 0
+  return () => `id-${++n}`
+}
+
+let db: CheckpointDB
+let repos: Repos
+let dbCount = 0
+
+beforeEach(() => {
+  clock.time = at(19)
+  db = new CheckpointDB(`checkpoint-sessions-test-${++dbCount}`)
+  repos = createRepos(db, { now: () => clock.time, newId: fakeIds() })
+})
+
+afterEach(async () => {
+  await db.delete()
+})
+
+async function seedPlaythrough(title = 'Final Fantasy VII') {
+  const game = await repos.games.create({
+    title,
+    coverArtUrl: null,
+    stage: 'playing',
+    upNextPosition: null,
+    releaseDate: null,
+    dayOne: false,
+    completionGoal: 'none',
+    trophyProgressPercent: null,
+    missableNotes: '',
+    reviewText: '',
+    tier: null,
+  })
+  const playthrough = await repos.playthroughs.create({
+    gameId: game.id,
+    platform: null,
+    label: '',
+    startedAt: at(1),
+    endedAt: null,
+    outcome: null,
+  })
+  return { game, playthrough }
+}
+
+const openCount = async () => (await repos.sessions.list()).filter((s) => s.endedAt === null).length
+
+describe('start', () => {
+  it('creates an open session starting now', async () => {
+    const { playthrough } = await seedPlaythrough()
+    const s = await repos.sessions.start(playthrough.id)
+    expect(s).toMatchObject({
+      playthroughId: playthrough.id,
+      startedAt: at(19),
+      endedAt: null,
+      autoClosed: false,
+      stillPlayingAt: null,
+    })
+  })
+
+  it('ends the open session first, at now (one open session at a time)', async () => {
+    const ff7 = await seedPlaythrough()
+    const nineSols = await seedPlaythrough('Nine Sols')
+    const first = await repos.sessions.start(ff7.playthrough.id)
+    clock.time = at(20, 30)
+    const second = await repos.sessions.start(nineSols.playthrough.id)
+    expect(await repos.sessions.get(first.id)).toMatchObject({ endedAt: at(20, 30), autoClosed: false })
+    expect(second.startedAt).toBe(at(20, 30))
+    expect(await openCount()).toBe(1)
+  })
+
+  it('auto-closes a forgotten session instead of ending it at now', async () => {
+    const { playthrough } = await seedPlaythrough()
+    const forgotten = await repos.sessions.start(playthrough.id)
+    clock.time = at(40) // next day
+    await repos.sessions.start(playthrough.id)
+    expect(await repos.sessions.get(forgotten.id)).toMatchObject({ endedAt: at(23, 10), autoClosed: true })
+  })
+
+  it('changes nothing if the new session is refused', async () => {
+    const ff7 = await seedPlaythrough()
+    const open = await repos.sessions.start(ff7.playthrough.id)
+    await expect(repos.sessions.start('missing-playthrough')).rejects.toThrow(DataIntegrityError)
+    expect(await repos.sessions.get(open.id)).toMatchObject({ endedAt: null })
+  })
+})
+
+describe('end', () => {
+  it('ends by hand at now', async () => {
+    const { playthrough } = await seedPlaythrough()
+    const s = await repos.sessions.start(playthrough.id)
+    clock.time = at(21, 15)
+    expect(await repos.sessions.end(s.id)).toMatchObject({ endedAt: at(21, 15), autoClosed: false })
+  })
+
+  it('uses the session max from settings', async () => {
+    await repos.settings.update({ sessionMaxMinutes: 60 })
+    const { playthrough } = await seedPlaythrough()
+    const s = await repos.sessions.start(playthrough.id)
+    clock.time = at(21)
+    expect(await repos.sessions.end(s.id)).toMatchObject({ endedAt: at(20, 10), autoClosed: true })
+  })
+
+  it('refuses an ended or unknown session', async () => {
+    const { playthrough } = await seedPlaythrough()
+    const s = await repos.sessions.start(playthrough.id)
+    await repos.sessions.end(s.id)
+    await expect(repos.sessions.end(s.id)).rejects.toThrow(DataIntegrityError)
+    await expect(repos.sessions.end('nope')).rejects.toThrow(RecordNotFoundError)
+  })
+})
+
+describe('confirmStillPlaying', () => {
+  it('stores the tap, which pushes the auto-close out by one max', async () => {
+    const { playthrough } = await seedPlaythrough()
+    const s = await repos.sessions.start(playthrough.id)
+    clock.time = at(23, 5)
+    expect(await repos.sessions.confirmStillPlaying(s.id)).toMatchObject({ stillPlayingAt: at(23, 5) })
+    // Without the Yes, ending at 23:30 would auto-close at 23:10.
+    clock.time = at(23, 30)
+    expect(await repos.sessions.end(s.id)).toMatchObject({ endedAt: at(23, 30), autoClosed: false })
+  })
+
+  it('is refused after the auto-close deadline', async () => {
+    const { playthrough } = await seedPlaythrough()
+    const s = await repos.sessions.start(playthrough.id)
+    clock.time = at(23, 10)
+    await expect(repos.sessions.confirmStillPlaying(s.id)).rejects.toThrow(DataIntegrityError)
+  })
+})
+
+describe('session rules on the standard calls', () => {
+  it('refuses creating a second open session', async () => {
+    const { playthrough } = await seedPlaythrough()
+    await repos.sessions.start(playthrough.id)
+    await expect(
+      repos.sessions.create({
+        playthroughId: playthrough.id,
+        startedAt: at(19),
+        endedAt: null,
+        autoClosed: false,
+        stillPlayingAt: null,
+      }),
+    ).rejects.toThrow(/already open/)
+  })
+
+  it('refuses reopening an ended session while another is open', async () => {
+    const { playthrough } = await seedPlaythrough()
+    const first = await repos.sessions.start(playthrough.id)
+    await repos.sessions.start(playthrough.id)
+    await expect(repos.sessions.update(first.id, { endedAt: null })).rejects.toThrow(/already open/)
+  })
+
+  it('refuses an end time before the start', async () => {
+    const { playthrough } = await seedPlaythrough()
+    const s = await repos.sessions.start(playthrough.id)
+    await expect(repos.sessions.update(s.id, { endedAt: at(18) })).rejects.toThrow(/before startedAt/)
+  })
+
+  it('refuses an undo that would bring back a second open session, and rolls it back', async () => {
+    const ff7 = await seedPlaythrough()
+    const nineSols = await seedPlaythrough('Nine Sols')
+    await repos.sessions.start(ff7.playthrough.id)
+    await repos.games.softDelete(ff7.game.id) // its open session goes with it
+    await repos.sessions.start(nineSols.playthrough.id)
+    await expect(repos.games.restore(ff7.game.id)).rejects.toThrow(/two sessions open/)
+    expect(await repos.games.get(ff7.game.id)).toBeUndefined()
+    expect(await openCount()).toBe(1)
+  })
+})
+
+describe('schema v2 migration', () => {
+  it('gives sessions stored by version 1 a null stillPlayingAt', async () => {
+    const name = `checkpoint-migration-test-${++dbCount}`
+    const v1 = new Dexie(name)
+    v1.version(1).stores(SCHEMA_V1)
+    await v1.table('sessions').add({ id: 's1', playthroughId: 'p1', startedAt: at(19), endedAt: null, autoClosed: false })
+    v1.close()
+
+    const v2 = new CheckpointDB(name)
+    expect(await v2.sessions.get('s1')).toMatchObject({ id: 's1', stillPlayingAt: null })
+    expect(v2.verno).toBe(2)
+    await v2.delete()
+  })
+})

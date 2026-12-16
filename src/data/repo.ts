@@ -18,6 +18,7 @@
 import type { BaseRecord, Id, Timestamp } from '../logic'
 import type { CheckpointDB, TableName, TableRecords } from './db'
 import { DataIntegrityError, RecordNotFoundError } from './errors'
+import { createSessionCommands, type SessionCommands } from './sessions'
 import { createSettingsRepo, type SettingsRepo } from './settings'
 
 export { DataIntegrityError, RecordNotFoundError }
@@ -81,7 +82,11 @@ export interface Repo<T extends RecordTable> {
   restore(id: Id): Promise<void>
 }
 
-export type Repos = { [T in RecordTable]: Repo<T> } & { settings: SettingsRepo }
+export type Repos = { [T in RecordTable]: Repo<T> } & {
+  settings: SettingsRepo
+  /** The standard calls plus start/end/confirmStillPlaying (sessions.ts). */
+  sessions: Repo<'sessions'> & SessionCommands
+}
 
 // ---------------------------------------------------------------------------
 // Data rules
@@ -238,7 +243,18 @@ export function createRepos(db: CheckpointDB, options: RepoOptions = {}): Repos 
       }
     }
 
-    // 3. At most one live score per game + subcategory.
+    // 3. Sessions: an end time can't be before the start, and only one live
+    //    session may be open at a time (see sessions.ts for the start/end calls).
+    if (name === 'sessions') {
+      const startedAt = record.startedAt as Timestamp
+      const endedAt = record.endedAt as Timestamp | null
+      if (endedAt !== null && Date.parse(endedAt) < Date.parse(startedAt)) {
+        throw new DataIntegrityError(`sessions: endedAt ${endedAt} is before startedAt ${startedAt}`)
+      }
+      if (endedAt === null && record.deletedAt === null) await checkOneOpenSession(record.id)
+    }
+
+    // 4. At most one live score per game + subcategory.
     if (name === 'rubricScores') {
       const sameGame = await table('rubricScores').where('gameId').equals(record.gameId as Id).toArray()
       const duplicate = sameGame.find(
@@ -249,6 +265,16 @@ export function createRepos(db: CheckpointDB, options: RepoOptions = {}): Repos 
           `rubricScores: game ${String(record.gameId)} already has score ${duplicate.id} for subcategory ${String(record.subcategoryId)}`,
         )
       }
+    }
+  }
+
+  /** Throws if a live open session other than `exceptId` exists. */
+  async function checkOneOpenSession(exceptId?: Id): Promise<void> {
+    const open = await table('sessions')
+      .filter((s) => s.deletedAt === null && s.endedAt === null && s.id !== exceptId)
+      .first()
+    if (open) {
+      throw new DataIntegrityError(`sessions: session ${open.id} is already open; end it first`)
     }
   }
 
@@ -362,20 +388,29 @@ export function createRepos(db: CheckpointDB, options: RepoOptions = {}): Repos 
           // Its parents must be live again first (restore the game before its playthrough).
           await checkRules(name, { ...existing, deletedAt: null }, existing)
           await cascadeRestore(name, existing, existing.deletedAt, now())
+          // Restoring a game or playthrough can bring back an open session while
+          // another is open. Throwing here rolls the whole restore back.
+          const open = await table('sessions').filter((s) => s.deletedAt === null && s.endedAt === null).count()
+          if (open > 1) {
+            throw new DataIntegrityError('restore would leave two sessions open; end the open one first')
+          }
         })
       },
     }
   }
 
+  const settings = createSettingsRepo(db, now)
+  const sessions = makeRepo('sessions')
+
   return {
     games: makeRepo('games'),
     playthroughs: makeRepo('playthroughs'),
-    sessions: makeRepo('sessions'),
+    sessions: { ...sessions, ...createSessionCommands({ sessions, settings, now, inTransaction }) },
     clockReadings: makeRepo('clockReadings'),
     logEntries: makeRepo('logEntries'),
     rubricCategories: makeRepo('rubricCategories'),
     rubricSubcategories: makeRepo('rubricSubcategories'),
     rubricScores: makeRepo('rubricScores'),
-    settings: createSettingsRepo(db, now),
+    settings,
   }
 }
