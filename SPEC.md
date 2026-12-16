@@ -31,6 +31,8 @@ I currently track games in a phone spreadsheet, which is too slow for capturing 
 ### 1. Quick capture (top priority)
 - Create a typed or spoken log entry for the current game in a couple of taps.
 - Entries attach to the current game, and to the open session if there is one. **An entry can have no session**; saving one never starts a session on its own.
+  - Attaching rules: the note goes to the current game's open session (and that session's playthrough) if there is one; otherwise to the game's open playthrough if it has one; otherwise to the game alone. An open session on a *different* game (another game is pinned) is not attached. A session past its auto-close deadline counts as closed. Text is trimmed at both ends; blank text is refused.
+  - Editing the session also sets the playthrough to that session's; only sessions of the same game can be picked. A note whose session was deleted shows as "no session".
 - Optional entry type: thought, plan note, next-session note.
 - **Edit and delete entries.** Any entry's text, type and session can be edited later. Delete is a soft delete with an Undo toast, since the record isn't erased anyway.
 - **Save feedback:** saving shows a toast, "Saved to [game]", with **Undo** for a few seconds, and the Home dashboard updates immediately (most recent entry, next-session note). Undo soft-deletes the entry. *Possible later polish:* a purple pulse on the dashboard.
@@ -265,6 +267,7 @@ None right now. New questions from using the prototype go here.
 - *Home-screen app shell (2026-12-15):* manifest `display: standalone`, near-black `#0b0b12` background/theme color, iOS status bar style `black` (content stays below the status bar). `black-translucent` (draw under the status bar) can be revisited in P2.1, because it needs safe-area padding on every screen. Icon is a placeholder purple "C"; sources in `public/icons/*.svg`.
 - *Session lifecycle (2026-12-16):* the "Yes, still playing" tap is stored as `stillPlayingAt` on Session (schema v2), since keeping it only in memory would let a later app open auto-close a session I had just confirmed. Next prompt = (last Yes, else start) + max; auto-close end = that + 10 min. A session ended after its deadline gets the auto-close end time, not `now`, so a forgotten session doesn't count the hours I wasn't playing. Yes after the deadline is refused.
 - *Discord (2026-12-15):* sharing first (share sheet, then optional webhook); anything that reads from Discord waits for sync. Sending to Discord works straight from the phone; receiving needs something awake while the phone sleeps, which is a server. Reasoning: the "Discord integration for Checkpoint" doc.
+- *Log entry attaching (2026-12-16, P1.8):* an open session on another game is never attached (it would credit the note to the wrong game's session); a session past its auto-close deadline is treated as closed (it's about to end before the note's time). Cole approved.
 - **Game database licensing:** confirm IGDB's current commercial-use terms (partnership, attribution) before relying on it.
 
 ## Future direction (not in v1)

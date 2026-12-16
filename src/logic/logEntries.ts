@@ -1,0 +1,119 @@
+// Log entry rules: where a new note attaches, editing its session, and how a
+// note reads when its session was deleted. See SPEC.md "Log entries".
+//
+// The rules, in plain terms:
+// - A new note goes to a game (the current game, unless the caller names one).
+// - It attaches to that game's open session if there is one. "Open" means
+//   live, not ended, and not past its auto-close deadline (a session past the
+//   deadline is about to be closed at an earlier time than the note, so it
+//   isn't really open any more).
+// - An open session on a *different* game (another game is pinned) is left
+//   alone: the note gets no session rather than the wrong game's session.
+// - Without a session, the note attaches to the game's open playthrough if it
+//   has one, else to no playthrough. Saving a note never starts a session.
+// - Text is trimmed at both ends (dictation often adds a trailing space), and
+//   blank text is refused.
+// - Editing the session also sets the playthrough to that session's, so the
+//   two links always agree. A session from another game is refused.
+// - A note whose session was deleted reads as "no session" (entrySessionId).
+//
+// Functions take records and the current time as parameters and return the
+// values to store; src/data reads and writes the database.
+
+import { isPastAutoClose } from './sessions'
+import type { Id, LogEntry, Playthrough, Session, Timestamp } from './types'
+
+/** Where a new entry attaches. Exactly the link fields of a LogEntry. */
+export interface EntryTarget {
+  gameId: Id
+  playthroughId: Id | null
+  sessionId: Id | null
+}
+
+export interface EntryTargetInput {
+  gameId: Id
+  playthroughs: readonly Playthrough[]
+  sessions: readonly Session[]
+  now: Timestamp
+  /** The session max setting, in minutes (decides whether an open session is past its deadline). */
+  maxMinutes: number
+}
+
+/**
+ * The game's ongoing playthrough: live and not ended. Normally zero or one;
+ * if there are several, the latest started wins (ties: lowest id).
+ */
+export function openPlaythrough(gameId: Id, playthroughs: readonly Playthrough[]): Playthrough | null {
+  let best: Playthrough | null = null
+  for (const p of playthroughs) {
+    if (p.gameId !== gameId || p.deletedAt !== null || p.endedAt !== null) continue
+    if (
+      best === null ||
+      Date.parse(p.startedAt) > Date.parse(best.startedAt) ||
+      (p.startedAt === best.startedAt && p.id < best.id)
+    ) {
+      best = p
+    }
+  }
+  return best
+}
+
+/** The links for a new entry on `gameId`: its open session if any, else its open playthrough if any. */
+export function planEntryTarget(input: EntryTargetInput): EntryTarget {
+  const { gameId, playthroughs, sessions, now, maxMinutes } = input
+  const livePlaythroughs = new Map(
+    playthroughs.filter((p) => p.deletedAt === null).map((p) => [p.id, p] as const),
+  )
+
+  const session = sessions.find(
+    (s) =>
+      s.deletedAt === null &&
+      s.endedAt === null &&
+      !isPastAutoClose(s, now, maxMinutes) &&
+      livePlaythroughs.get(s.playthroughId)?.gameId === gameId,
+  )
+  if (session) return { gameId, playthroughId: session.playthroughId, sessionId: session.id }
+
+  return { gameId, playthroughId: openPlaythrough(gameId, playthroughs)?.id ?? null, sessionId: null }
+}
+
+/** Entry text as stored: trimmed at both ends. Throws on blank text. */
+export function cleanEntryText(text: string): string {
+  const trimmed = text.trim()
+  if (trimmed === '') throw new Error('entry text is blank')
+  return trimmed
+}
+
+/**
+ * The link changes for moving an entry to another session, or to none.
+ * null → no session; the playthrough stays (the note still belongs to that run).
+ * A session → that session and its playthrough. Throws if the session is
+ * missing, deleted, or on another game.
+ */
+export function planEntrySessionChange(
+  entry: LogEntry,
+  sessionId: Id | null,
+  sessions: readonly Session[],
+  playthroughs: readonly Playthrough[],
+): Pick<EntryTarget, 'playthroughId' | 'sessionId'> {
+  if (sessionId === null) return { playthroughId: entry.playthroughId, sessionId: null }
+
+  const session = sessions.find((s) => s.id === sessionId && s.deletedAt === null)
+  if (!session) throw new Error(`session ${sessionId} doesn't exist or is deleted`)
+  const playthrough = playthroughs.find((p) => p.id === session.playthroughId && p.deletedAt === null)
+  if (!playthrough) throw new Error(`session ${sessionId}'s playthrough doesn't exist or is deleted`)
+  if (playthrough.gameId !== entry.gameId) {
+    throw new Error(`session ${sessionId} belongs to game ${playthrough.gameId}, not ${entry.gameId}`)
+  }
+  return { playthroughId: session.playthroughId, sessionId }
+}
+
+/**
+ * The session an entry reads as belonging to: its sessionId, or null when it
+ * has none or that session was deleted (shown as "no session").
+ */
+export function entrySessionId(entry: LogEntry, sessions: readonly Session[]): Id | null {
+  if (entry.sessionId === null) return null
+  const session = sessions.find((s) => s.id === entry.sessionId)
+  return session && session.deletedAt === null ? session.id : null
+}
