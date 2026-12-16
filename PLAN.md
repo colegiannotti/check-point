@@ -55,7 +55,7 @@ Rules for this phase: functions take the current time as a parameter (never `Dat
   Done when: tests cover no readings, one reading, readings with no session, a gap fully covered, a gap partly covered, a clock that went backwards (must not produce negative time), and a game with two playthroughs (the second's clock restarting at 0 is not "backwards").
 - [x] **P1.6 Session lifecycle.** `src/logic/sessions.ts`: start on a playthrough (ends any other open session first), end by hand, `isOverdue(session, now, max)`, `autoCloseEndTime(session, max)` = start + max + 10 min, and the "still playing → yes" path (ask again after another max period).
   Done when: tests cover one-open-session rule, overdue at exactly max, auto-close end time, "yes" pushes the next prompt out by max, ending by hand uses `now`.
-- [ ] **P1.7 Lazy auto-close on app open.** A function that, given `now`, finds an open session past start + max + 10 min, closes it with the auto-close end time and the auto-closed flag, and reports it so the UI can show the auto-close prompt.
+- [x] **P1.7 Lazy auto-close on app open.** A function that, given `now`, finds an open session past start + max + 10 min, closes it with the auto-close end time and the auto-closed flag, and reports it so the UI can show the auto-close prompt.
   Done when: tests cover app opened before the deadline (nothing happens), after it (closed with the right end time), and with no open session.
 - [ ] **P1.8 Log entries.** Create (attaches to the current game, its open playthrough if any, and the open session if any; never starts a session), edit text/type/session, soft delete and undo (restore).
   Done when: tests cover entry with and without an open session, edit, delete + undo.
