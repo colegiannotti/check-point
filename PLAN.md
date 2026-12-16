@@ -57,7 +57,7 @@ Rules for this phase: functions take the current time as a parameter (never `Dat
   Done when: tests cover one-open-session rule, overdue at exactly max, auto-close end time, "yes" pushes the next prompt out by max, ending by hand uses `now`.
 - [x] **P1.7 Lazy auto-close on app open.** A function that, given `now`, finds an open session past start + max + 10 min, closes it with the auto-close end time and the auto-closed flag, and reports it so the UI can show the auto-close prompt.
   Done when: tests cover app opened before the deadline (nothing happens), after it (closed with the right end time), and with no open session.
-- [ ] **P1.8 Log entries.** Create (attaches to the current game, its open playthrough if any, and the open session if any; never starts a session), edit text/type/session, soft delete and undo (restore).
+- [x] **P1.8 Log entries.** Create (attaches to the current game, its open playthrough if any, and the open session if any; never starts a session), edit text/type/session, soft delete and undo (restore).
   Done when: tests cover entry with and without an open session, edit, delete + undo.
 - [ ] **P1.9 Export.** `src/logic/exportImport.ts`: one JSON object with header (`schemaVersion`, `exportedAt`, app version) and every record of every type, soft-deleted ones included.
   Done when: test exports sample data and checks every table and a soft-deleted record are present.

@@ -18,6 +18,7 @@
 import type { BaseRecord, Id, Timestamp } from '../logic'
 import type { CheckpointDB, TableName, TableRecords } from './db'
 import { DataIntegrityError, RecordNotFoundError } from './errors'
+import { createLogEntryCommands, type LogEntryCommands } from './logEntries'
 import { createSessionCommands, type SessionCommands } from './sessions'
 import { createSettingsRepo, type SettingsRepo } from './settings'
 
@@ -86,6 +87,8 @@ export type Repos = { [T in RecordTable]: Repo<T> } & {
   settings: SettingsRepo
   /** The standard calls plus start/end/confirmStillPlaying/autoCloseOverdue (sessions.ts). */
   sessions: Repo<'sessions'> & SessionCommands
+  /** The standard calls plus add/edit (logEntries.ts). */
+  logEntries: Repo<'logEntries'> & LogEntryCommands
 }
 
 // ---------------------------------------------------------------------------
@@ -400,14 +403,30 @@ export function createRepos(db: CheckpointDB, options: RepoOptions = {}): Repos 
   }
 
   const settings = createSettingsRepo(db, now)
+  const games = makeRepo('games')
+  const playthroughs = makeRepo('playthroughs')
   const sessions = makeRepo('sessions')
+  const clockReadings = makeRepo('clockReadings')
+  const logEntries = makeRepo('logEntries')
 
   return {
-    games: makeRepo('games'),
-    playthroughs: makeRepo('playthroughs'),
+    games,
+    playthroughs,
     sessions: { ...sessions, ...createSessionCommands({ sessions, settings, now, inTransaction }) },
-    clockReadings: makeRepo('clockReadings'),
-    logEntries: makeRepo('logEntries'),
+    clockReadings,
+    logEntries: {
+      ...logEntries,
+      ...createLogEntryCommands({
+        games,
+        playthroughs,
+        sessions,
+        clockReadings,
+        logEntries,
+        settings,
+        now,
+        inTransaction,
+      }),
+    },
     rubricCategories: makeRepo('rubricCategories'),
     rubricSubcategories: makeRepo('rubricSubcategories'),
     rubricScores: makeRepo('rubricScores'),
