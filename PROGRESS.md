@@ -19,6 +19,11 @@ Session handoff notes. Claude starts each session with no memory of the last one
 
 ---
 
+## 2026-12-15 — P1.5: Playtime
+**Done:** `src/logic/playtime.ts`: `sessionDurationMinutes(session, now)`, `playthroughPlaytime(id, input, now)` (latest reading, minutes since it, total, untracked, session count and minutes), `gamePlaytime(gameId, input, now)` (sum over live playthroughs), `sessionStartEstimate(id, input, now)` (whole minutes). Cole chose playtime = latest reading (0 if none) + recorded session time after it; the session-start prefill uses the same number instead of "+ real time elapsed". Untracked per gap = clock gained − session time in the gap, floored at 0; overlapping sessions merged; open sessions run to `now`. SPEC (Sessions and playtime, Computed, Decided) and PLAN updated. 29 tests; verified that removing the backwards-clock guard or the overlap merge turns tests red. Typecheck, lint, tests, build pass. P1.5 checked off.
+**Broke / learned:** Minutes are decimals (session time is real time); the UI rounds. Unlike currentGame's text compare, sessions are measured with `Date.parse` (allowed: it reads a given time, it isn't `Date.now()`). `playthroughPlaytime` doesn't check whether the playthrough itself is deleted; `gamePlaytime` skips deleted ones.
+**Next:** P1.6 (session lifecycle).
+
 ## 2026-12-15 — Planning (no PLAN task): Discord integration scoped
 **Done:** Researched Discord options (doc "Discord integration for Checkpoint"). Cole said add it: SPEC.md Integrations gains Discord sharing, Future direction gains Discord features that read from Discord, plus a Decided entry; PLAN.md gains P4b.6 (share sheet) and P4b.7 (optional webhook, CORS spike first). No code.
 **Broke / learned:** A webhook URL is a secret that can post to its channel; keep it device-only and out of exports. Discord bots can run serverless (interactions endpoint on Workers), but reading presence needs an always-on gateway connection.
