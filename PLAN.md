@@ -61,7 +61,7 @@ Rules for this phase: functions take the current time as a parameter (never `Dat
   Done when: tests cover entry with and without an open session, edit, delete + undo.
 - [x] **P1.9 Export.** `src/logic/exportImport.ts`: one JSON object with header (`schemaVersion`, `exportedAt`, app version) and every record of every type, soft-deleted ones included.
   Done when: test exports sample data and checks every table and a soft-deleted record are present.
-- [ ] **P1.10 Import + round-trip.** Validate the file, refuse newer `schemaVersion`, migration hook for older versions (none exist yet, but the slot and its test exist), replace all data. Round-trip test: export → import into empty DB → export again; equal except `exportedAt`.
+- [x] **P1.10 Import + round-trip.** Validate the file, refuse newer `schemaVersion`, migration hook for older versions (none exist yet, but the slot and its test exist), replace all data. Round-trip test: export → import into empty DB → export again; equal except `exportedAt`.
   Done when: round-trip test passes; importing a file with a higher schemaVersion is refused with a clear error.
 - [ ] **P1.11 Sample data.** Seed function with the SPEC sample set (FF7 current, with an open playthrough; a finished game with one finished playthrough; Nine Sols, Baldur's Gate 3, Slice & Dice, Factorio across stages; sessions, clock readings incl. one without a session, entries incl. one without a session, a 3–4 category rubric, scores for one finished game). Only runs on an empty DB, and in dev.
   Done when: a test seeds an empty DB and `currentGame` returns FF7.
