@@ -142,6 +142,50 @@ describe('confirmStillPlaying', () => {
   })
 })
 
+describe('autoCloseOverdue (the app-open check)', () => {
+  it('returns [] with no open session', async () => {
+    await seedPlaythrough()
+    expect(await repos.sessions.autoCloseOverdue()).toEqual([])
+  })
+
+  it('leaves a session alone before its deadline', async () => {
+    const { playthrough } = await seedPlaythrough()
+    const s = await repos.sessions.start(playthrough.id) // 19:00, deadline 23:10
+    clock.time = at(23, 9)
+    expect(await repos.sessions.autoCloseOverdue()).toEqual([])
+    expect(await repos.sessions.get(s.id)).toMatchObject({ endedAt: null, autoClosed: false })
+  })
+
+  it('after the deadline, closes it with the auto-close end time and returns it', async () => {
+    const { playthrough } = await seedPlaythrough()
+    const s = await repos.sessions.start(playthrough.id)
+    clock.time = at(24 + 9) // next morning
+    const closed = await repos.sessions.autoCloseOverdue()
+    expect(closed).toEqual([expect.objectContaining({ id: s.id, endedAt: at(23, 10), autoClosed: true })])
+    expect(await repos.sessions.get(s.id)).toMatchObject({ endedAt: at(23, 10), autoClosed: true })
+    expect(await openCount()).toBe(0)
+  })
+
+  it('uses the session max from settings and the last Yes', async () => {
+    await repos.settings.update({ sessionMaxMinutes: 60 })
+    const { playthrough } = await seedPlaythrough()
+    const s = await repos.sessions.start(playthrough.id) // prompt 20:00
+    clock.time = at(20, 5)
+    await repos.sessions.confirmStillPlaying(s.id) // next prompt 21:05, deadline 21:15
+    clock.time = at(22)
+    const [closed] = await repos.sessions.autoCloseOverdue()
+    expect(closed).toMatchObject({ id: s.id, endedAt: at(21, 15), autoClosed: true })
+  })
+
+  it('a second run closes nothing more', async () => {
+    const { playthrough } = await seedPlaythrough()
+    await repos.sessions.start(playthrough.id)
+    clock.time = at(30)
+    expect(await repos.sessions.autoCloseOverdue()).toHaveLength(1)
+    expect(await repos.sessions.autoCloseOverdue()).toEqual([])
+  })
+})
+
 describe('session rules on the standard calls', () => {
   it('refuses creating a second open session', async () => {
     const { playthrough } = await seedPlaythrough()

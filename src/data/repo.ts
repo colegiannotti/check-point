@@ -84,7 +84,7 @@ export interface Repo<T extends RecordTable> {
 
 export type Repos = { [T in RecordTable]: Repo<T> } & {
   settings: SettingsRepo
-  /** The standard calls plus start/end/confirmStillPlaying (sessions.ts). */
+  /** The standard calls plus start/end/confirmStillPlaying/autoCloseOverdue (sessions.ts). */
   sessions: Repo<'sessions'> & SessionCommands
 }
 

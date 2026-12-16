@@ -13,7 +13,7 @@
 // - If the session is ended after that deadline (the app was closed, or I
 //   start another session days later), it gets the auto-close end time
 //   instead of `now`: it was due to close long ago, and `now` would add hours
-//   I wasn't playing. P1.7 runs the same rule when the app opens.
+//   I wasn't playing. planAutoClose runs the same rule when the app opens.
 //
 // Like a PLC watchdog timer: the session runs while it keeps being "kicked"
 // (started, or confirmed with Yes); miss the kick window and it trips.
@@ -80,6 +80,25 @@ export function endSession(session: Session, now: Timestamp, maxMinutes: number)
     throw new Error(`session ${session.id} starts at ${session.startedAt}, after ${now}`)
   }
   return { endedAt: now, autoClosed: false }
+}
+
+/** A session the app-open check closes, with the fields to write. */
+export type AutoClose = SessionEnd & { id: Session['id'] }
+
+/**
+ * The app-open check (P1.7): every open session whose auto-close deadline has
+ * passed by `now` closes with its auto-close end time and the autoClosed flag.
+ * Sessions still inside their window (even with the prompt due) are left alone;
+ * the in-app prompt handles those. Returns [] when there's nothing to close.
+ */
+export function planAutoClose(
+  sessions: readonly Session[],
+  now: Timestamp,
+  maxMinutes: number,
+): AutoClose[] {
+  return openSessions(sessions)
+    .filter((s) => isPastAutoClose(s, now, maxMinutes))
+    .map((s) => ({ id: s.id, endedAt: autoCloseEndTime(s, maxMinutes), autoClosed: true }))
 }
 
 /** What starting a session at `now` does: end these open sessions, then create the new one. */

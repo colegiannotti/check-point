@@ -1,6 +1,6 @@
 // Session start/end calls: the session lifecycle rules (src/logic/sessions.ts)
 // applied to the database. Reached as repos.sessions.start / end /
-// confirmStillPlaying, next to the standard calls.
+// confirmStillPlaying / autoCloseOverdue, next to the standard calls.
 //
 // Each call reads the session max from settings and runs in one transaction,
 // so "end the open session, then start the new one" can't be half done.
@@ -10,6 +10,7 @@
 import {
   confirmStillPlaying,
   endSession,
+  planAutoClose,
   planSessionStart,
   type Id,
   type Session,
@@ -29,6 +30,12 @@ export interface SessionCommands {
   end(id: Id): Promise<Session>
   /** "Yes, still playing": the next prompt comes due one session max from now. */
   confirmStillPlaying(id: Id): Promise<Session>
+  /**
+   * The app-open check: closes every open session past its auto-close deadline
+   * (end time = auto-close end time, autoClosed flag) and returns the sessions
+   * it closed, so the UI can show the auto-close prompt. [] = nothing to do.
+   */
+  autoCloseOverdue(): Promise<Session[]>
 }
 
 interface Deps {
@@ -79,6 +86,16 @@ export function createSessionCommands({ sessions, settings, now, inTransaction }
         const session = await getLive(id)
         const stillPlayingAt = rule(() => confirmStillPlaying(session, now(), sessionMaxMinutes))
         return sessions.update(id, { stillPlayingAt })
+      })
+    },
+
+    autoCloseOverdue() {
+      return inTransaction(async () => {
+        const { sessionMaxMinutes } = await settings.get()
+        const plan = planAutoClose(await sessions.list(), now(), sessionMaxMinutes)
+        const closed: Session[] = []
+        for (const { id, ...end } of plan) closed.push(await sessions.update(id, end))
+        return closed
       })
     },
   }

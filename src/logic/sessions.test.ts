@@ -8,6 +8,7 @@ import {
   isPastAutoClose,
   nextPromptAt,
   openSessions,
+  planAutoClose,
   planSessionStart,
 } from './sessions'
 import type { Session } from './types'
@@ -158,5 +159,47 @@ describe('planSessionStart (one open session at a time)', () => {
   it('ends every open session if somehow more than one is open', () => {
     const plan = planSessionStart([session('a', at(17)), session('b', at(18))], at(19), MAX)
     expect(plan.toEnd.map((e) => e.id)).toEqual(['a', 'b'])
+  })
+})
+
+describe('planAutoClose (the app-open check)', () => {
+  // Started 19:00 with the 4-hour max: prompt due 23:00, auto-close deadline 23:10.
+  const open = session('a', at(19))
+
+  it('does nothing with no open session', () => {
+    expect(planAutoClose([], at(30), MAX)).toEqual([])
+    expect(planAutoClose([session('old', at(1), { endedAt: at(2) })], at(30), MAX)).toEqual([])
+  })
+
+  it('does nothing before the deadline, even with the prompt already due', () => {
+    expect(planAutoClose([open], at(20), MAX)).toEqual([])
+    expect(planAutoClose([open], at(23, 9), MAX)).toEqual([])
+  })
+
+  it('closes at exactly the deadline', () => {
+    expect(planAutoClose([open], at(23, 10), MAX)).toEqual([{ id: 'a', endedAt: at(23, 10), autoClosed: true }])
+  })
+
+  it('opened days later, still ends at start + max + 10 min, not now', () => {
+    expect(planAutoClose([open], at(24 * 3), MAX)).toEqual([{ id: 'a', endedAt: at(23, 10), autoClosed: true }])
+  })
+
+  it('after a Yes, ends at last Yes + max + 10 min', () => {
+    const confirmed = session('a', at(19), { stillPlayingAt: at(23, 5) })
+    expect(planAutoClose([confirmed], at(27, 14), MAX)).toEqual([])
+    expect(planAutoClose([confirmed], at(30), MAX)).toEqual([{ id: 'a', endedAt: at(27, 15), autoClosed: true }])
+  })
+
+  it('follows the session max setting', () => {
+    expect(planAutoClose([open], at(20, 10), 60)).toEqual([{ id: 'a', endedAt: at(20, 10), autoClosed: true }])
+  })
+
+  it('ignores deleted sessions', () => {
+    expect(planAutoClose([session('d', at(1), { deletedAt: at(2) })], at(30), MAX)).toEqual([])
+  })
+
+  it('closes only the overdue ones if somehow more than one is open', () => {
+    const plan = planAutoClose([session('old', at(1)), session('new', at(29))], at(30), MAX)
+    expect(plan.map((c) => c.id)).toEqual(['old'])
   })
 })
