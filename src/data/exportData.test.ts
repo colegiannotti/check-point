@@ -5,6 +5,7 @@ import { EXPORT_SCHEMA_VERSION, EXPORT_TABLE_NAMES, SETTINGS_ID } from '../logic
 import { CheckpointDB, DB_VERSION } from './db'
 import { exportAll } from './exportData'
 import { createRepos, type Repos } from './repo'
+import { seedEverything } from './testSeed'
 
 /** 2026-12-16 at hh:mm UTC. */
 const at = (hh: number, mm = 0) => new Date(Date.UTC(2026, 11, 16, hh, mm)).toISOString()
@@ -27,74 +28,9 @@ afterEach(async () => {
 
 const EXPORT_OPTIONS = { exportedAt: at(23), appVersion: '0.0.0' }
 
-/** One record (or more) in every table, plus a soft-deleted game, entry and clock reading. */
-async function seedEverything() {
-  const newGame = (title: string, stage: 'playing' | 'backlog') =>
-    repos.games.create({
-      title,
-      coverArtUrl: null,
-      stage,
-      upNextPosition: null,
-      releaseDate: null,
-      dayOne: false,
-      completionGoal: 'none',
-      trophyProgressPercent: null,
-      missableNotes: '',
-      reviewText: '',
-      tier: null,
-    })
-  const ff7 = await newGame('Final Fantasy VII', 'playing')
-  const dropped = await newGame('Deleted Game', 'backlog')
-  const playthrough = await repos.playthroughs.create({
-    gameId: ff7.id,
-    platform: 'PS5',
-    label: '',
-    startedAt: at(12),
-    endedAt: null,
-    outcome: null,
-  })
-  const session = await repos.sessions.start(playthrough.id)
-  const reading = await repos.clockReadings.create({
-    playthroughId: playthrough.id,
-    sessionId: session.id,
-    inGameMinutes: 1930,
-    takenAt: at(12),
-    source: 'sessionStart',
-  })
-  const noSessionReading = await repos.clockReadings.create({
-    playthroughId: playthrough.id,
-    sessionId: null,
-    inGameMinutes: 1900,
-    takenAt: at(11),
-    source: 'manual',
-  })
-  clock.time = at(13)
-  const entry = await repos.logEntries.add({ text: 'Aerith!', type: 'thought' })
-  const deletedEntry = await repos.logEntries.add({ text: 'typo' })
-  await repos.logEntries.softDelete(deletedEntry.id)
-  await repos.clockReadings.softDelete(noSessionReading.id)
-  await repos.sessions.end(session.id)
-  const category = await repos.rubricCategories.create({ name: 'Story', displayOrder: 1 })
-  const subcategory = await repos.rubricSubcategories.create({
-    categoryId: category.id,
-    name: 'Writing',
-    maxPoints: 10,
-    displayOrder: 1,
-  })
-  const score = await repos.rubricScores.create({
-    gameId: ff7.id,
-    subcategoryId: subcategory.id,
-    points: 9,
-    maxPointsAtScoring: 10,
-  })
-  await repos.settings.update({ sessionMaxMinutes: 180 })
-  await repos.games.softDelete(dropped.id)
-  return { ff7, dropped, playthrough, session, reading, noSessionReading, entry, deletedEntry, category, subcategory, score }
-}
-
 describe('exportAll', () => {
   it('exports every record of every table, soft-deleted ones included, exactly as stored', async () => {
-    const seeded = await seedEverything()
+    const seeded = await seedEverything(repos, clock, at)
     const file = await exportAll(db, EXPORT_OPTIONS)
 
     expect(file).toMatchObject({
@@ -127,7 +63,7 @@ describe('exportAll', () => {
   })
 
   it('gives the same file for the same data', async () => {
-    await seedEverything()
+    await seedEverything(repos, clock, at)
     expect(await exportAll(db, EXPORT_OPTIONS)).toEqual(await exportAll(db, EXPORT_OPTIONS))
   })
 })

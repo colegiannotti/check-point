@@ -7,7 +7,7 @@
 //
 // This module only shapes the file. Reading the database is src/data's job
 // (exportData.ts); saving the file is the UI's (Settings screen). Import and
-// its migrations come in P1.10.
+// its migrations are in importFile.ts.
 
 import type {
   ClockReading,
