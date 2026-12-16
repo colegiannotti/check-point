@@ -22,7 +22,7 @@ import type {
   Settings,
 } from '../logic'
 
-/** Current schema version. Export (P1.9) stamps this into the file header. */
+/** Current schema version. Bump EXPORT_SCHEMA_VERSION (src/logic/exportImport.ts) with it; a test checks they match. */
 export const DB_VERSION = 2
 
 /** Default database name. Tests pass a unique name so each gets an empty database. */
