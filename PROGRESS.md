@@ -24,6 +24,11 @@ Session handoff notes. Claude starts each session with no memory of the last one
 **Broke / learned:** Minutes are decimals (session time is real time); the UI rounds. Unlike currentGame's text compare, sessions are measured with `Date.parse` (allowed: it reads a given time, it isn't `Date.now()`). `playthroughPlaytime` doesn't check whether the playthrough itself is deleted; `gamePlaytime` skips deleted ones.
 **Next:** P1.6 (session lifecycle).
 
+## 2026-12-15 — Planning (no PLAN task): Discord integration scoped
+**Done:** Researched Discord options (doc "Discord integration for Checkpoint"). Cole said add it: SPEC.md Integrations gains Discord sharing, Future direction gains Discord features that read from Discord, plus a Decided entry; PLAN.md gains P4b.6 (share sheet) and P4b.7 (optional webhook, CORS spike first). No code.
+**Broke / learned:** A webhook URL is a secret that can post to its channel; keep it device-only and out of exports. Discord bots can run serverless (interactions endpoint on Workers), but reading presence needs an always-on gateway connection.
+**Next:** P1.5 (playtime), unchanged by this entry.
+
 ## 2026-12-15 — P1.4: Current-game rule
 **Done:** `src/logic/currentGame.ts`: `currentGameId({ games, playthroughs, sessions, entries, clockReadings, pinnedGameId })` returns a game id or null. Pin wins unless its game is finished, dropped, deleted or missing; else the "playing" game with the latest activity; else null. Activity = playthrough start, session start/end, clock reading, log entry (Cole approved adding playthrough start and clock readings). Playing games with no activity still qualify, ranked last; ties go to the lowest id. Deleted records skipped; sessions/readings of a deleted playthrough skipped; an entry whose session was deleted still counts. Rules in SPEC.md (Current game rule + Decided). 24 tests; verified that dropping the playthrough-start rule or the finished/dropped pin check turns tests red. Typecheck, lint, tests, build pass. P1.4 checked off.
 **Broke / learned:** Timestamps are compared as text, which is only safe because every stored time comes from `toISOString()` (same length and format). If import (P1.10) ever accepts other formats, normalize them there. The function takes arrays, not the database: the UI will load the records through `src/data` and pass them in (P2.x).

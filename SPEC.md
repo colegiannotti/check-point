@@ -239,6 +239,7 @@ Home must be useful **without AI**: everything above the AI line works from loca
 
 - **Game database** (e.g. IGDB): search by name to fill cover art, platforms, release dates. Commercial use may require an IGDB partnership and visible attribution; RAWG's terms are non-commercial only. Check licensing before building on either.
 - **AI summary**: summarize log entries and find uncovered rubric categories. Costs money per call, so in a published app it is a per-user running cost (a natural paid-tier feature).
+- **Discord (sharing)**: post finished games to Discord. First a Share button using the iOS share sheet (no server, works with any app); then an optional webhook auto-post on finish. The webhook URL lets anyone who has it post to that channel, so it is entered in Settings and stored on the device only, never in code, and left out of the export file. A published multi-user version would route posts through a serverless function or Discord's OAuth webhook flow. Showing Checkpoint in Discord's status (Rich Presence) is not possible from an iPhone web app.
 - **Trophy sync**: Steam has an official Web API. PSN has only unofficial, reverse-engineered APIs that can break and carry account risk; acceptable for personal use only, never in a published app. Manual entry until decided.
 
 ## Open questions
@@ -260,6 +261,7 @@ None right now. New questions from using the prototype go here.
 - *Settings defaults (2026-12-15):* defaults live in code (`src/logic/settings.ts`) and are not written until a setting is changed, so a later change to a default reaches everyone who never changed that setting. The first save stores the whole record, so the other settings are fixed at their defaults from then on.
 - *Playtime (2026-12-15):* playtime = latest clock reading + recorded session time after it, not the reading alone. Skipping the end reading is common, and without this playtime would look stale and a sessions-only run would show 0. The same number prefills the session-start reading, replacing "last reading + real time elapsed", which would add days of not playing.
 - *Home-screen app shell (2026-12-15):* manifest `display: standalone`, near-black `#0b0b12` background/theme color, iOS status bar style `black` (content stays below the status bar). `black-translucent` (draw under the status bar) can be revisited in P2.1, because it needs safe-area padding on every screen. Icon is a placeholder purple "C"; sources in `public/icons/*.svg`.
+- *Discord (2026-12-15):* sharing first (share sheet, then optional webhook); anything that reads from Discord waits for sync. Sending to Discord works straight from the phone; receiving needs something awake while the phone sleeps, which is a server. Reasoning: the "Discord integration for Checkpoint" doc.
 - **Game database licensing:** confirm IGDB's current commercial-use terms (partnership, attribution) before relying on it.
 
 ## Future direction (not in v1)
@@ -272,6 +274,7 @@ Long-term goal: publish the app with a **free tier and a paid tier**, including 
 
 **Deferred until then**
 - Accounts and sign-in, a server database and sync, payments, social features, moderation tools.
+- **Discord, reading from it** (needs a server, so it comes with sync): a notes bot (`/note` slash command handled by a Cloudflare Worker, saved to an inbox the app pulls and imports on open), and auto-starting sessions from Discord's "Playing" status (needs a bot with the Presence intent holding an always-on gateway connection, plus sync or push to reach the phone; Discord sees PC games and linked PS4/PS5, not Switch).
 - **Push notifications**, added together with sync (both need a server). First use: a real "Are you still playing?" notification when a session reaches the max, instead of the lazy check on app open.
 
 **When this phase starts, research first:** App Store rules for wrapped web apps (Guideline 4.2), user-generated content and moderation (1.2), in-app account deletion (5.1.1(v)), privacy policy and payment rules; commercial licensing for game data and cover art; and per-user AI costs, which shape what is free vs. paid. The pre-revision spec in `archive/` has fuller notes.
