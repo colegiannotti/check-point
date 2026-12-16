@@ -315,3 +315,5 @@ Each stage is a checkpoint before investing further.
 ## Sample data
 
 Current game: Final Fantasy VII (original). Others spread across stages: Nine Sols, Baldur's Gate 3, Slice & Dice, Factorio. Include sample sessions, clock readings (one with no session), log entries (one with no session), a rubric with 3–4 categories, and rubric scores for at least one finished game.
+
+Built (P1.11) as `seedSampleData(db, { now })` in `src/data`: FF7 playing and current (open PS5 playthrough, 3 sessions, a manual clock reading and a note with no session, a next-session note); Nine Sols finished (one finished playthrough, review, tier A, scores in all 8 subcategories); Factorio dropped (one dropped playthrough); Baldur's Gate 3 up next #1 (a note with no playthrough); Slice & Dice in the backlog. Rubric: Story, Gameplay, Presentation, Sound, 2 subcategories each. Times count back from `now`. It seeds only a completely empty database (any record, deleted or settings, blocks it), in one transaction, and the app calls it only in dev builds.
