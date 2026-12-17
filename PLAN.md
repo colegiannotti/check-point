@@ -82,7 +82,7 @@ Goal: SPEC development stage 2. Home, Log Entry and sessions working on sample d
   Done when: with sample data, Home shows FF7's numbers matching the logic functions.
 - [x] **P2.4 Home empty state.** Top up-next game + "Start playing" (moves it to playing); "Add a game" when the queue is empty (can link to a stub for now).
   Done when: manually emptying "playing" shows the up-next game; emptying up-next shows "Add a game".
-- [ ] **P2.5 Quick-action row.** Three buttons: Start/End Session (left), New Entry (center, largest), Achievements (right, stub screen). Look: `docs/design/figma/home.jpg` (small round icon buttons with labels either side of a large round purple +).
+- [x] **P2.5 Quick-action row.** Three buttons: Start/End Session (left), New Entry (center, largest), Achievements (right, stub screen). Look: `docs/design/figma/home.jpg` (small round icon buttons with labels either side of a large round purple +).
   Done when: buttons navigate or toggle correctly; layout is symmetrical on an iPhone-sized viewport.
 - [ ] **P2.6 Log Entry screen.** Large text field (keyboard dictation works), optional type, Save. On save: toast "Saved to [game]" with Undo; Home updates immediately. Look: `docs/design/figma/new-entry.jpg`, minus the mic button.
   Done when: saving from Home and returning shows the new entry; Undo removes it. (👤 Cole tests dictation on the phone.)

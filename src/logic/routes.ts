@@ -5,7 +5,7 @@
 // every path" rule, and a refresh or the home-screen app can't land on a 404.
 // Unknown addresses fall back to Home rather than an error page.
 
-export const SCREENS = ['home', 'entry', 'settings', 'addGame'] as const
+export const SCREENS = ['home', 'entry', 'settings', 'addGame', 'achievements'] as const
 export type Screen = (typeof SCREENS)[number]
 
 export type Route = { screen: Screen }
@@ -15,6 +15,7 @@ const PATHS: Record<Screen, string> = {
   entry: 'entry',
   settings: 'settings',
   addGame: 'add-game',
+  achievements: 'achievements',
 }
 
 /** Reads a location hash ('', '#', '#/entry', ...) into a route. */
