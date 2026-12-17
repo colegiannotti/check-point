@@ -208,6 +208,7 @@ Home must be useful **without AI**: everything above the AI line works from loca
 - Subtle glows, smooth transitions, depth — restrained. One focal point per screen, generous spacing, no clutter.
 - Red, orange and yellow are **not part of the theme**. Use them only for functional signals (errors, destructive-action warnings).
 - Tier colors: purple-to-blue gradient (S = bright violet → F = dim slate blue).
+- **Design reference (2026-12-17):** Cole's Figma Make mockup, saved as screenshots in `docs/design/figma/` with a list of what not to copy. It is the visual target for screens from P2.5 on; built screens are restyled to it in Phase 3. This spec wins where the two differ.
 
 ## Platform and technical decisions
 
@@ -252,7 +253,13 @@ Home must be useful **without AI**: everything above the AI line works from loca
 
 ## Open questions
 
-None right now. New questions from using the prototype go here.
+New questions from using the prototype go here.
+
+From the Figma mockup (2026-12-17); decide each when its task comes up:
+- **Bottom tab bar** (Home, Library, Rankings, Releases)? The mockup has one; the SPEC doesn't say how to move between screens. Decide at P4a.2, when there's a second main screen to go to.
+- **"Session live" strip on Home** with a running timer while a session is open? Decide at P2.9. A ticking timer means Home re-renders every second or minute.
+- **Plan notes with checkboxes** (mark one done)? Needs a new field on log entries, so a Dexie version + export migration. Decide at P4a.6/P4a.7.
+- **Display font** for headings (mockup uses a geometric display face) vs. the system font. A web font must be bundled for offline use. Decide at P3.4.
 
 **Decided** (kept here so the reasoning isn't lost)
 - *New Entry without a session:* entries may have no session; saving one does not auto-start a session.
@@ -277,6 +284,7 @@ None right now. New questions from using the prototype go here.
 - *Discord (2026-12-15):* sharing first (share sheet, then optional webhook); anything that reads from Discord waits for sync. Sending to Discord works straight from the phone; receiving needs something awake while the phone sleeps, which is a server. Reasoning: the "Discord integration for Checkpoint" doc.
 - *Export format (2026-12-16, P1.9):* records sorted by id and settings exported as stored, not with defaults filled in (store facts only). The export `schemaVersion` is its own constant in `src/logic` (logic can't import from data); a test fails if it drifts from the Dexie version. Cole approved.
 - *Import (2026-12-16, P1.10):* all-or-nothing; validation covers field types and the data layer's cross-record rules, nothing stricter. Migrations mirror the Dexie upgrades (v1 → v2 adds `stillPlayingAt: null`). Cole approved.
+- *Figma design (2026-12-17):* Cole's mockup is the visual target for unbuilt screens (P2.5 on, Phase 4a), and restyling built Home is P3.4/P3.5 rather than now, since Home gets retuned after real use (P2.13) anyway. Not copied: the name "Vantage", AI boxes before AI exists, the mic button (no Web Speech API), dropping the save toast. Cole chose this.
 - *Log entry attaching (2026-12-16, P1.8):* an open session on another game is never attached (it would credit the note to the wrong game's session); a session past its auto-close deadline is treated as closed (it's about to end before the note's time). Cole approved.
 - **Game database licensing:** confirm IGDB's current commercial-use terms (partnership, attribution) before relying on it.
 
