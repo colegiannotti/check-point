@@ -72,6 +72,8 @@ Rules for this phase: functions take the current time as a parameter (never `Dat
 
 Goal: SPEC development stage 2. Home, Log Entry and sessions working on sample data, installable on the iPhone. Each screen task: logic stays in `src/logic`, components only call it through the data layer.
 
+**Visual target (from P2.5 on):** Cole's Figma mockup, `docs/design/figma/` (README lists which screenshot goes with which task, and what not to copy). Follow its layout and look; SPEC.md wins where they differ.
+
 - [x] **P2.1 App shell and theme.** Routing between screens, near-black background, purple primary, cool secondary accent, base typography and spacing as CSS variables. No red/orange/yellow except an `--error` variable.
   Done when: a placeholder Home renders with the theme on desktop and iPhone-sized viewport; screenshot attached to the session notes.
 - [x] **P2.2 Data hook.** A small React hook/pattern for reading live data from the data layer (e.g. Dexie `liveQuery`) so screens update when records change. Also create the app's database instance here and, in dev and PR previews only (Cole OK'd previews; see SPEC Decided), call `seedSampleData(db, { now })` on start (it does nothing unless the DB is empty).
@@ -80,15 +82,15 @@ Goal: SPEC development stage 2. Home, Log Entry and sessions working on sample d
   Done when: with sample data, Home shows FF7's numbers matching the logic functions.
 - [x] **P2.4 Home empty state.** Top up-next game + "Start playing" (moves it to playing); "Add a game" when the queue is empty (can link to a stub for now).
   Done when: manually emptying "playing" shows the up-next game; emptying up-next shows "Add a game".
-- [ ] **P2.5 Quick-action row.** Three buttons: Start/End Session (left), New Entry (center, largest), Achievements (right, stub screen).
+- [ ] **P2.5 Quick-action row.** Three buttons: Start/End Session (left), New Entry (center, largest), Achievements (right, stub screen). Look: `docs/design/figma/home.jpg` (small round icon buttons with labels either side of a large round purple +).
   Done when: buttons navigate or toggle correctly; layout is symmetrical on an iPhone-sized viewport.
-- [ ] **P2.6 Log Entry screen.** Large text field (keyboard dictation works), optional type, Save. On save: toast "Saved to [game]" with Undo; Home updates immediately.
+- [ ] **P2.6 Log Entry screen.** Large text field (keyboard dictation works), optional type, Save. On save: toast "Saved to [game]" with Undo; Home updates immediately. Look: `docs/design/figma/new-entry.jpg`, minus the mic button.
   Done when: saving from Home and returning shows the new entry; Undo removes it. (👤 Cole tests dictation on the phone.)
 - [ ] **P2.7 Edit and delete entries.** From where entries are listed (Home's most recent entry for now): edit text/type/session; delete with Undo toast.
   Done when: edit persists after reload; delete + Undo restores.
-- [ ] **P2.8 Start session with clock prompt.** Start asks for the in-game clock, prefilled with the estimate; accept, edit or skip. Starting for another game ends the open one.
+- [ ] **P2.8 Start session with clock prompt.** Start asks for the in-game clock, prefilled with the estimate; accept, edit or skip. Starting for another game ends the open one. Look: `docs/design/figma/start-session.jpg`.
   Done when: start → prompt shows the estimate from P1.5; skipping still starts the session.
-- [ ] **P2.9 End session with optional clock reading.**
+- [ ] **P2.9 End session with optional clock reading.** Look for Home while a session runs: `docs/design/figma/home-session-live.jpg` (if Cole keeps the "Session live" strip; SPEC Open questions).
   Done when: ending saves the end time and optional reading; Home playtime updates.
 - [ ] **P2.10 "Are you still playing?" and auto-close prompt.** Live prompt at the max while the app is open (10-minute in-app timer); on app open, run P1.7 and show the auto-close prompt to fix the end time and add a clock reading.
   Done when: with the max temporarily set to 1 minute, both paths work in the browser.
@@ -108,12 +110,18 @@ Goal: SPEC development stage 3. Tasks here come from P2.13 findings, so they're 
 - [ ] **P3.1 👤 Revisit the provisional current-game pin** (keep, change, or remove). Update SPEC.md.
 - [ ] **P3.2 👤 Revisit the 4-hour session max default.** Update SPEC.md.
 - [ ] **P3.3 Tune the top bar height.** P2.1 pads the shell by safe area + 16px to clear the iOS 26 top-edge blur; Cole finds that a bit too low. Try a smaller extra (8–12px) in `src/ui/Shell.css` and check on the iPhone that the title stays sharp.
+- [ ] **P3.4 Restyle Home to the Figma design.** Cover art full width with the "Now playing" label and title over its lower edge; three stat tiles (playtime with estimated untracked under it, sessions with when the last one was, trophies % with earned of total); latest entry and next-session note as cards. Same data as P2.3, so only `src/ui` changes (plus any new values, logic first with tests). Look: `docs/design/figma/home.jpg`.
+  Done when: with sample data Home matches the mockup's layout (minus the "Don't copy" items); rows with no data still hide; screenshot in `docs/screenshots/`.
+- [ ] **P3.5 Restyle the empty Home to match.** Up-next game shown as the same cover hero with "Start playing"; "Add a game" state in the same style. Look: `docs/design/figma/home.jpg`.
+  Done when: both empty states match P3.4's style on an iPhone-sized viewport; screenshots in `docs/screenshots/`.
 
 ---
 
 ## Phase 4a — Library, Game Detail, Review
 
 - [ ] **P4a.1 Lifecycle logic.** Allowed stage moves, up-next ordering (reorder), finishing/dropping clears a pin on that game. Stage moves open and close playthroughs: "Start playing" opens one if none is open; finish/drop closes it with that outcome; resuming a dropped game offers continue (reopen) or start over (new playthrough). Tests.
+Visual target for this phase: `docs/design/figma/` (Library, Game Detail Overview / Journal / Review).
+
 - [ ] **P4a.2 Library screen.** All games, filter by stage, move between stages, long-press to pin.
 - [ ] **P4a.3 Up-next reorder.** Drag to reorder (check iOS touch support first).
 - [ ] **P4a.4 Add Game (manual).** Title, platform, stage, release date; cover art from sample/placeholder until the game database integration exists.
