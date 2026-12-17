@@ -1,11 +1,11 @@
 // Node has no IndexedDB, so this import installs an in-memory one (fake-indexeddb).
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { currentGameId, exportToJson, gamePlaytime, parseImport, playthroughPlaytime } from '../logic'
+import { currentGameId, exportToJson, gamePlaytime, homeEmptyState, parseImport, playthroughPlaytime } from '../logic'
 import { CheckpointDB } from './db'
 import { exportAll } from './exportData'
 import { createRepos, type Repos } from './repo'
-import { isDatabaseEmpty, SAMPLE_CURRENT_GAME_TITLE, seedSampleData } from './sampleData'
+import { isDatabaseEmpty, resetSampleData, SAMPLE_CURRENT_GAME_TITLE, seedSampleData } from './sampleData'
 
 const NOW = '2026-12-16T15:00:00.000Z'
 
@@ -142,5 +142,47 @@ describe('seedSampleData', () => {
   it('refuses a now that is not a time, writing nothing', async () => {
     await expect(seedSampleData(db, { now: 'yesterday' })).rejects.toThrow('not a time')
     expect(await isDatabaseEmpty(db)).toBe(true)
+  })
+})
+
+describe('resetSampleData', () => {
+  it('"full" replaces whatever is there with the normal sample set', async () => {
+    await repos.games.create({
+      title: 'Real game',
+      coverArtUrl: null,
+      stage: 'backlog',
+      upNextPosition: null,
+      releaseDate: null,
+      dayOne: false,
+      completionGoal: 'none',
+      trophyProgressPercent: null,
+      missableNotes: '',
+      reviewText: '',
+      tier: null,
+    })
+    await resetSampleData(db, { now: NOW, variant: 'full' })
+    const all = await loadAll()
+    expect(all.games.map((g) => g.title)).not.toContain('Real game')
+    expect(all.games.find((g) => g.id === currentGameId(all))?.title).toBe(SAMPLE_CURRENT_GAME_TITLE)
+  })
+
+  it('"noCurrentGame": nothing is current and Home offers the up-next game', async () => {
+    await resetSampleData(db, { now: NOW, variant: 'noCurrentGame' })
+    const all = await loadAll()
+    expect(currentGameId(all)).toBeNull()
+    expect(homeEmptyState(all.games)).toMatchObject({ kind: 'upNext', title: "Baldur's Gate 3" })
+  })
+
+  it('"nothingQueued": nothing is current and the queue is empty', async () => {
+    await resetSampleData(db, { now: NOW, variant: 'nothingQueued' })
+    const all = await loadAll()
+    expect(currentGameId(all)).toBeNull()
+    expect(homeEmptyState(all.games)).toEqual({ kind: 'addGame' })
+  })
+
+  it('keeps the rest of the sample set in the empty variants', async () => {
+    await resetSampleData(db, { now: NOW, variant: 'nothingQueued' })
+    const titles = (await repos.games.list()).map((g) => g.title)
+    expect(titles).toEqual(expect.arrayContaining(['Nine Sols', 'Factorio', 'Slice & Dice']))
   })
 })

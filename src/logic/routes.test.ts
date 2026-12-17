@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseRoute, routeHash } from './routes'
+import { parseRoute, routeHash, SCREENS } from './routes'
 
 describe('parseRoute', () => {
   it('reads Home from an empty hash, "#" and "#/"', () => {
@@ -11,6 +11,7 @@ describe('parseRoute', () => {
   it('reads the other screens', () => {
     expect(parseRoute('#/entry')).toEqual({ screen: 'entry' })
     expect(parseRoute('#/settings')).toEqual({ screen: 'settings' })
+    expect(parseRoute('#/add-game')).toEqual({ screen: 'addGame' })
   })
 
   it('ignores a trailing slash and letter case', () => {
@@ -29,7 +30,8 @@ describe('routeHash', () => {
   it('writes each screen as a hash that parses back to the same route', () => {
     expect(routeHash({ screen: 'home' })).toBe('#/')
     expect(routeHash({ screen: 'entry' })).toBe('#/entry')
-    for (const screen of ['home', 'entry', 'settings'] as const) {
+    expect(routeHash({ screen: 'addGame' })).toBe('#/add-game')
+    for (const screen of SCREENS) {
       expect(parseRoute(routeHash({ screen }))).toEqual({ screen })
     }
   })

@@ -1,4 +1,5 @@
 import { formatPlaytime, type HomeDashboard } from '../../logic'
+import { CoverArt } from './CoverArt'
 
 // The current game's card on Home (top half). Display only: what to show is
 // decided by homeDashboard() in src/logic. Rows with no data are left out,
@@ -6,15 +7,7 @@ import { formatPlaytime, type HomeDashboard } from '../../logic'
 export function DashboardCard({ dashboard: d }: { dashboard: HomeDashboard }) {
   return (
     <section className="hero-card" aria-label="Current game">
-      <div className="hero-art">
-        {d.coverArtUrl === null ? (
-          <span className="hero-art-letter" aria-hidden="true">
-            {d.title.trim().charAt(0).toUpperCase()}
-          </span>
-        ) : (
-          <img className="hero-art-img" src={d.coverArtUrl} alt={`${d.title} cover art`} />
-        )}
-      </div>
+      <CoverArt title={d.title} url={d.coverArtUrl} />
       <div className="hero-body">
         <p className="eyebrow">Now playing</p>
         <h2 className="hero-title">{d.title}</h2>

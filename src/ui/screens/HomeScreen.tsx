@@ -1,17 +1,20 @@
+import { useState } from 'react'
 import { getAppData } from '../../data'
-import { homeDashboard, routeHash } from '../../logic'
+import { homeDashboard, homeEmptyState, routeHash, type Id } from '../../logic'
 import { useLiveData } from '../useLiveData'
 import { Shell } from '../Shell'
 import { DashboardCard } from './DashboardCard'
+import { EmptyHomeCard } from './EmptyHomeCard'
 import './screens.css'
 
-// Home: the current game's dashboard (P2.3). The empty state (P2.4) and the
-// quick-action row (P2.5) come next; until then New Entry is the one button.
+// Home: the current game's dashboard (P2.3), or the empty state when no game
+// is current (P2.4). The quick-action row (P2.5) comes next; until then New
+// Entry is the one button.
 export function HomeScreen() {
   const { repos } = getAppData()
-  // Reads every table the dashboard rules need; any write to them (a new
-  // entry, a session ending, an Undo) re-runs this and re-renders Home.
-  const dashboard = useLiveData(async () => {
+  // Reads every table the Home rules need; any write to them (a new entry, a
+  // session ending, Start playing, an Undo) re-runs this and re-renders Home.
+  const home = useLiveData(async () => {
     const [games, playthroughs, sessions, entries, clockReadings, settings] = await Promise.all([
       repos.games.list(),
       repos.playthroughs.list(),
@@ -21,22 +24,40 @@ export function HomeScreen() {
       repos.settings.get(),
     ])
     const input = { games, playthroughs, sessions, entries, clockReadings, pinnedGameId: settings.pinnedGameId }
-    return homeDashboard(input, new Date().toISOString())
+    const dashboard = homeDashboard(input, new Date().toISOString())
+    return dashboard !== null
+      ? ({ kind: 'dashboard', dashboard } as const)
+      : ({ kind: 'empty', empty: homeEmptyState(games) } as const)
   }, [repos])
+
+  // Start playing saves, then the live query above swaps in the dashboard.
+  const [starting, setStarting] = useState(false)
+  const [startError, setStartError] = useState<string | null>(null)
+  async function startPlaying(gameId: Id) {
+    setStarting(true)
+    setStartError(null)
+    try {
+      await repos.games.startPlaying(gameId)
+    } catch (error) {
+      setStartError(`Couldn't start playing: ${(error as Error).message}`)
+    } finally {
+      setStarting(false)
+    }
+  }
 
   return (
     <Shell>
-      {dashboard === undefined ? (
+      {home === undefined ? (
         <p className="muted">Loading…</p>
-      ) : dashboard === null ? (
-        <section className="hero-card">
-          <div className="hero-body">
-            <p className="eyebrow">Now playing</p>
-            <h2 className="hero-title">No current game</h2>
-          </div>
-        </section>
+      ) : home.kind === 'dashboard' ? (
+        <DashboardCard dashboard={home.dashboard} />
       ) : (
-        <DashboardCard dashboard={dashboard} />
+        <EmptyHomeCard
+          state={home.empty}
+          onStartPlaying={(id) => void startPlaying(id)}
+          busy={starting}
+          error={startError}
+        />
       )}
       <a className="btn-primary" href={routeHash({ screen: 'entry' })}>
         New Entry

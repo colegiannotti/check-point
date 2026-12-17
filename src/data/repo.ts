@@ -18,6 +18,7 @@
 import type { BaseRecord, Id, Timestamp } from '../logic'
 import type { CheckpointDB, TableName, TableRecords } from './db'
 import { DataIntegrityError, RecordNotFoundError } from './errors'
+import { createGameCommands, type GameCommands } from './games'
 import { createLogEntryCommands, type LogEntryCommands } from './logEntries'
 import { createSessionCommands, type SessionCommands } from './sessions'
 import { createSettingsRepo, type SettingsRepo } from './settings'
@@ -85,6 +86,8 @@ export interface Repo<T extends RecordTable> {
 
 export type Repos = { [T in RecordTable]: Repo<T> } & {
   settings: SettingsRepo
+  /** The standard calls plus startPlaying (games.ts). */
+  games: Repo<'games'> & GameCommands
   /** The standard calls plus start/end/confirmStillPlaying/autoCloseOverdue (sessions.ts). */
   sessions: Repo<'sessions'> & SessionCommands
   /** The standard calls plus add/edit (logEntries.ts). */
@@ -410,7 +413,7 @@ export function createRepos(db: CheckpointDB, options: RepoOptions = {}): Repos 
   const logEntries = makeRepo('logEntries')
 
   return {
-    games,
+    games: { ...games, ...createGameCommands({ games, playthroughs, now, inTransaction }) },
     playthroughs,
     sessions: { ...sessions, ...createSessionCommands({ sessions, settings, now, inTransaction }) },
     clockReadings,

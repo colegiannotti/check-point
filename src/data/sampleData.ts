@@ -29,6 +29,9 @@ export interface SampleDataOptions {
 /** Title of the game the sample set makes current. */
 export const SAMPLE_CURRENT_GAME_TITLE = 'Final Fantasy VII'
 
+/** Title of the sample set's top up-next game. */
+export const SAMPLE_UP_NEXT_TITLE = "Baldur's Gate 3"
+
 const MINUTE = 60_000
 const DAY = 24 * 60 * MINUTE
 
@@ -138,7 +141,7 @@ export async function seedSampleData(db: CheckpointDB, { now, newId }: SampleDat
 
     // Baldur's Gate 3: up next #1, one note with no playthrough.
     setTime(at(70))
-    const bg3 = await newGame("Baldur's Gate 3", { stage: 'upNext', upNextPosition: 1, releaseDate: '2023-08-03' })
+    const bg3 = await newGame(SAMPLE_UP_NEXT_TITLE, { stage: 'upNext', upNextPosition: 1, releaseDate: '2023-08-03' })
     setTime(at(20))
     await repos.logEntries.add({ gameId: bg3.id, text: 'Friend says play a custom character first, Durge on a second run.', type: 'planNote' })
 
@@ -244,5 +247,37 @@ export async function seedSampleData(db: CheckpointDB, { now, newId }: SampleDat
     await repos.logEntries.add({ gameId: ff7.id, text: 'Should I go for the platinum? Check the missables first.', type: 'thought' })
 
     return true
+  })
+}
+
+/**
+ * Sample-data variants for seeing each Home state on a PR preview (P2.4):
+ * - full: the normal set (FF7 current).
+ * - noCurrentGame: FF7 hidden (soft-deleted), so Home shows Baldur's Gate 3 up next.
+ * - nothingQueued: BG3 hidden too, so Home shows "Add a game".
+ * The rest of the set stays, so the other screens still have data.
+ */
+export const SAMPLE_VARIANTS = ['full', 'noCurrentGame', 'nothingQueued'] as const
+export type SampleVariant = (typeof SAMPLE_VARIANTS)[number]
+
+export interface ResetSampleDataOptions extends SampleDataOptions {
+  variant: SampleVariant
+}
+
+/**
+ * Wipe every table and seed a sample variant, in one transaction. Destroys all
+ * data, so only the preview-only Sample data buttons in Settings call it; the
+ * real app's build never includes them (`__SEED_SAMPLE_DATA__`).
+ */
+export async function resetSampleData(db: CheckpointDB, { now, newId, variant }: ResetSampleDataOptions): Promise<void> {
+  const repos = createRepos(db, { now: () => now, newId })
+  await db.transaction('rw', db.tables, async () => {
+    await Promise.all(db.tables.map((t) => t.clear()))
+    await seedSampleData(db, { now, newId })
+    if (variant === 'full') return
+
+    const games = await repos.games.list()
+    const hide = variant === 'noCurrentGame' ? [SAMPLE_CURRENT_GAME_TITLE] : [SAMPLE_CURRENT_GAME_TITLE, SAMPLE_UP_NEXT_TITLE]
+    for (const game of games.filter((g) => hide.includes(g.title))) await repos.games.softDelete(game.id)
   })
 }
