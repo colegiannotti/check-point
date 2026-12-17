@@ -21,7 +21,7 @@ The spec lives in SPEC.md. Read it before starting a feature, and update it in t
 - Typecheck: npm run typecheck (= tsc -b; plain `tsc --noEmit` checks nothing with the Vite template's tsconfig references)
 - All tests: npm test (= vitest run)
 - One test file: npx vitest run path/to/file.test.ts
-- Tests live next to the code they test, named *.test.ts.
+- Tests live next to the code they test, named *.test.ts (*.test.tsx for React component tests, which start with `// @vitest-environment happy-dom`).
 - After every .ts/.tsx edit, a hook (.claude/hooks/check-after-edit.mjs) runs the typecheck and related tests and reports failures. Fix them before moving on.
 - CI: .github/workflows/ci.yml runs typecheck, lint, all tests and build (Node 24, `npm ci`) on every push and PR. Keep it green.
 

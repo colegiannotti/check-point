@@ -74,7 +74,7 @@ Goal: SPEC development stage 2. Home, Log Entry and sessions working on sample d
 
 - [x] **P2.1 App shell and theme.** Routing between screens, near-black background, purple primary, cool secondary accent, base typography and spacing as CSS variables. No red/orange/yellow except an `--error` variable.
   Done when: a placeholder Home renders with the theme on desktop and iPhone-sized viewport; screenshot attached to the session notes.
-- [ ] **P2.2 Data hook.** A small React hook/pattern for reading live data from the data layer (e.g. Dexie `liveQuery`) so screens update when records change. Also create the app's database instance here and, in dev only (`if (import.meta.env.DEV)`), call `seedSampleData(db, { now })` on start (it does nothing unless the DB is empty).
+- [x] **P2.2 Data hook.** A small React hook/pattern for reading live data from the data layer (e.g. Dexie `liveQuery`) so screens update when records change. Also create the app's database instance here and, in dev and PR previews only (Cole OK'd previews; see SPEC Decided), call `seedSampleData(db, { now })` on start (it does nothing unless the DB is empty).
   Done when: a test or demo shows a component re-rendering after a record is added.
 - [ ] **P2.3 Home dashboard (current game).** Cover art, total playtime, session count, most recent entry, latest next-session note, trophy %. No AI items, no placeholders for them.
   Done when: with sample data, Home shows FF7's numbers matching the logic functions.
