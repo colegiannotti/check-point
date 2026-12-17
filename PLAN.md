@@ -63,7 +63,7 @@ Rules for this phase: functions take the current time as a parameter (never `Dat
   Done when: test exports sample data and checks every table and a soft-deleted record are present.
 - [x] **P1.10 Import + round-trip.** Validate the file, refuse newer `schemaVersion`, migration hook for older versions (none exist yet, but the slot and its test exist), replace all data. Round-trip test: export → import into empty DB → export again; equal except `exportedAt`.
   Done when: round-trip test passes; importing a file with a higher schemaVersion is refused with a clear error.
-- [ ] **P1.11 Sample data.** Seed function with the SPEC sample set (FF7 current, with an open playthrough; a finished game with one finished playthrough; Nine Sols, Baldur's Gate 3, Slice & Dice, Factorio across stages; sessions, clock readings incl. one without a session, entries incl. one without a session, a 3–4 category rubric, scores for one finished game). Only runs on an empty DB, and in dev.
+- [x] **P1.11 Sample data.** Seed function with the SPEC sample set (FF7 current, with an open playthrough; a finished game with one finished playthrough; Nine Sols, Baldur's Gate 3, Slice & Dice, Factorio across stages; sessions, clock readings incl. one without a session, entries incl. one without a session, a 3–4 category rubric, scores for one finished game). Only runs on an empty DB, and in dev.
   Done when: a test seeds an empty DB and `currentGame` returns FF7.
 
 ---
@@ -74,7 +74,7 @@ Goal: SPEC development stage 2. Home, Log Entry and sessions working on sample d
 
 - [ ] **P2.1 App shell and theme.** Routing between screens, near-black background, purple primary, cool secondary accent, base typography and spacing as CSS variables. No red/orange/yellow except an `--error` variable.
   Done when: a placeholder Home renders with the theme on desktop and iPhone-sized viewport; screenshot attached to the session notes.
-- [ ] **P2.2 Data hook.** A small React hook/pattern for reading live data from the data layer (e.g. Dexie `liveQuery`) so screens update when records change.
+- [ ] **P2.2 Data hook.** A small React hook/pattern for reading live data from the data layer (e.g. Dexie `liveQuery`) so screens update when records change. Also create the app's database instance here and, in dev only (`if (import.meta.env.DEV)`), call `seedSampleData(db, { now })` on start (it does nothing unless the DB is empty).
   Done when: a test or demo shows a component re-rendering after a record is added.
 - [ ] **P2.3 Home dashboard (current game).** Cover art, total playtime, session count, most recent entry, latest next-session note, trophy %. No AI items, no placeholders for them.
   Done when: with sample data, Home shows FF7's numbers matching the logic functions.
