@@ -2,7 +2,8 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- viewport-fit=cover lets the page run under the status bar and home indicator; the shell pads by the safe-area insets. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Checkpoint</title>
 
     <!-- Browser tab icon -->
@@ -18,11 +19,12 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <!-- Older name of the same tag; older iOS versions only know this one. -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <!-- "black" keeps content below the status bar. "black-translucent" would draw under it,
-         but needs safe-area padding on every screen: revisit with the theme in P2.1. -->
-    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <!-- "black-translucent": the app draws under the clock/battery area, like a native app.
+         src/ui/Shell.css pads every screen by env(safe-area-inset-*). iOS reads this when the
+         app is added to the home screen, so a change needs the icon removed and re-added. -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
-    <!-- Near-black from the first frame, so there's no white flash before the app loads. Full theme is P2.1. -->
+    <!-- Near-black from the first frame, so there's no white flash before the app loads. Must match --bg in src/ui/theme.css. -->
     <style>
       html, body { background: #0b0b12; color: #f2f2f7; margin: 0; }
     </style>

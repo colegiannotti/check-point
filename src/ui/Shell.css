@@ -1,0 +1,68 @@
+/*
+ * The frame around every screen. The status bar is "black-translucent", so the
+ * page runs under the iPhone's clock and battery area; env(safe-area-inset-*)
+ * is how far in the notch/Dynamic Island, rounded corners and home indicator
+ * reach (0 on desktop). The padding lives here once so screens never think
+ * about it.
+ */
+.shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding:
+    env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.shell-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: calc(var(--tap) + var(--space-3));
+  padding: var(--space-1) var(--space-3);
+}
+
+.shell-brand {
+  flex: 1;
+  padding-left: var(--space-2);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.02em;
+}
+
+.shell-title {
+  flex: 1;
+  text-align: center;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.shell-icon-btn,
+.shell-icon-spacer {
+  width: var(--tap);
+  height: var(--tap);
+  flex: none;
+}
+
+.shell-icon-btn {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--text-muted);
+  transition: color var(--fast) var(--ease), background var(--fast) var(--ease);
+}
+
+.shell-icon-btn:active {
+  color: var(--text);
+  background: var(--surface-raised);
+}
+
+.shell-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-3) var(--space-4) var(--space-6);
+}
