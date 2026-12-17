@@ -107,6 +107,7 @@ Goal: SPEC development stage 3. Tasks here come from P2.13 findings, so they're 
 
 - [ ] **P3.1 👤 Revisit the provisional current-game pin** (keep, change, or remove). Update SPEC.md.
 - [ ] **P3.2 👤 Revisit the 4-hour session max default.** Update SPEC.md.
+- [ ] **P3.3 Tune the top bar height.** P2.1 pads the shell by safe area + 16px to clear the iOS 26 top-edge blur; Cole finds that a bit too low. Try a smaller extra (8–12px) in `src/ui/Shell.css` and check on the iPhone that the title stays sharp.
 
 ---
 
