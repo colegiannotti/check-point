@@ -72,7 +72,7 @@ Rules for this phase: functions take the current time as a parameter (never `Dat
 
 Goal: SPEC development stage 2. Home, Log Entry and sessions working on sample data, installable on the iPhone. Each screen task: logic stays in `src/logic`, components only call it through the data layer.
 
-- [ ] **P2.1 App shell and theme.** Routing between screens, near-black background, purple primary, cool secondary accent, base typography and spacing as CSS variables. No red/orange/yellow except an `--error` variable.
+- [x] **P2.1 App shell and theme.** Routing between screens, near-black background, purple primary, cool secondary accent, base typography and spacing as CSS variables. No red/orange/yellow except an `--error` variable.
   Done when: a placeholder Home renders with the theme on desktop and iPhone-sized viewport; screenshot attached to the session notes.
 - [ ] **P2.2 Data hook.** A small React hook/pattern for reading live data from the data layer (e.g. Dexie `liveQuery`) so screens update when records change. Also create the app's database instance here and, in dev only (`if (import.meta.env.DEV)`), call `seedSampleData(db, { now })` on start (it does nothing unless the DB is empty).
   Done when: a test or demo shows a component re-rendering after a record is added.
@@ -107,6 +107,7 @@ Goal: SPEC development stage 3. Tasks here come from P2.13 findings, so they're 
 
 - [ ] **P3.1 👤 Revisit the provisional current-game pin** (keep, change, or remove). Update SPEC.md.
 - [ ] **P3.2 👤 Revisit the 4-hour session max default.** Update SPEC.md.
+- [ ] **P3.3 Tune the top bar height.** P2.1 pads the shell by safe area + 16px to clear the iOS 26 top-edge blur; Cole finds that a bit too low. Try a smaller extra (8–12px) in `src/ui/Shell.css` and check on the iPhone that the title stays sharp.
 
 ---
 

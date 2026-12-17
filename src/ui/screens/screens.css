@@ -1,0 +1,72 @@
+/* Shared screen pieces. Theme values only (see theme.css). */
+.muted {
+  color: var(--text-muted);
+}
+
+.eyebrow {
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.hero-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+
+.hero-art {
+  aspect-ratio: 16 / 9;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(120% 90% at 30% 20%, var(--primary-wash), transparent 60%),
+    radial-gradient(90% 80% at 85% 90%, var(--accent-wash), transparent 60%),
+    var(--surface-raised);
+}
+
+.hero-art-letter {
+  font-size: 4.5rem;
+  font-weight: var(--weight-bold);
+  color: var(--text);
+  opacity: 0.9;
+  text-shadow: var(--glow);
+}
+
+.hero-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+
+.hero-title {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  line-height: 1.2;
+}
+
+.btn-primary {
+  display: grid;
+  place-items: center;
+  min-height: calc(var(--tap) + var(--space-3));
+  padding: 0 var(--space-5);
+  border-radius: var(--radius);
+  background: var(--primary);
+  color: var(--primary-text);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  box-shadow: var(--glow);
+  transition: transform var(--fast) var(--ease), background var(--fast) var(--ease);
+}
+
+.btn-primary:active {
+  transform: scale(0.97);
+  background: var(--primary-strong);
+}

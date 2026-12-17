@@ -1,5 +1,22 @@
+import type { Screen } from '../logic'
+import { EntryScreen } from './screens/EntryScreen'
+import { HomeScreen } from './screens/HomeScreen'
+import { SettingsScreen } from './screens/SettingsScreen'
+import { useRoute } from './useRoute'
+import './theme.css'
+
+// One component per screen. The Record type makes a new screen in
+// src/logic/routes.ts a compile error here until it has a component.
+const SCREEN_COMPONENTS: Record<Screen, () => React.JSX.Element> = {
+  home: HomeScreen,
+  entry: EntryScreen,
+  settings: SettingsScreen,
+}
+
 function App() {
-  return <h1>Checkpoint</h1>
+  const { screen } = useRoute()
+  const ScreenComponent = SCREEN_COMPONENTS[screen]
+  return <ScreenComponent />
 }
 
 export default App

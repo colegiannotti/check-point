@@ -19,6 +19,11 @@ Session handoff notes. Claude starts each session with no memory of the last one
 
 ---
 
+## 2026-12-17 — P2.1: App shell and theme
+**Done:** `src/logic/routes.ts` (`parseRoute`, `routeHash`; screens home/entry/settings, unknown → Home) and `src/logic/themeColors.ts` (`forbiddenThemeColors` guard for the no-red/orange/yellow rule). `src/ui/theme.css` (colors, type, spacing, radius, motion as CSS variables; `--error` the only warm color), `useRoute` hook (hashchange), `Shell` (top bar: app name + gear on Home, back arrow + title on sub-screens; safe-area padding), placeholder Home, stub Log Entry and Settings. Cole OK'd: own hash router, status bar `black-translucent` + `viewport-fit=cover`, system font. SPEC (Decided) updated. 15 new tests; verified a narrower warm-hue range, a wrong fallback route, and a warm `--accent` each turn tests red. Screenshots: `docs/screenshots/p2.1-*.png` (desktop, iPhone 15 size, Log Entry stub). Typecheck, lint, tests (257), build pass. P2.1 checked off.
+**Broke / learned:** Vitest blanks every CSS import by default, even `?raw`, so the theme guard first passed against an empty string. `vite.config.ts` now lets `theme.css` through (`test.css.include`), and a second test checks the variables are really there. 👤 Delete and re-add the home-screen icon to see the new status bar. Headless Chromium has no notch, so the safe-area padding is only checked on the phone. Cole's iPhone check: iOS 26 blurs a strip below the status bar in home-screen apps, which clipped the title; the shell's top padding is now safe-area + 16px. Cole: that sits a bit too low; tune later (PLAN P3.3).
+**Next:** P2.2 (data hook + dev seed).
+
 ## 2026-12-17 — Workflow (no PLAN task): TDD and debugging rules
 **Done:** Cole approved two habits borrowed from the Superpowers Claude Code plugin. CLAUDE.md gains "Working rules": test first (watch the test fail before writing code), root cause before fix, and stop to rethink with Cole after 3 failed fixes. SPEC.md Per-feature workflow step 2 points to it. Docs only.
 **Broke / learned:** Cloud threads don't load plugins or the repo's .claude hooks, so a rule in CLAUDE.md is the only way it reaches every session. GSD was reviewed and skipped: it overlaps SPEC/PLAN/PROGRESS.
