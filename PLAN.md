@@ -76,7 +76,7 @@ Goal: SPEC development stage 2. Home, Log Entry and sessions working on sample d
   Done when: a placeholder Home renders with the theme on desktop and iPhone-sized viewport; screenshot attached to the session notes.
 - [x] **P2.2 Data hook.** A small React hook/pattern for reading live data from the data layer (e.g. Dexie `liveQuery`) so screens update when records change. Also create the app's database instance here and, in dev and PR previews only (Cole OK'd previews; see SPEC Decided), call `seedSampleData(db, { now })` on start (it does nothing unless the DB is empty).
   Done when: a test or demo shows a component re-rendering after a record is added.
-- [ ] **P2.3 Home dashboard (current game).** Cover art, total playtime, session count, most recent entry, latest next-session note, trophy %. No AI items, no placeholders for them.
+- [x] **P2.3 Home dashboard (current game).** Cover art, total playtime, session count, most recent entry, latest next-session note, trophy %. No AI items, no placeholders for them.
   Done when: with sample data, Home shows FF7's numbers matching the logic functions.
 - [ ] **P2.4 Home empty state.** Top up-next game + "Start playing" (moves it to playing); "Add a game" when the queue is empty (can link to a stub for now).
   Done when: manually emptying "playing" shows the up-next game; emptying up-next shows "Add a game".

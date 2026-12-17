@@ -70,3 +70,69 @@
   transform: scale(0.97);
   background: var(--primary-strong);
 }
+
+/* Home dashboard (P2.3) */
+.hero-art {
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-art-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.dash-stats {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.dash-stat-strong {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+
+.dash-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.dash-label {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.dash-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  line-height: var(--leading);
+}
+
+.dash-note {
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--accent);
+}
+
+.dash-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--surface-raised);
+  overflow: hidden;
+}
+
+.dash-bar-fill {
+  height: 100%;
+  background: var(--accent);
+}
