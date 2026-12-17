@@ -7,9 +7,9 @@
 // Safety: it only writes into a completely empty database (any record in any
 // table, even a soft-deleted one or the settings record, means "not empty"),
 // and the whole seed is one transaction, so it can never mix with real data or
-// stop halfway. Only call it in development, behind `import.meta.env.DEV`
-// (Vite strips that branch from production builds); the call is wired up when
-// the app gets its database instance (P2.2).
+// stop halfway. src/main.tsx calls it on start only in dev and PR preview
+// builds (`__SEED_SAMPLE_DATA__`, see src/logic/sampleDataPolicy.ts); builds of
+// main drop the call and this module.
 //
 // Everything goes through the normal repos, so every link rule is checked,
 // and every time counts back from `now`, so the dashboard looks recent
