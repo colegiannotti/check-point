@@ -19,6 +19,11 @@ Session handoff notes. Claude starts each session with no memory of the last one
 
 ---
 
+## 2026-12-17 — Workflow (no PLAN task): TDD and debugging rules
+**Done:** Cole approved two habits borrowed from the Superpowers Claude Code plugin. CLAUDE.md gains "Working rules": test first (watch the test fail before writing code), root cause before fix, and stop to rethink with Cole after 3 failed fixes. SPEC.md Per-feature workflow step 2 points to it. Docs only.
+**Broke / learned:** Cloud threads don't load plugins or the repo's .claude hooks, so a rule in CLAUDE.md is the only way it reaches every session. GSD was reviewed and skipped: it overlaps SPEC/PLAN/PROGRESS.
+**Next:** P2.1 (app shell and theme), unchanged by this entry.
+
 ## 2026-12-16 — P1.11: Sample data
 **Done:** `src/data/sampleData.ts`: `seedSampleData(db, { now, newId? })` fills an empty DB with the SPEC set through the normal repos (every link rule checked), one rw transaction, times counted back from `now`; returns false and writes nothing if any table has any record (soft-deleted and settings count). `isDatabaseEmpty(db)`, `SAMPLE_CURRENT_GAME_TITLE`. Cole OK'd the lineup: FF7 playing/current, Nine Sols finished + scored (tier A), Factorio dropped, BG3 up next #1, Slice & Dice backlog; rubric Story/Gameplay/Presentation/Sound, 2 subcategories each. SPEC (Sample data) and PLAN (P2.2 wiring note) updated. 9 new tests: currentGameId = FF7, sample-set coverage, FF7 playtime 505 min over 3 sessions, no future times, passes `parseImport`, second run / deleted record / settings-only DB seed nothing. Verified that removing the empty check or making FF7 not playing turns tests red. No schema change. Typecheck, lint, tests (242), build pass. P1.11 checked off; Phase 1 complete.
 **Broke / learned:** "Only in dev" isn't wired yet because the app has no database instance; P2.2 creates it and calls the seed behind `import.meta.env.DEV`, which Vite removes from production builds. To reseed on the phone/desktop during dev: clear site data (deletes everything), then reload. Nested repo transactions run inside the seed's outer transaction (Dexie allows that when the outer one covers all tables).

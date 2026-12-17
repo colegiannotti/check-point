@@ -9,6 +9,11 @@ The spec lives in SPEC.md. Read it before starting a feature, and update it in t
 2. **Before code:** state the plan for that task and wait for Cole's OK (see SPEC.md, Per-feature workflow).
 3. **End:** check the task's box in PLAN.md if its "Done when" is met, and add a PROGRESS.md entry using the template at the top of that file. Commit both with the work.
 
+# Working rules (adapted from the Superpowers plugin)
+- **Test first.** For every rule or behavior in `src/logic` or `src/data`: write the test, run it and watch it fail for the expected reason, then write the least code that makes it pass, then tidy up with tests green. A test that never failed proves nothing. Bug fixes start with a test that reproduces the bug. UI work: put the logic in `src/logic` so it can be tested this way. Docs and config changes are exempt.
+- **Root cause before fix.** When something fails: reproduce it, read the whole error, check what changed, and state a hypothesis for the cause before changing code. Change one thing at a time. No guess-and-check patches.
+- **Three strikes.** After 3 failed fix attempts on the same problem, stop. Tell Cole what was tried and what each attempt showed, and rethink the approach together before a 4th.
+
 # Commands
 - Dev server: npm run dev
 - Build: npm run build
