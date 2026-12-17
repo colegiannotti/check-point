@@ -78,7 +78,7 @@ Goal: SPEC development stage 2. Home, Log Entry and sessions working on sample d
   Done when: a test or demo shows a component re-rendering after a record is added.
 - [x] **P2.3 Home dashboard (current game).** Cover art, total playtime, session count, most recent entry, latest next-session note, trophy %. No AI items, no placeholders for them.
   Done when: with sample data, Home shows FF7's numbers matching the logic functions.
-- [ ] **P2.4 Home empty state.** Top up-next game + "Start playing" (moves it to playing); "Add a game" when the queue is empty (can link to a stub for now).
+- [x] **P2.4 Home empty state.** Top up-next game + "Start playing" (moves it to playing); "Add a game" when the queue is empty (can link to a stub for now).
   Done when: manually emptying "playing" shows the up-next game; emptying up-next shows "Add a game".
 - [ ] **P2.5 Quick-action row.** Three buttons: Start/End Session (left), New Entry (center, largest), Achievements (right, stub screen).
   Done when: buttons navigate or toggle correctly; layout is symmetrical on an iPhone-sized viewport.

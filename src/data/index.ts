@@ -18,6 +18,7 @@ export type {
   RepoOptions,
   Repos,
 } from './repo'
+export type { GameCommands } from './games'
 export type { EntryEdit, LogEntryCommands, NewEntryInput } from './logEntries'
 export type { SessionCommands } from './sessions'
 export type { SettingsRepo } from './settings'
@@ -29,5 +30,12 @@ export { exportAll } from './exportData'
 export type { ExportOptions } from './exportData'
 export { importJson } from './importData'
 export type { ImportSummary } from './importData'
-export { isDatabaseEmpty, SAMPLE_CURRENT_GAME_TITLE, seedSampleData } from './sampleData'
-export type { SampleDataOptions } from './sampleData'
+export {
+  isDatabaseEmpty,
+  resetSampleData,
+  SAMPLE_CURRENT_GAME_TITLE,
+  SAMPLE_UP_NEXT_TITLE,
+  SAMPLE_VARIANTS,
+  seedSampleData,
+} from './sampleData'
+export type { ResetSampleDataOptions, SampleDataOptions, SampleVariant } from './sampleData'
