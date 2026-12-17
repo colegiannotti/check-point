@@ -307,7 +307,7 @@ Each stage is a checkpoint before investing further.
 ## Per-feature workflow
 
 1. Plan first; approve the approach before code is written.
-2. Build one slice.
+2. Build one slice, test first (see CLAUDE.md, Working rules).
 3. Check: typecheck and tests pass locally; screenshot the result.
 4. Fresh-eyes review of the diff.
 5. Read the diff, commit, push; confirm the GitHub check is green. Clear context before the next unrelated task.
