@@ -197,3 +197,90 @@
 .btn-secondary:disabled {
   opacity: 0.6;
 }
+
+/* Quick-action row (P2.5). Look: docs/design/figma/home.jpg.
+   Three equal columns, so the big + sits dead center and the two small
+   buttons mirror each other whatever their label length. The small circles
+   are pushed down half the size difference so all three circles share one
+   center line. */
+.quick-actions {
+  --quick-small: 52px;
+  --quick-big: 76px;
+  /* Sits at the bottom of the screen when the card above is short. */
+  margin-top: auto;
+  padding: 0 var(--space-2);
+}
+
+.quick-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  align-items: start;
+}
+
+.quick-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: calc((var(--quick-big) - var(--quick-small)) / 2) var(--space-1) var(--space-2);
+  border: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition: transform var(--fast) var(--ease), opacity var(--fast) var(--ease);
+}
+
+.quick-action.quick-main {
+  padding-top: 0;
+}
+
+.quick-action:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.quick-action:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.quick-circle {
+  display: grid;
+  place-items: center;
+  width: var(--quick-small);
+  height: var(--quick-small);
+  margin-bottom: var(--space-1);
+  border-radius: 50%;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  color: var(--text);
+}
+
+.quick-circle-main {
+  width: var(--quick-big);
+  height: var(--quick-big);
+  border: none;
+  background: var(--primary);
+  color: var(--primary-text);
+  box-shadow: var(--glow);
+}
+
+.quick-label {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.quick-main .quick-label {
+  font-size: var(--text-base);
+}
+
+.quick-hint {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.quick-main .quick-hint {
+  white-space: nowrap;
+}
