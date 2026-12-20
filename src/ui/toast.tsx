@@ -1,4 +1,4 @@
-// App-wide toast: one short message at the bottom of the screen, with an
+// App-wide toast: one short message at the top of the screen, with an
 // optional action button (Undo). It lives above the screens in App, so a
 // toast shown by one screen stays up after navigating to another (the Log
 // Entry screen saves, goes back to Home, and Home shows "Saved to [game]").
