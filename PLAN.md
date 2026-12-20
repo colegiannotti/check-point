@@ -84,7 +84,7 @@ Goal: SPEC development stage 2. Home, Log Entry and sessions working on sample d
   Done when: manually emptying "playing" shows the up-next game; emptying up-next shows "Add a game".
 - [x] **P2.5 Quick-action row.** Three buttons: Start/End Session (left), New Entry (center, largest), Achievements (right, stub screen). Look: `docs/design/figma/home.jpg` (small round icon buttons with labels either side of a large round purple +).
   Done when: buttons navigate or toggle correctly; layout is symmetrical on an iPhone-sized viewport.
-- [ ] **P2.6 Log Entry screen.** Large text field (keyboard dictation works), optional type, Save. On save: toast "Saved to [game]" with Undo; Home updates immediately. Look: `docs/design/figma/new-entry.jpg`, minus the mic button.
+- [x] **P2.6 Log Entry screen.** Large text field (keyboard dictation works), optional type, Save. On save: toast "Saved to [game]" with Undo; Home updates immediately. Look: `docs/design/figma/new-entry.jpg`, minus the mic button.
   Done when: saving from Home and returning shows the new entry; Undo removes it. (👤 Cole tests dictation on the phone.)
 - [ ] **P2.7 Edit and delete entries.** From where entries are listed (Home's most recent entry for now): edit text/type/session; delete with Undo toast.
   Done when: edit persists after reload; delete + Undo restores.
