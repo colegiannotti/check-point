@@ -1,4 +1,5 @@
 import type { Screen } from '../logic'
+import { AchievementsScreen } from './screens/AchievementsScreen'
 import { AddGameScreen } from './screens/AddGameScreen'
 import { EntryScreen } from './screens/EntryScreen'
 import { HomeScreen } from './screens/HomeScreen'
@@ -13,6 +14,7 @@ const SCREEN_COMPONENTS: Record<Screen, () => React.JSX.Element> = {
   entry: EntryScreen,
   settings: SettingsScreen,
   addGame: AddGameScreen,
+  achievements: AchievementsScreen,
 }
 
 function App() {

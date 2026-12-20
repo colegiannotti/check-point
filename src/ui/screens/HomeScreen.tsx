@@ -1,15 +1,15 @@
 import { useState } from 'react'
 import { getAppData } from '../../data'
-import { homeDashboard, homeEmptyState, routeHash, type Id } from '../../logic'
+import { currentGameId, homeDashboard, homeEmptyState, quickActions, type Id, type SessionAction } from '../../logic'
 import { useLiveData } from '../useLiveData'
 import { Shell } from '../Shell'
 import { DashboardCard } from './DashboardCard'
 import { EmptyHomeCard } from './EmptyHomeCard'
+import { QuickActionRow } from './QuickActionRow'
 import './screens.css'
 
 // Home: the current game's dashboard (P2.3), or the empty state when no game
-// is current (P2.4). The quick-action row (P2.5) comes next; until then New
-// Entry is the one button.
+// is current (P2.4), above the quick-action row (P2.5).
 export function HomeScreen() {
   const { repos } = getAppData()
   // Reads every table the Home rules need; any write to them (a new entry, a
@@ -24,10 +24,15 @@ export function HomeScreen() {
       repos.settings.get(),
     ])
     const input = { games, playthroughs, sessions, entries, clockReadings, pinnedGameId: settings.pinnedGameId }
-    const dashboard = homeDashboard(input, new Date().toISOString())
+    const now = new Date().toISOString()
+    const dashboard = homeDashboard(input, now)
+    const actions = quickActions(
+      { currentGameId: currentGameId(input), playthroughs, sessions, sessionMaxMinutes: settings.sessionMaxMinutes },
+      now,
+    )
     return dashboard !== null
-      ? ({ kind: 'dashboard', dashboard } as const)
-      : ({ kind: 'empty', empty: homeEmptyState(games) } as const)
+      ? ({ kind: 'dashboard', dashboard, actions } as const)
+      : ({ kind: 'empty', empty: homeEmptyState(games), actions } as const)
   }, [repos])
 
   // Start playing saves, then the live query above swaps in the dashboard.
@@ -45,6 +50,25 @@ export function HomeScreen() {
     }
   }
 
+  // Start/End session saves, then the live query swaps the button over.
+  // (P2.8 adds the clock prompt before Start; P2.9 the optional reading on End.)
+  const [sessionBusy, setSessionBusy] = useState(false)
+  const [sessionError, setSessionError] = useState<string | null>(null)
+  async function toggleSession(action: SessionAction) {
+    if (action.kind === 'unavailable') return
+    setSessionBusy(true)
+    setSessionError(null)
+    try {
+      if (action.kind === 'start') await repos.sessions.start(action.playthroughId)
+      else await repos.sessions.end(action.sessionId)
+    } catch (error) {
+      const verb = action.kind === 'start' ? 'start' : 'end'
+      setSessionError(`Couldn't ${verb} the session: ${(error as Error).message}`)
+    } finally {
+      setSessionBusy(false)
+    }
+  }
+
   return (
     <Shell>
       {home === undefined ? (
@@ -59,9 +83,14 @@ export function HomeScreen() {
           error={startError}
         />
       )}
-      <a className="btn-primary" href={routeHash({ screen: 'entry' })}>
-        New Entry
-      </a>
+      {home !== undefined && (
+        <QuickActionRow
+          actions={home.actions}
+          onSession={() => void toggleSession(home.actions.session)}
+          busy={sessionBusy}
+          error={sessionError}
+        />
+      )}
     </Shell>
   )
 }
