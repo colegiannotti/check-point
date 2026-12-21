@@ -127,10 +127,12 @@ Visual target for this phase: `docs/design/figma/` (Library, Game Detail Overvie
 - [ ] **P4a.2 Library screen.** All games, filter by stage, move between stages, long-press to pin.
 - [ ] **P4a.3 Up-next reorder.** Drag to reorder (check iOS touch support first).
 - [ ] **P4a.4 Add Game (manual).** Title, platform, stage, release date; cover art from sample/placeholder until the game database integration exists.
+- [ ] **P4a.11 Add past games.** (Cole's request, 2026-12-21; placed here because it needs the Library and Add Game, and before P4a.8 because it affects the badges.) "Already played" in Add Game saves a game straight to finished or dropped: no sessions, no finish flow. Design: SPEC.md, Planning and Decided. Too big for one session? Split it: schema change first (Dexie version, export version, import migration), then the form.
+  Done when: a past game with only a title and outcome, and one with every field, both save and show in the Library; edit and delete + Undo work; hours show as playtime; data and backups from the previous schema version still load (tests).
 - [ ] **P4a.5 Game Detail: header and playtime.** Stage, pin toggle, cover, playtime incl. estimated untracked.
 - [ ] **P4a.6 Game Detail: sessions and clock readings.** List, add/edit/delete clock readings incl. readings with no session.
 - [ ] **P4a.7 Game Detail: entries timeline.** Grouped by session; entries with no session shown on their own.
-- [ ] **P4a.8 Badge logic.** "Needs review / score / tier" computed from data. Tests.
+- [ ] **P4a.8 Badge logic.** "Needs review / score / tier" computed from data. No badges on past games (P4a.11). Tests.
 - [ ] **P4a.9 Finish flow.** review → score → tier, each "Skip for now"; badges open their step. (Score and tier steps can be stubs until 4b.)
 - [ ] **P4a.10 Review screen.** All entries for the game together, review text editor.
 

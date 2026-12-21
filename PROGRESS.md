@@ -19,6 +19,11 @@ Session handoff notes. Claude starts each session with no memory of the last one
 
 ---
 
+## 2026-12-21 — Design: past games (docs only, no PLAN task done)
+**Done:** Cole approved the design for adding games already played, and chose to record it now and build it in its proper place. SPEC (Planning, Decided) has the design; PLAN has the new task P4a.11, right after P4a.4; P4a.8 notes that past games get no badges. No code.
+**Broke / learned:** The current schema can't store "finished some time in 2019": `startedAt` is required and an empty `endedAt` means ongoing. P4a.11 therefore includes a schema change. The first idea had a temporary Settings row and its own list; both dropped, since the Library will exist by then.
+**Next:** P2.8 (start session with clock prompt).
+
 ## 2026-12-21 — P2.14: Keep Home's quick-action bar on screen
 **Done:** `Shell` takes an optional `bottomBar` (`.shell-bottom`, `position: sticky`, solid background, holds the home-indicator padding); Home puts `QuickActionRow` there. Screens without a bar keep the bottom safe-area padding on `.shell-main`. PLAN (new task), SPEC (Home, Decided) updated. 3 new tests (Shell 2, HomeScreen 1); the 2 that check the slot were seen failing first. Browser check (Chromium) at 393×852 with iPhone safe areas and at 375×667, long last entry: bar stays put while scrolling and the whole card can be reached; also checked the empty Home and Start session. Screenshots: `docs/screenshots/p2.14-*.png`. Typecheck, lint, tests (392), build pass. P2.14 checked off.
 **Broke / learned:** happy-dom doesn't do layout, so tests only prove the row is in the slot; the scrolling needs a browser. Playwright's CDP `Emulation.setSafeAreaInsetsOverride` fakes the notch and home indicator. 👤 On the phone: scroll Home, check the bar sits above the swipe line and isn't too tall.
