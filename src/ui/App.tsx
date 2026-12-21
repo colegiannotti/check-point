@@ -4,6 +4,7 @@ import { AddGameScreen } from './screens/AddGameScreen'
 import { EntryScreen } from './screens/EntryScreen'
 import { HomeScreen } from './screens/HomeScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
+import { ToastProvider } from './toast'
 import { useRoute } from './useRoute'
 import './theme.css'
 
@@ -20,7 +21,11 @@ const SCREEN_COMPONENTS: Record<Screen, () => React.JSX.Element> = {
 function App() {
   const { screen } = useRoute()
   const ScreenComponent = SCREEN_COMPONENTS[screen]
-  return <ScreenComponent />
+  return (
+    <ToastProvider>
+      <ScreenComponent />
+    </ToastProvider>
+  )
 }
 
 export default App
