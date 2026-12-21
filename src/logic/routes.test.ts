@@ -27,6 +27,21 @@ describe('parseRoute', () => {
   })
 })
 
+describe('edit entry address', () => {
+  const entryId = '3f0c2a9e-5b1d-4c7a-9e2f-0a1b2c3d4e5f'
+
+  it('carries the entry id, so a reload stays on that entry', () => {
+    expect(routeHash({ screen: 'editEntry', entryId })).toBe(`#/entry/${entryId}`)
+    expect(parseRoute(`#/entry/${entryId}`)).toEqual({ screen: 'editEntry', entryId })
+    expect(parseRoute(`#/Entry/${entryId}/`)).toEqual({ screen: 'editEntry', entryId })
+  })
+
+  it('without an id is New Entry; with extra parts is unknown', () => {
+    expect(parseRoute('#/entry/')).toEqual({ screen: 'entry' })
+    expect(parseRoute(`#/entry/${entryId}/extra`)).toEqual({ screen: 'home' })
+  })
+})
+
 describe('routeHash', () => {
   it('writes each screen as a hash that parses back to the same route', () => {
     expect(routeHash({ screen: 'home' })).toBe('#/')

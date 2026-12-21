@@ -416,3 +416,61 @@
   font-family: inherit;
   cursor: pointer;
 }
+
+/* Edit Entry (P2.7) */
+.dash-row-link {
+  transition: opacity var(--fast) var(--ease);
+}
+
+.dash-row-link:active {
+  opacity: 0.6;
+}
+
+.dash-row-link .dash-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.entry-session {
+  display: flex;
+  flex-direction: column;
+}
+
+.entry-session-select {
+  min-height: var(--tap);
+  width: 100%;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit; /* 16px, or iOS zooms in when it's tapped */
+}
+
+.entry-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: auto;
+}
+
+/* Destructive actions only: the one place besides errors that may be red. */
+.btn-danger {
+  min-height: var(--tap);
+  border: none;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--error);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+.btn-danger:active {
+  background: var(--error-soft);
+}
+
+.btn-danger:disabled {
+  opacity: 0.6;
+}

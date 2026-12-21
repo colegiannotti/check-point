@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { ENTRY_TYPE_OPTIONS, canSaveEntry, toggleEntryType, type EntryScreenGame, type LogEntryType } from '../../logic'
+import { canSaveEntry, type EntryScreenGame, type LogEntryType } from '../../logic'
+import { EntryGameHeader, EntryTextBox, EntryTypeChips } from './EntryFields'
 
 type Props = {
   game: EntryScreenGame
@@ -25,49 +26,9 @@ export function EntryForm({ game, onSave, busy = false, error = null }: Props) {
         if (canSave) onSave(text, type)
       }}
     >
-      <div className="entry-game">
-        <div className="entry-game-art">
-          {game.coverArtUrl === null ? (
-            <span aria-hidden="true">{game.title.trim().charAt(0).toUpperCase()}</span>
-          ) : (
-            <img src={game.coverArtUrl} alt={`${game.title} cover art`} />
-          )}
-        </div>
-        <div>
-          <p className="entry-game-label">Writing about</p>
-          <p className="entry-game-title">{game.title}</p>
-        </div>
-      </div>
-
-      <div className="entry-box">
-        <textarea
-          className="entry-text"
-          aria-label="Entry text"
-          placeholder="What's on your mind?"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-        />
-        <p className="entry-hint">Keep it quick. You can refine it later.</p>
-      </div>
-
-      <fieldset className="entry-types">
-        <legend className="entry-types-legend">
-          Entry type <span className="muted">Optional</span>
-        </legend>
-        <div className="entry-chips">
-          {ENTRY_TYPE_OPTIONS.map((option) => (
-            <button
-              key={option.type}
-              type="button"
-              className="entry-chip"
-              aria-pressed={type === option.type}
-              onClick={() => setType(toggleEntryType(type, option.type))}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-      </fieldset>
+      <EntryGameHeader label="Writing about" game={game} />
+      <EntryTextBox value={text} onChange={setText} hint="Keep it quick. You can refine it later." />
+      <EntryTypeChips value={type} onChange={setType} />
 
       {error !== null && (
         <p className="form-error" role="alert">

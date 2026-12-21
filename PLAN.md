@@ -86,7 +86,7 @@ Goal: SPEC development stage 2. Home, Log Entry and sessions working on sample d
   Done when: buttons navigate or toggle correctly; layout is symmetrical on an iPhone-sized viewport.
 - [x] **P2.6 Log Entry screen.** Large text field (keyboard dictation works), optional type, Save. On save: toast "Saved to [game]" with Undo; Home updates immediately. Look: `docs/design/figma/new-entry.jpg`, minus the mic button.
   Done when: saving from Home and returning shows the new entry; Undo removes it. (👤 Cole tests dictation on the phone.)
-- [ ] **P2.7 Edit and delete entries.** From where entries are listed (Home's most recent entry for now): edit text/type/session; delete with Undo toast.
+- [x] **P2.7 Edit and delete entries.** From where entries are listed (Home's most recent entry for now): edit text/type/session; delete with Undo toast.
   Done when: edit persists after reload; delete + Undo restores.
 - [ ] **P2.8 Start session with clock prompt.** Start asks for the in-game clock, prefilled with the estimate; accept, edit or skip. Starting for another game ends the open one. Look: `docs/design/figma/start-session.jpg`.
   Done when: start → prompt shows the estimate from P1.5; skipping still starts the session.
