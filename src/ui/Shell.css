@@ -13,9 +13,10 @@
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
+  /* The bottom inset belongs to whatever comes last: .shell-bottom, or .shell-main without one. */
   padding:
     calc(env(safe-area-inset-top) + var(--space-4)) env(safe-area-inset-right)
-    env(safe-area-inset-bottom) env(safe-area-inset-left);
+    0 env(safe-area-inset-left);
   max-width: 640px;
   margin: 0 auto;
 }
@@ -69,4 +70,23 @@
   flex-direction: column;
   gap: var(--space-5);
   padding: var(--space-3) var(--space-4) var(--space-6);
+}
+
+.shell-main:last-child {
+  padding-bottom: calc(env(safe-area-inset-bottom) + var(--space-6));
+}
+
+/*
+ * Stays on screen while .shell-main scrolls behind it. Sticky, not fixed: it
+ * keeps its own space in the page, so the end of the content is never hidden
+ * and nothing needs to know the bar's height. Solid background, so scrolled
+ * text doesn't show through. Below the toast (z-index 10).
+ */
+.shell-bottom {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  padding: var(--space-3) var(--space-4) calc(env(safe-area-inset-bottom) + var(--space-2));
+  background: var(--bg);
+  border-top: 1px solid var(--line);
 }

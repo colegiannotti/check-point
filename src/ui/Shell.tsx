@@ -6,9 +6,11 @@ type Props = {
   /** Sub-screens get a back arrow and their title; Home gets the app name and the gear. */
   title?: string
   children: ReactNode
+  /** Stays at the bottom of the screen while the content scrolls (Home's quick actions). */
+  bottomBar?: ReactNode
 }
 
-export function Shell({ title, children }: Props) {
+export function Shell({ title, children, bottomBar }: Props) {
   const isHome = title === undefined
   return (
     <div className="shell">
@@ -30,6 +32,7 @@ export function Shell({ title, children }: Props) {
         )}
       </header>
       <main className="shell-main">{children}</main>
+      {bottomBar !== undefined && <div className="shell-bottom">{bottomBar}</div>}
     </div>
   )
 }

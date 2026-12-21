@@ -88,6 +88,8 @@ Goal: SPEC development stage 2. Home, Log Entry and sessions working on sample d
   Done when: saving from Home and returning shows the new entry; Undo removes it. (👤 Cole tests dictation on the phone.)
 - [x] **P2.7 Edit and delete entries.** From where entries are listed (Home's most recent entry for now): edit text/type/session; delete with Undo toast.
   Done when: edit persists after reload; delete + Undo restores.
+- [x] **P2.14 Keep Home's quick-action bar on screen.** (Cole's request, 2026-12-21; done before P2.8.) The three buttons stay at the bottom of the screen while the dashboard scrolls. Home only; the bottom tab bar is still P4a.2's question.
+  Done when: with a card taller than the screen, the bar stays put while scrolling and the end of the card can still be reached; screenshots in `docs/screenshots/`. (👤 Cole checks on the phone.)
 - [ ] **P2.8 Start session with clock prompt.** Start asks for the in-game clock, prefilled with the estimate; accept, edit or skip. Starting for another game ends the open one. Look: `docs/design/figma/start-session.jpg`.
   Done when: start → prompt shows the estimate from P1.5; skipping still starts the session.
 - [ ] **P2.9 End session with optional clock reading.** Look for Home while a session runs: `docs/design/figma/home-session-live.jpg` (if Cole keeps the "Session live" strip; SPEC Open questions).
