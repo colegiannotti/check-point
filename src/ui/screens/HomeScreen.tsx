@@ -9,7 +9,8 @@ import { QuickActionRow } from './QuickActionRow'
 import './screens.css'
 
 // Home: the current game's dashboard (P2.3), or the empty state when no game
-// is current (P2.4), above the quick-action row (P2.5).
+// is current (P2.4), with the quick-action row (P2.5) in the shell's bottom
+// bar so it stays on screen while the card scrolls (P2.14).
 export function HomeScreen() {
   const { repos } = getAppData()
   // Reads every table the Home rules need; any write to them (a new entry, a
@@ -70,7 +71,18 @@ export function HomeScreen() {
   }
 
   return (
-    <Shell>
+    <Shell
+      bottomBar={
+        home && (
+          <QuickActionRow
+            actions={home.actions}
+            onSession={() => void toggleSession(home.actions.session)}
+            busy={sessionBusy}
+            error={sessionError}
+          />
+        )
+      }
+    >
       {home === undefined ? (
         <p className="muted">Loading…</p>
       ) : home.kind === 'dashboard' ? (
@@ -81,14 +93,6 @@ export function HomeScreen() {
           onStartPlaying={(id) => void startPlaying(id)}
           busy={starting}
           error={startError}
-        />
-      )}
-      {home !== undefined && (
-        <QuickActionRow
-          actions={home.actions}
-          onSession={() => void toggleSession(home.actions.session)}
-          busy={sessionBusy}
-          error={sessionError}
         />
       )}
     </Shell>
