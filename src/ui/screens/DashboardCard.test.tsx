@@ -64,4 +64,10 @@ describe('DashboardCard', () => {
     expect(screen.queryByText(/Last entry/)).toBeNull()
     expect(screen.queryByText(/Next time/)).toBeNull()
   })
+
+  it('links each note to its own edit screen', () => {
+    render(<DashboardCard dashboard={full} />)
+    expect(screen.getByRole('link', { name: /Chocobo racing is great/ }).getAttribute('href')).toBe('#/entry/e')
+    expect(screen.getByRole('link', { name: /Finish the Junon chapter/ }).getAttribute('href')).toBe('#/entry/n')
+  })
 })

@@ -1,6 +1,7 @@
-import type { Screen } from '../logic'
+import type { Route, Screen } from '../logic'
 import { AchievementsScreen } from './screens/AchievementsScreen'
 import { AddGameScreen } from './screens/AddGameScreen'
+import { EditEntryScreen } from './screens/EditEntryScreen'
 import { EntryScreen } from './screens/EntryScreen'
 import { HomeScreen } from './screens/HomeScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
@@ -18,14 +19,16 @@ const SCREEN_COMPONENTS: Record<Screen, () => React.JSX.Element> = {
   achievements: AchievementsScreen,
 }
 
+function renderScreen(route: Route) {
+  // key: a different entry starts a fresh form instead of reusing the old one's text.
+  if (route.screen === 'editEntry') return <EditEntryScreen key={route.entryId} entryId={route.entryId} />
+  const ScreenComponent = SCREEN_COMPONENTS[route.screen]
+  return <ScreenComponent />
+}
+
 function App() {
-  const { screen } = useRoute()
-  const ScreenComponent = SCREEN_COMPONENTS[screen]
-  return (
-    <ToastProvider>
-      <ScreenComponent />
-    </ToastProvider>
-  )
+  const route = useRoute()
+  return <ToastProvider>{renderScreen(route)}</ToastProvider>
 }
 
 export default App
