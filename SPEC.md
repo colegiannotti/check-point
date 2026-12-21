@@ -73,6 +73,14 @@ The pin is **provisional**: I may replace it after real use. Keep it isolated so
 - Manage the backlog and a reorderable up-next queue.
 - Watchlist for unreleased games, with release dates and a day-one flag.
 
+**Past games (approved, not built yet: P4a.11).** I can add a game I already played straight to finished or dropped, without going through the life cycle: no sessions, no finish flow.
+- **Required:** title, and finished or dropped. **Optional:** platform, when it ended (year, month or exact day), hours played, tier, a short review.
+- **Adding several:** Save clears the form and stays on it.
+- **Where:** an "Already played" choice in Add Game. Saved games show in the Library under finished or dropped, where they can be opened to edit or delete (with Undo).
+- **Same title as an existing game:** a warning, but saving is allowed.
+- **No "Needs review / score / tier" badges** on past games. I can still add any of those later.
+- Rubric scores come with P4b, and cover art with the game database lookup.
+
 ### 4. Review
 - When a game is finished, show all its log entries together plus an AI summary of my opinions (once the AI integration exists), and write the review from them.
 
@@ -292,6 +300,12 @@ From the Figma mockup (2026-12-17); decide each when its task comes up:
 - *Log Entry screen (2026-12-20, P2.6):* the screen reads the current game once when it opens and saves to that game, so the "Saved to [game]" toast always names the game it showed. Type chips start with none picked; tapping the picked one clears it. Save is greyed until the text has a visible character. Save goes back to Home (no staying for another note); the toast shows at the top of the screen (over the title bar, like an iOS banner; Cole's choice) with Undo for 5 seconds, via an app-level toast so it survives the screen change. Back drops the draft. No current game: "Pick a game first" with a link to Home. Cole OK'd.
 - *Edit Entry screen (2026-12-21, P2.7):* tapping "Next time" or "Last entry" on Home opens that entry's own screen (address `#/entry/<id>`, so a reload stays on it): the New Entry form filled in, plus a session picker (this game's sessions newest first, or "No session"). Save is greyed until something changed, then goes Home with "Changes saved" (no Undo; edit again instead). Delete has no "Are you sure?": it goes Home with "Entry deleted" and Undo for 5 seconds. Editing never changes the entry's own time, so an old note doesn't become the newest. Back drops unsaved edits. Older entries become reachable with the Game Detail timeline (P4a.7), which opens the same screen. Cole OK'd.
 - *Fixed quick-action bar (2026-12-21, P2.14):* Home's three buttons stay at the bottom of the screen, on a solid background, while the page scrolls, so they're always in reach. Built as an optional bottom-bar slot in the app shell using `position: sticky`: it keeps its own space, so it never hides the end of the content and no height is hard-coded. If P4a.2 adds a tab bar, it can go in the same slot below the buttons. Cost: about a fifth of the screen height; shrink the row if it feels cramped. Cole OK'd.
+- *Past games (2026-12-21, approved design for P4a.11, not built):* saved as a normal Game plus one ended Playthrough, so Library, Rankings and playtime need no special case.
+  - *Data change needed:* today `Playthrough.startedAt` is required and an empty `endedAt` means "ongoing", which can't say "finished some time in 2019". Planned: `startedAt` may be empty (not known); a new `endedOn` holds the rough end date (year, month or day precision, like release dates; empty = not known); `outcome` alone decides whether a run is over. Needs the next Dexie version, an export `schemaVersion` bump and an import migration (existing playthroughs get an empty `endedOn`). The Data model section above describes the current schema until then.
+  - *Hours* are stored as one manual clock reading with no session, so total playtime follows the existing rule.
+  - *Badges:* a past game is recognised by a finished or dropped playthrough with no start time, so no extra flag is stored.
+  - *Ruled out:* made-up exact dates (no schema change, but stores things that aren't true), and a finished date on Game (breaks when the game is replayed).
+  - *When:* after the Library and Add Game exist, because finished games have no screen to show on before that. Cole approved the design, and asked for it to be recorded now and built in its proper place.
 - *Log entry attaching (2026-12-16, P1.8):* an open session on another game is never attached (it would credit the note to the wrong game's session); a session past its auto-close deadline is treated as closed (it's about to end before the note's time). Cole approved.
 - **Game database licensing:** confirm IGDB's current commercial-use terms (partnership, attribution) before relying on it.
 
