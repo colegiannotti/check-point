@@ -10,7 +10,7 @@
 
 import type { Id } from './types'
 
-export const SCREENS = ['home', 'entry', 'settings', 'addGame', 'achievements'] as const
+export const SCREENS = ['home', 'entry', 'settings', 'addGame', 'achievements', 'startSession'] as const
 export type Screen = (typeof SCREENS)[number]
 
 /** The screens above need nothing but their name; Edit Entry also needs the entry's id. */
@@ -22,6 +22,7 @@ const PATHS: Record<Screen, string> = {
   settings: 'settings',
   addGame: 'add-game',
   achievements: 'achievements',
+  startSession: 'start-session',
 }
 
 /** Reads a location hash ('', '#', '#/entry', ...) into a route. */

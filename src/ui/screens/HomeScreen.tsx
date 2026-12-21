@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { getAppData } from '../../data'
-import { currentGameId, homeDashboard, homeEmptyState, quickActions, type Id, type SessionAction } from '../../logic'
+import { currentGameId, homeDashboard, homeEmptyState, quickActions, routeHash, type Id, type SessionAction } from '../../logic'
 import { useLiveData } from '../useLiveData'
 import { Shell } from '../Shell'
 import { DashboardCard } from './DashboardCard'
@@ -51,20 +51,22 @@ export function HomeScreen() {
     }
   }
 
-  // Start/End session saves, then the live query swaps the button over.
-  // (P2.8 adds the clock prompt before Start; P2.9 the optional reading on End.)
+  // Start opens the clock prompt (P2.8), which does the starting. End saves here,
+  // then the live query swaps the button over. (P2.9 adds the reading on End.)
   const [sessionBusy, setSessionBusy] = useState(false)
   const [sessionError, setSessionError] = useState<string | null>(null)
   async function toggleSession(action: SessionAction) {
     if (action.kind === 'unavailable') return
+    if (action.kind === 'start') {
+      window.location.hash = routeHash({ screen: 'startSession' })
+      return
+    }
     setSessionBusy(true)
     setSessionError(null)
     try {
-      if (action.kind === 'start') await repos.sessions.start(action.playthroughId)
-      else await repos.sessions.end(action.sessionId)
+      await repos.sessions.end(action.sessionId)
     } catch (error) {
-      const verb = action.kind === 'start' ? 'start' : 'end'
-      setSessionError(`Couldn't ${verb} the session: ${(error as Error).message}`)
+      setSessionError(`Couldn't end the session: ${(error as Error).message}`)
     } finally {
       setSessionBusy(false)
     }

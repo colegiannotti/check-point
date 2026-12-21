@@ -240,3 +240,50 @@ describe('schema v2 migration', () => {
     await v2.delete()
   })
 })
+
+describe('start with a clock reading', () => {
+  it('saves the reading on the new session, at the exact start time', async () => {
+    const { playthrough } = await seedPlaythrough()
+    const s = await repos.sessions.start(playthrough.id, { clockMinutes: 1129 })
+    const readings = await repos.clockReadings.list()
+    expect(readings).toHaveLength(1)
+    expect(readings[0]).toMatchObject({
+      playthroughId: playthrough.id,
+      sessionId: s.id,
+      inGameMinutes: 1129,
+      takenAt: s.startedAt,
+      source: 'sessionStart',
+    })
+  })
+
+  it('accepts 0 (a new save), and saves no reading when skipped', async () => {
+    const { playthrough } = await seedPlaythrough()
+    await repos.sessions.start(playthrough.id, { clockMinutes: 0 })
+    expect((await repos.clockReadings.list()).map((r) => r.inGameMinutes)).toEqual([0])
+    clock.time = at(20)
+    const skipped = await repos.sessions.start(playthrough.id)
+    expect(skipped.endedAt).toBeNull()
+    expect(await repos.clockReadings.list()).toHaveLength(1)
+  })
+
+  it('for another game: ends the open session and puts the reading on the new game', async () => {
+    const ff7 = await seedPlaythrough()
+    const nineSols = await seedPlaythrough('Nine Sols')
+    const first = await repos.sessions.start(ff7.playthrough.id)
+    clock.time = at(20, 30)
+    const second = await repos.sessions.start(nineSols.playthrough.id, { clockMinutes: 300 })
+    expect(await repos.sessions.get(first.id)).toMatchObject({ endedAt: at(20, 30) })
+    expect(await repos.clockReadings.list()).toMatchObject([{ playthroughId: nineSols.playthrough.id, sessionId: second.id }])
+    expect(await openCount()).toBe(1)
+  })
+
+  it.each([-1, 1.5, Number.NaN])('refuses a reading of %s and changes nothing', async (clockMinutes) => {
+    const { playthrough } = await seedPlaythrough()
+    const first = await repos.sessions.start(playthrough.id)
+    clock.time = at(20)
+    await expect(repos.sessions.start(playthrough.id, { clockMinutes })).rejects.toThrow(DataIntegrityError)
+    expect(await repos.sessions.list()).toHaveLength(1)
+    expect((await repos.sessions.get(first.id))?.endedAt).toBeNull()
+    expect(await repos.clockReadings.list()).toHaveLength(0)
+  })
+})
