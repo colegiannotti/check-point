@@ -5,6 +5,8 @@ const LABELS: Record<SampleVariant, string> = {
   full: 'Full',
   noCurrentGame: 'No current game',
   nothingQueued: 'Nothing queued',
+  sessionAtMax: 'Session at 4 hours',
+  forgottenSession: 'Forgotten session',
 }
 
 type Props = {
@@ -13,7 +15,7 @@ type Props = {
 }
 
 // Preview-only Settings section (P2.4): swap the sample data so every Home
-// state can be seen on the phone. SettingsScreen renders it only when
+// state and session pop-up can be seen on the phone. SettingsScreen renders it only when
 // __SEED_SAMPLE_DATA__ is true (dev and PR previews), so the real app's build
 // drops it, and resetSampleData with it.
 export function SampleDataPanel({ reset }: Props) {

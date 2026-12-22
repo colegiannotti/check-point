@@ -15,7 +15,7 @@
 // and every time counts back from `now`, so the dashboard looks recent
 // whenever you seed.
 
-import type { Id, Timestamp } from '../logic'
+import { DEFAULT_SETTINGS, type Id, type Timestamp } from '../logic'
 import type { CheckpointDB } from './db'
 import { createRepos, type RepoOptions } from './repo'
 
@@ -255,9 +255,11 @@ export async function seedSampleData(db: CheckpointDB, { now, newId }: SampleDat
  * - full: the normal set (FF7 current).
  * - noCurrentGame: FF7 hidden (soft-deleted), so Home shows Baldur's Gate 3 up next.
  * - nothingQueued: BG3 hidden too, so Home shows "Add a game".
+ * - sessionAtMax: FF7 has an open session that just reached the 4-hour max (P2.10).
+ * - forgottenSession: FF7 has an open session started 10 hours ago (P2.10).
  * The rest of the set stays, so the other screens still have data.
  */
-export const SAMPLE_VARIANTS = ['full', 'noCurrentGame', 'nothingQueued'] as const
+export const SAMPLE_VARIANTS = ['full', 'noCurrentGame', 'nothingQueued', 'sessionAtMax', 'forgottenSession'] as const
 export type SampleVariant = (typeof SAMPLE_VARIANTS)[number]
 
 export interface ResetSampleDataOptions extends SampleDataOptions {
@@ -277,6 +279,20 @@ export async function resetSampleData(db: CheckpointDB, { now, newId, variant }:
     if (variant === 'full') return
 
     const games = await repos.games.list()
+    if (variant === 'sessionAtMax' || variant === 'forgottenSession') {
+      const ff7 = games.find((g) => g.title === SAMPLE_CURRENT_GAME_TITLE)
+      const run = (await repos.playthroughs.list()).find((p) => p.gameId === ff7?.id)
+      if (run === undefined) throw new Error('sample set has no current playthrough')
+      const minutesAgo = variant === 'sessionAtMax' ? DEFAULT_SETTINGS.sessionMaxMinutes : 10 * 60
+      await repos.sessions.create({
+        playthroughId: run.id,
+        startedAt: new Date(Date.parse(now) - minutesAgo * MINUTE).toISOString(),
+        endedAt: null,
+        autoClosed: false,
+        stillPlayingAt: null,
+      })
+      return
+    }
     const hide = variant === 'noCurrentGame' ? [SAMPLE_CURRENT_GAME_TITLE] : [SAMPLE_CURRENT_GAME_TITLE, SAMPLE_UP_NEXT_TITLE]
     for (const game of games.filter((g) => hide.includes(g.title))) await repos.games.softDelete(game.id)
   })

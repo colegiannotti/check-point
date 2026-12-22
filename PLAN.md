@@ -94,7 +94,7 @@ Goal: SPEC development stage 2. Home, Log Entry and sessions working on sample d
   Done when: start → prompt shows the estimate from P1.5; holding Start on Home starts the session with no reading.
 - [x] **P2.9 End session with optional clock reading.** End opens a clock prompt like Start's; holding End skips it. "Session live" strip on Home, counting minutes (Cole's choice 2026-12-22). Look: `docs/design/figma/home-session-live.jpg`.
   Done when: ending saves the end time and optional reading; Home playtime updates.
-- [ ] **P2.10 "Are you still playing?" and auto-close prompt.** Live prompt at the max while the app is open (10-minute in-app timer); on app open, run P1.7 and show the auto-close prompt to fix the end time and add a clock reading.
+- [x] **P2.10 "Are you still playing?" and auto-close prompt.** Live prompt at the max while the app is open (10-minute in-app timer); on app open, run P1.7 and show the auto-close prompt to fix the end time and add a clock reading.
   Done when: with the max temporarily set to 1 minute, both paths work in the browser.
 - [ ] **P2.11 Settings screen.** Session max; Export (downloads the JSON file); Import (confirm, auto-export current data first, then replace).
   Done when: export → clear site data → import restores everything. (👤 Cole also checks on the iPhone that the file can be saved to and picked from Files.)

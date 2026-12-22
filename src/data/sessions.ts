@@ -1,6 +1,6 @@
 // Session start/end calls: the session lifecycle rules (src/logic/sessions.ts)
 // applied to the database. Reached as repos.sessions.start / end /
-// confirmStillPlaying / autoCloseOverdue, next to the standard calls.
+// confirmStillPlaying / autoCloseOverdue / reviewAutoClose, next to the standard calls.
 //
 // Each call reads the session max from settings and runs in one transaction,
 // so "end the open session, then start the new one" can't be half done.
@@ -31,9 +31,10 @@ export interface SessionCommands {
    * End an open session (End Session), at `endedAt` or else now. If its
    * auto-close deadline had passed by then, it gets the auto-close end time and
    * flag instead. With clockMinutes, also saves that in-game clock reading on
-   * it, taken at the session's end time. A future endedAt is refused.
+   * it, taken at the session's end time. A future endedAt is refused. With
+   * unchecked, the end time still waits to be checked (reviewAutoClose).
    */
-  end(id: Id, options?: { endedAt?: Timestamp; clockMinutes?: number }): Promise<Session>
+  end(id: Id, options?: { endedAt?: Timestamp; clockMinutes?: number; unchecked?: boolean }): Promise<Session>
   /** "Yes, still playing": the next prompt comes due one session max from now. */
   confirmStillPlaying(id: Id): Promise<Session>
   /**
@@ -42,6 +43,12 @@ export interface SessionCommands {
    * it closed, so the UI can show the auto-close prompt. [] = nothing to do.
    */
   autoCloseOverdue(): Promise<Session[]>
+  /**
+   * I checked an auto-closed (or unchecked) session: keeps its end time, or saves `endedAt`
+   * instead, and clears the autoClosed flag so it stops asking. With
+   * clockMinutes, also saves that in-game clock reading at the end time.
+   */
+  reviewAutoClose(id: Id, options?: { endedAt?: Timestamp; clockMinutes?: number }): Promise<Session>
 }
 
 interface Deps {
@@ -74,6 +81,25 @@ export function createSessionCommands({ sessions, clockReadings, settings, now, 
     return session
   }
 
+  /** Refuses an end time in the future. Written this way round so an unreadable time (NaN) is refused too. */
+  function checkEndTime(endedAt: Timestamp | undefined, time: Timestamp): void {
+    if (endedAt !== undefined && !(Date.parse(endedAt) <= Date.parse(time))) {
+      throw new DataIntegrityError(`sessions: end time ${endedAt} isn't a time up to now (${time})`)
+    }
+  }
+
+  /** Same time as the end, so none of this session counts again on top of the reading. */
+  async function addEndReading({ id, playthroughId }: Session, takenAt: Timestamp, clockMinutes: number | undefined) {
+    if (clockMinutes === undefined) return
+    await clockReadings.create({
+      playthroughId,
+      sessionId: id,
+      inGameMinutes: clockMinutes,
+      takenAt,
+      source: 'sessionEnd',
+    })
+  }
+
   return {
     start(playthroughId, { clockMinutes } = {}) {
       return inTransaction(async () => {
@@ -98,28 +124,16 @@ export function createSessionCommands({ sessions, clockReadings, settings, now, 
       })
     },
 
-    end(id, { endedAt, clockMinutes } = {}) {
+    end(id, { endedAt, clockMinutes, unchecked = false } = {}) {
       return inTransaction(async () => {
         checkClockMinutes(clockMinutes)
         const time = now()
-        // Written this way round so an unreadable time (NaN) is refused too.
-        if (endedAt !== undefined && !(Date.parse(endedAt) <= Date.parse(time))) {
-          throw new DataIntegrityError(`sessions: end time ${endedAt} isn't a time up to now (${time})`)
-        }
+        checkEndTime(endedAt, time)
         const { sessionMaxMinutes } = await settings.get()
         const session = await getLive(id)
         const end = rule(() => endSession(session, endedAt ?? time, sessionMaxMinutes))
-        const ended = await sessions.update(id, end)
-        if (clockMinutes !== undefined) {
-          // Same time as the end, so none of this session counts again on top of the reading.
-          await clockReadings.create({
-            playthroughId: session.playthroughId,
-            sessionId: id,
-            inGameMinutes: clockMinutes,
-            takenAt: end.endedAt,
-            source: 'sessionEnd',
-          })
-        }
+        const ended = await sessions.update(id, { ...end, autoClosed: end.autoClosed || unchecked })
+        await addEndReading(session, end.endedAt, clockMinutes)
         return ended
       })
     },
@@ -140,6 +154,21 @@ export function createSessionCommands({ sessions, clockReadings, settings, now, 
         const closed: Session[] = []
         for (const { id, ...end } of plan) closed.push(await sessions.update(id, end))
         return closed
+      })
+    },
+
+    reviewAutoClose(id, { endedAt, clockMinutes } = {}) {
+      return inTransaction(async () => {
+        checkClockMinutes(clockMinutes)
+        checkEndTime(endedAt, now())
+        const session = await getLive(id)
+        if (!session.autoClosed || session.endedAt === null) {
+          throw new DataIntegrityError(`sessions: ${id} isn't an auto-closed session waiting to be checked`)
+        }
+        const end = endedAt ?? session.endedAt
+        const saved = await sessions.update(id, { endedAt: end, autoClosed: false })
+        await addEndReading(session, end, clockMinutes)
+        return saved
       })
     },
   }

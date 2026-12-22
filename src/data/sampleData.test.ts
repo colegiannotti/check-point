@@ -1,7 +1,16 @@
 // Node has no IndexedDB, so this import installs an in-memory one (fake-indexeddb).
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { currentGameId, exportToJson, gamePlaytime, homeEmptyState, parseImport, playthroughPlaytime } from '../logic'
+import {
+  currentGameId,
+  exportToJson,
+  gamePlaytime,
+  homeEmptyState,
+  nextPromptAt,
+  parseImport,
+  planAutoClose,
+  playthroughPlaytime,
+} from '../logic'
 import { CheckpointDB } from './db'
 import { exportAll } from './exportData'
 import { createRepos, type Repos } from './repo'
@@ -184,5 +193,18 @@ describe('resetSampleData', () => {
     await resetSampleData(db, { now: NOW, variant: 'nothingQueued' })
     const titles = (await repos.games.list()).map((g) => g.title)
     expect(titles).toEqual(expect.arrayContaining(['Nine Sols', 'Factorio', 'Slice & Dice']))
+  })
+
+  it('"sessionAtMax": the current game has a session whose "still playing?" prompt is due', async () => {
+    await resetSampleData(db, { now: NOW, variant: 'sessionAtMax' })
+    const [open] = (await repos.sessions.list()).filter((s) => s.endedAt === null)
+    expect(nextPromptAt(open, 240)).toBe(NOW)
+    const all = await loadAll()
+    expect(all.playthroughs.find((p) => p.id === open.playthroughId)?.gameId).toBe(currentGameId(all))
+  })
+
+  it('"forgottenSession": an open session is past its auto-close time', async () => {
+    await resetSampleData(db, { now: NOW, variant: 'forgottenSession' })
+    expect(planAutoClose(await repos.sessions.list(), NOW, 240)).toHaveLength(1)
   })
 })
