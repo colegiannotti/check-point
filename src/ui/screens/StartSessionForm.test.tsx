@@ -29,7 +29,7 @@ describe('StartSessionForm', () => {
     expect(screen.getByText('Final Fantasy VII')).toBeTruthy()
     expect([box('Hours').value, box('Minutes').value]).toEqual(['18', '49'])
     expect(screen.getByText('Estimated')).toBeTruthy()
-    expect(screen.getByText('Estimate 18:49: last reading 18:42 + 7m of sessions since.')).toBeTruthy()
+    expect(screen.getByText('Estimate 18:49: last clock time 18:42 + 7m of sessions since.')).toBeTruthy()
   })
 
   it('accepting the estimate starts with it', () => {
@@ -61,7 +61,7 @@ describe('StartSessionForm', () => {
   it('notes a clock below the last reading but still allows it', () => {
     setup()
     type('Hours', '17')
-    expect(screen.getByText(/Lower than your last reading/)).toBeTruthy()
+    expect(screen.getByText(/Lower than your last clock time/)).toBeTruthy()
     expect(button('Start session').disabled).toBe(false)
   })
 

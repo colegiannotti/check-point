@@ -287,3 +287,46 @@ describe('start with a clock reading', () => {
     expect(await repos.clockReadings.list()).toHaveLength(0)
   })
 })
+
+describe('end with a clock reading and a set end time', () => {
+  it('saves both, with the reading at the exact end time', async () => {
+    const { playthrough } = await seedPlaythrough()
+    const s = await repos.sessions.start(playthrough.id)
+    clock.time = at(20, 5) // confirmed 5 minutes after opening the End screen
+    const ended = await repos.sessions.end(s.id, { endedAt: at(20), clockMinutes: 1189 })
+    expect(ended).toMatchObject({ endedAt: at(20), autoClosed: false })
+    expect(await repos.clockReadings.list()).toMatchObject([
+      { playthroughId: playthrough.id, sessionId: s.id, inGameMinutes: 1189, takenAt: at(20), source: 'sessionEnd' },
+    ])
+  })
+
+  it('without a clock reading saves none', async () => {
+    const { playthrough } = await seedPlaythrough()
+    const s = await repos.sessions.start(playthrough.id)
+    clock.time = at(20)
+    expect(await repos.sessions.end(s.id)).toMatchObject({ endedAt: at(20) })
+    expect(await repos.clockReadings.list()).toHaveLength(0)
+  })
+
+  it('judges the auto-close deadline at the set end time, not at the confirming tap', async () => {
+    const { playthrough } = await seedPlaythrough()
+    const s = await repos.sessions.start(playthrough.id)
+    clock.time = at(30) // screen left open overnight
+    expect(await repos.sessions.end(s.id, { endedAt: at(21) })).toMatchObject({ endedAt: at(21), autoClosed: false })
+  })
+
+  it.each([
+    ['a future end time', { endedAt: at(22) }],
+    ['an end time before the start', { endedAt: at(18) }],
+    ['an unreadable end time', { endedAt: 'soon' }],
+    ['a negative clock', { clockMinutes: -1 }],
+    ['a fractional clock', { clockMinutes: 1.5 }],
+  ])('refuses %s and leaves the session open', async (_name, options) => {
+    const { playthrough } = await seedPlaythrough()
+    const s = await repos.sessions.start(playthrough.id)
+    clock.time = at(20)
+    await expect(repos.sessions.end(s.id, options)).rejects.toThrow(DataIntegrityError)
+    expect(await openCount()).toBe(1)
+    expect(await repos.clockReadings.list()).toHaveLength(0)
+  })
+})

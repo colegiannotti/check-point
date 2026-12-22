@@ -70,15 +70,16 @@ describe('QuickActionRow', () => {
   })
 })
 
-describe('holding Start session (quick start)', () => {
+describe('holding Start or End session (quick start, quick end)', () => {
   beforeEach(() => void vi.useFakeTimers())
   afterEach(() => void vi.useRealTimers())
 
   const setup = (actions = ready) => {
     const onSession = vi.fn()
     const onQuickStart = vi.fn()
-    render(<QuickActionRow actions={actions} onSession={onSession} onQuickStart={onQuickStart} />)
-    return { button: screen.getAllByRole('button')[0], onSession, onQuickStart }
+    const onQuickEnd = vi.fn()
+    render(<QuickActionRow actions={actions} onSession={onSession} onQuickStart={onQuickStart} onQuickEnd={onQuickEnd} />)
+    return { button: screen.getAllByRole('button')[0], onSession, onQuickStart, onQuickEnd }
   }
   const down = (el: HTMLElement) => fireEvent.pointerDown(el, { clientX: 50, clientY: 50 })
 
@@ -125,14 +126,16 @@ describe('holding Start session (quick start)', () => {
     expect(onQuickStart).toHaveBeenCalledTimes(1)
   })
 
-  it('only Start has it: holding End does nothing extra, and only Start shows the hint', () => {
+  it('holding End quick-ends, and each state shows its own hint', () => {
     setup()
     expect(screen.getByText('Hold to quick start')).toBeTruthy()
     cleanup()
-    const { button, onQuickStart } = setup({ ...ready, session: { kind: 'end', sessionId: 's' } })
+    const { button, onQuickStart, onQuickEnd } = setup({ ...ready, session: { kind: 'end', sessionId: 's' } })
     expect(screen.queryByText('Hold to quick start')).toBeNull()
+    expect(screen.getByText('Hold to quick end')).toBeTruthy()
     down(button)
     vi.advanceTimersByTime(1000)
+    expect(onQuickEnd).toHaveBeenCalledTimes(1)
     expect(onQuickStart).not.toHaveBeenCalled()
   })
 })

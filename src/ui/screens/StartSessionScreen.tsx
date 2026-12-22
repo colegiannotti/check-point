@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { getAppData } from '../../data'
 import { routeHash, startSessionPrompt, type Id, type StartSessionPrompt } from '../../logic'
 import { Shell } from '../Shell'
+import { loadHomeRecords } from './loadHomeRecords'
 import { StartSessionForm } from './StartSessionForm'
 import './screens.css'
 
@@ -23,19 +24,7 @@ export function StartSessionScreen() {
   useEffect(() => {
     let cancelled = false
     void (async () => {
-      const [games, playthroughs, sessions, entries, clockReadings, settings] = await Promise.all([
-        repos.games.list(),
-        repos.playthroughs.list(),
-        repos.sessions.list(),
-        repos.logEntries.list(),
-        repos.clockReadings.list(),
-        repos.settings.get(),
-      ])
-      const { pinnedGameId, sessionMaxMinutes } = settings
-      const found = startSessionPrompt(
-        { games, playthroughs, sessions, entries, clockReadings, pinnedGameId, sessionMaxMinutes },
-        new Date().toISOString(),
-      )
+      const found = startSessionPrompt(await loadHomeRecords(repos), new Date().toISOString())
       if (!cancelled) setPrompt(found)
     })()
     return () => {
