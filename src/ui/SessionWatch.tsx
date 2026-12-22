@@ -1,9 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { getAppData } from '../data'
-import { endSessionPrompt, formatPlaytime, formatTimeOfDay, type EndSessionReady } from '../logic'
-import { AutoClosedForm } from './screens/AutoClosedForm'
-import { ClockForm } from './screens/ClockForm'
-import { loadHomeRecords } from './screens/loadHomeRecords'
+import { SessionCheckForm } from './screens/SessionCheckForm'
 import { StillPlayingCard } from './screens/StillPlayingCard'
 import { useSessionPrompt } from './useSessionPrompt'
 import './SessionWatch.css'
@@ -16,13 +13,13 @@ type Props = {
 }
 
 // The session pop-ups, over whatever screen is showing (P2.10): "Are you still
-// playing?", its clock step after No, and checking an auto-closed session.
+// playing?", and checking when a session ended, after No or an auto-close.
 // They have no close button: every one can be answered with a single tap.
 export function SessionWatch({ paused, children }: Props) {
   const { repos } = getAppData()
   const prompt = useSessionPrompt(paused)
-  // Set after No: the session is already saved as ended, only the clock time is left.
-  const [ended, setEnded] = useState<EndSessionReady | null>(null)
+  // The session I just answered No for: "I just stopped" is a likely answer there.
+  const [justStoppedId, setJustStoppedId] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -47,52 +44,16 @@ export function SessionWatch({ paused, children }: Props) {
 
   const stopped = (sessionId: string) =>
     save('end the session', async () => {
+      // Saved at once, so walking away loses nothing. Unchecked, because I may be
+      // seeing the question long after I stopped: the check pop-up follows.
       const tappedAt = new Date().toISOString()
-      const clock = endSessionPrompt(await loadHomeRecords(repos), tappedAt)
-      const session = await repos.sessions.end(sessionId, { endedAt: tappedAt })
-      // Too late gives the auto-close end time; the check pop-up asks for the clock then.
-      if (!session.autoClosed && clock.kind === 'ready') setEnded(clock)
-    })
-
-  const saveClock = ({ sessionId, endsAt }: EndSessionReady, inGameMinutes: number) =>
-    save('save the clock time', async () => {
-      const session = await repos.sessions.get(sessionId)
-      if (session) {
-        await repos.clockReadings.create({
-          playthroughId: session.playthroughId,
-          sessionId,
-          inGameMinutes,
-          takenAt: endsAt,
-          source: 'sessionEnd',
-        })
-      }
-      setEnded(null)
+      const session = await repos.sessions.end(sessionId, { endedAt: tappedAt, unchecked: true })
+      // Answered too late, it gets the auto-close end time instead.
+      if (session.endedAt === tappedAt) setJustStoppedId(sessionId)
     })
 
   let sheet: { key: string; label: string; content: ReactNode } | null = null
-  if (ended !== null) {
-    sheet = {
-      key: `clock-${ended.sessionId}`,
-      label: 'Session ended',
-      content: (
-        <ClockForm
-          game={ended.game}
-          gameLabel="Session ended"
-          detail={`Ended at ${formatTimeOfDay(ended.endsAt)} · ${formatPlaytime(Math.floor(ended.sessionMinutes))} session`}
-          estimate={ended}
-          submitLabel="Save clock time"
-          busyLabel="Saving…"
-          onSubmit={(minutes) => void saveClock(ended, minutes)}
-          onSkip={() => {
-            setError(null)
-            setEnded(null)
-          }}
-          busy={busy}
-          error={error}
-        />
-      ),
-    }
-  } else if (prompt?.kind === 'stillPlaying') {
+  if (prompt?.kind === 'stillPlaying') {
     sheet = {
       key: `ask-${prompt.sessionId}`,
       label: 'Are you still playing?',
@@ -109,10 +70,11 @@ export function SessionWatch({ paused, children }: Props) {
   } else if (prompt?.kind === 'review') {
     sheet = {
       key: `review-${prompt.sessionId}`,
-      label: 'Session closed automatically',
+      label: 'How long did you play?',
       content: (
-        <AutoClosedForm
+        <SessionCheckForm
           prompt={prompt}
+          justStopped={prompt.sessionId === justStoppedId}
           onSave={(changes) =>
             void save('save the session', async () => {
               await repos.sessions.reviewAutoClose(prompt.sessionId, changes)

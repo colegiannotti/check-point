@@ -48,7 +48,7 @@
 }
 
 .sheet .clock-note {
-  min-height: calc(1em * var(--leading));
+  min-height: 0;
 }
 
 @keyframes sheet-in {
@@ -69,34 +69,23 @@
   text-wrap: balance;
 }
 
-.sheet-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+.sheet-result {
   font-weight: var(--weight-semibold);
-}
-
-.sheet-time {
-  width: 100%;
-  min-width: 0;
-  min-height: calc(var(--tap) + var(--space-1));
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--line);
-  background: var(--surface-raised);
-  color: var(--text);
-  font: inherit;
-  font-weight: var(--weight-regular);
-  /* iOS draws its own pill and centers the text without these. */
-  appearance: none;
-  text-align: left;
-}
-
-.sheet-time::-webkit-date-and-time-value {
-  text-align: left;
 }
 
 .sheet-problem {
   color: var(--error);
   font-size: var(--text-sm);
+}
+
+/* A quiet text button: switches between the two questions. */
+.sheet-link {
+  align-self: center;
+  min-height: var(--tap);
+  padding: 0 var(--space-3);
+  border: none;
+  background: none;
+  color: var(--primary-strong);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
 }

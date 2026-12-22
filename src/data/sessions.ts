@@ -31,9 +31,10 @@ export interface SessionCommands {
    * End an open session (End Session), at `endedAt` or else now. If its
    * auto-close deadline had passed by then, it gets the auto-close end time and
    * flag instead. With clockMinutes, also saves that in-game clock reading on
-   * it, taken at the session's end time. A future endedAt is refused.
+   * it, taken at the session's end time. A future endedAt is refused. With
+   * unchecked, the end time still waits to be checked (reviewAutoClose).
    */
-  end(id: Id, options?: { endedAt?: Timestamp; clockMinutes?: number }): Promise<Session>
+  end(id: Id, options?: { endedAt?: Timestamp; clockMinutes?: number; unchecked?: boolean }): Promise<Session>
   /** "Yes, still playing": the next prompt comes due one session max from now. */
   confirmStillPlaying(id: Id): Promise<Session>
   /**
@@ -43,7 +44,7 @@ export interface SessionCommands {
    */
   autoCloseOverdue(): Promise<Session[]>
   /**
-   * I checked an auto-closed session: keeps its end time, or saves `endedAt`
+   * I checked an auto-closed (or unchecked) session: keeps its end time, or saves `endedAt`
    * instead, and clears the autoClosed flag so it stops asking. With
    * clockMinutes, also saves that in-game clock reading at the end time.
    */
@@ -123,7 +124,7 @@ export function createSessionCommands({ sessions, clockReadings, settings, now, 
       })
     },
 
-    end(id, { endedAt, clockMinutes } = {}) {
+    end(id, { endedAt, clockMinutes, unchecked = false } = {}) {
       return inTransaction(async () => {
         checkClockMinutes(clockMinutes)
         const time = now()
@@ -131,7 +132,7 @@ export function createSessionCommands({ sessions, clockReadings, settings, now, 
         const { sessionMaxMinutes } = await settings.get()
         const session = await getLive(id)
         const end = rule(() => endSession(session, endedAt ?? time, sessionMaxMinutes))
-        const ended = await sessions.update(id, end)
+        const ended = await sessions.update(id, { ...end, autoClosed: end.autoClosed || unchecked })
         await addEndReading(session, end.endedAt, clockMinutes)
         return ended
       })

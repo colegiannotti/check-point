@@ -87,6 +87,7 @@ test('Home shows the live strip, and it and the playtime move on when a minute p
   expect(await screen.findByText('Session live')).toBeTruthy()
   expect(screen.getByText('42m')).toBeTruthy()
   expect(screen.getByText('In-game ~18:49')).toBeTruthy()
+  await act(async () => {}) // the strip can show just before its effect starts listening
   // Back from the background after 5 minutes: iOS pauses timers there.
   vi.setSystemTime(Date.now() + 5 * MINUTE)
   act(() => void document.dispatchEvent(new Event('visibilitychange')))

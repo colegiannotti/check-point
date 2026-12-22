@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
-  localInputValue,
   msToNextSessionCheck,
-  parseReviewEnd,
+  playedFromClock,
+  playedFromLength,
   sessionPrompt,
+  type ReviewPrompt,
   type SessionPromptInput,
 } from './sessionPrompt'
 import type { ClockReading, Game, Playthrough, Session } from './types'
@@ -60,21 +61,32 @@ describe('sessionPrompt', () => {
     expect(sessionPrompt(data, at(27, 5))).toMatchObject({ kind: 'stillPlaying', closesAt: at(27, 15) })
   })
 
-  it('asks to check an auto-closed session, with its last clock time', () => {
-    const closed = session('a', at(19), { endedAt: at(23, 10), autoClosed: true })
-    expect(sessionPrompt(input([closed], [reading(100, at(12)), reading(130, at(19))]), at(33))).toEqual({
+  const closed = session('a', at(19), { endedAt: at(23, 10), autoClosed: true })
+  const startReading = { ...reading(505, at(19)), sessionId: 'a', source: 'sessionStart' as const }
+
+  it('asks to check an auto-closed session, with its clock time at the start', () => {
+    // The older reading and the one after the session don't matter.
+    const data = input([closed], [reading(100, at(12)), startReading, reading(900, at(30))])
+    expect(sessionPrompt(data, at(33))).toEqual({
       kind: 'review',
       sessionId: 'a',
       game: { gameId: 'g1', title: 'Final Fantasy VII', coverArtUrl: null },
       startedAt: at(19),
       endedAt: at(23, 10),
-      latestReadingMinutes: 130,
+      clockAtStart: { minutes: 505, estimated: false },
     })
   })
 
-  it('has no last clock time without readings', () => {
-    const closed = session('a', at(19), { endedAt: at(23, 10), autoClosed: true })
-    expect(sessionPrompt(input([closed]), at(33))).toMatchObject({ latestReadingMinutes: null })
+  it('after a quick start, estimates it: last clock time plus the sessions since', () => {
+    const earlier = session('b', at(14), { endedAt: at(15) })
+    const later = session('c', at(25), { endedAt: at(26) })
+    const data = input([closed, earlier, later], [reading(100, at(12)), reading(900, at(30))])
+    expect(sessionPrompt(data, at(33))).toMatchObject({ clockAtStart: { minutes: 160, estimated: true } })
+  })
+
+  it('has no clock at the start without an earlier clock time', () => {
+    const earlier = session('b', at(14), { endedAt: at(15) })
+    expect(sessionPrompt(input([closed, earlier], [reading(900, at(30))]), at(33))).toMatchObject({ clockAtStart: null })
   })
 
   it('checks several one at a time, newest first', () => {
@@ -115,31 +127,42 @@ describe('msToNextSessionCheck', () => {
   })
 })
 
-describe('parseReviewEnd', () => {
-  const closed = { startedAt: at(19, 0, 30), endedAt: at(23, 10, 30) }
-  const now = at(33)
-  const parse = (value: string) => parseReviewEnd(closed, value, now)
+const review = (clockAtStart: ReviewPrompt['clockAtStart']): ReviewPrompt => ({
+  kind: 'review',
+  sessionId: 'a',
+  game: { gameId: 'g1', title: 'Final Fantasy VII', coverArtUrl: null },
+  startedAt: at(19),
+  endedAt: at(23, 10),
+  clockAtStart,
+})
 
-  it('keeps the exact end time when the box is untouched', () => {
-    expect(parse(localInputValue(closed.endedAt))).toEqual({ endedAt: closed.endedAt })
+describe('playedFromClock', () => {
+  const prompt = review({ minutes: 505, estimated: false }) // 8:25 at 19:00
+
+  it('ends the session after the time the clock gained', () => {
+    expect(playedFromClock(prompt, 600, at(33))).toEqual({ playedMinutes: 95, endedAt: at(20, 35) })
   })
-  it('takes an earlier or later time', () => {
-    expect(parse(localInputValue(at(21, 15)))).toEqual({ endedAt: at(21, 15) })
-    expect(parse(localInputValue(at(25)))).toEqual({ endedAt: at(25) })
+  it('can be longer than the guess', () => {
+    expect(playedFromClock(prompt, 505 + 300, at(33))).toEqual({ playedMinutes: 300, endedAt: at(24) })
   })
-  it('counts the minute it started in as the start, not as before it', () => {
-    expect(parse(localInputValue(closed.startedAt))).toEqual({ endedAt: closed.startedAt })
+  it("can't tell with no clock time at the start, or a lower one now (older save)", () => {
+    expect(playedFromClock(review(null), 600, at(33))).toEqual({ needsLength: 'noStart' })
+    expect(playedFromClock(prompt, 504, at(33))).toEqual({ needsLength: 'lower' })
   })
-  it('refuses before the start, the future, and an empty box', () => {
-    expect(parse(localInputValue(at(18, 59)))).toEqual({ problem: 'beforeStart' })
-    expect(parse(localInputValue(at(33, 1)))).toEqual({ problem: 'future' })
-    expect(parse('')).toEqual({ problem: 'missing' })
+  it("can't tell when the clock gained more than the time that has passed", () => {
+    expect(playedFromClock(prompt, 505 + 66, at(20))).toEqual({ needsLength: 'tooLong' })
+  })
+  it('allows 5 minutes of slack for rounding and slow typing, but never ends in the future', () => {
+    expect(playedFromClock(prompt, 505 + 65, at(20))).toEqual({ playedMinutes: 60, endedAt: at(20) })
   })
 })
 
-describe('localInputValue', () => {
-  it('is local date and time to the minute, as a datetime-local box wants it', () => {
-    const local = new Date(2026, 0, 5, 7, 8, 59)
-    expect(localInputValue(local.toISOString())).toBe('2026-01-05T07:08')
+describe('playedFromLength', () => {
+  it('ends the session that long after the start', () => {
+    expect(playedFromLength(review(null), 90, at(33))).toEqual({ playedMinutes: 90, endedAt: at(20, 30) })
+  })
+  it('refuses more time than has passed since the start', () => {
+    expect(playedFromLength(review(null), 61, at(20))).toBeNull()
+    expect(playedFromLength(review(null), 60, at(20))).toEqual({ playedMinutes: 60, endedAt: at(20) })
   })
 })

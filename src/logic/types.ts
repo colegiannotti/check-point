@@ -150,8 +150,8 @@ export interface Session extends BaseRecord {
   /** null while the session is open. */
   endedAt: Timestamp | null
   /**
-   * True while endedAt is the app's guess (auto-close) and I haven't checked it.
-   * Accepting or fixing the end time clears it (P2.10).
+   * True while endedAt hasn't been checked: the app closed the session, or I
+   * answered No to "Are you still playing?". Checking it clears this (P2.10).
    */
   autoClosed: boolean
   /**

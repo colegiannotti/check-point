@@ -1,5 +1,5 @@
-// The session pop-ups (P2.10): "Are you still playing?" and "check this
-// auto-closed session". See SPEC.md "Sessions and playtime".
+// The session pop-ups (P2.10): "Are you still playing?" and "check when this
+// session ended". See SPEC.md "Sessions and playtime".
 //
 // - From the session max until the auto-close time, an open session asks
 //   "Are you still playing?". It comes first, because only it runs out.
@@ -7,17 +7,22 @@
 //   with a guessed end time and autoClosed = true, which means "nobody has
 //   checked this end time yet". It keeps asking to be checked, even after the
 //   app was killed, until reviewAutoClose clears the flag.
+// - Checking asks for the in-game clock, not the end time: I can read the clock
+//   off the save, but I won't remember when I stopped. End time = start + what
+//   the clock gained. If the clock can't tell, it asks how long I played.
 // - No estimate is offered for the clock when checking: it would count hours I
 //   may not have played, and saving it would lock in a wrong playtime.
 
 import type { EntryScreenGame } from './entryForm'
-import { playthroughPlaytime } from './playtime'
+import { playthroughPlaytime, sessionStartEstimate } from './playtime'
 import { autoCloseEndTime, isOverdue, isPastAutoClose, nextPromptAt, openSessions } from './sessions'
 import type { ClockReading, Game, Id, Playthrough, Session, Timestamp } from './types'
 
 const MINUTE_MS = 60_000
 /** Longest single wait. Browser timers over about 24.8 days fire at once instead. */
 const MAX_WAIT_MS = 24 * 60 * MINUTE_MS
+/** How far the clock may run ahead of real time: rounding, and a start clock typed a bit late. */
+const CLOCK_SLACK_MINUTES = 5
 
 export interface SessionPromptInput {
   games: readonly Game[]
@@ -42,10 +47,13 @@ export interface ReviewPrompt {
   sessionId: Id
   game: EntryScreenGame
   startedAt: Timestamp
-  /** The guessed end time. */
+  /** The unchecked end time. */
   endedAt: Timestamp
-  /** The playthrough's last clock reading, or null if there is none. */
-  latestReadingMinutes: number | null
+  /**
+   * The in-game clock when the session started: the reading taken then, or else
+   * (quick start) an estimate from the last one before it. null = none to go by.
+   */
+  clockAtStart: { minutes: number; estimated: boolean } | null
 }
 
 export type SessionPrompt = StillPlayingPrompt | ReviewPrompt
@@ -77,10 +85,27 @@ export function sessionPrompt(input: SessionPromptInput, now: Timestamp): Sessio
       game,
       startedAt: session.startedAt,
       endedAt: session.endedAt,
-      latestReadingMinutes: playthroughPlaytime(session.playthroughId, input, now).latestReadingMinutes,
+      clockAtStart: clockAtStart(session, input),
     }
   }
   return null
+}
+
+function clockAtStart(session: Session, input: SessionPromptInput): ReviewPrompt['clockAtStart'] {
+  const own = input.clockReadings.find(
+    (r) => r.deletedAt === null && r.sessionId === session.id && r.source === 'sessionStart',
+  )
+  if (own !== undefined) return { minutes: own.inGameMinutes, estimated: false }
+
+  const start = Date.parse(session.startedAt)
+  const before = {
+    ...input,
+    sessions: input.sessions.filter((s) => Date.parse(s.startedAt) < start),
+    clockReadings: input.clockReadings.filter((r) => Date.parse(r.takenAt) <= start),
+  }
+  const { latestReadingMinutes } = playthroughPlaytime(session.playthroughId, before, session.startedAt)
+  if (latestReadingMinutes === null) return null
+  return { minutes: sessionStartEstimate(session.playthroughId, before, session.startedAt), estimated: true }
 }
 
 function sessionGame(session: Session, { games, playthroughs }: SessionPromptInput): EntryScreenGame | null {
@@ -106,31 +131,48 @@ export function msToNextSessionCheck(
   return waits.length === 0 ? null : Math.min(...waits, MAX_WAIT_MS)
 }
 
-/** A time as a datetime-local box holds it: local time to the minute, e.g. "2026-12-22T01:10". */
-export function localInputValue(time: Timestamp): string {
-  const d = new Date(time)
-  const pad = (n: number, length = 2) => String(n).padStart(length, '0')
-  return `${pad(d.getFullYear(), 4)}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+export interface Played {
+  /** Whole minutes. */
+  playedMinutes: number
+  endedAt: Timestamp
 }
 
-export type ReviewEnd = { endedAt: Timestamp } | { problem: 'missing' | 'beforeStart' | 'future' }
+/** Why the clock alone can't say how long I played, so the pop-up asks. */
+export type NeedsLength = 'noStart' | 'lower' | 'tooLong'
 
 /**
- * The end time typed when checking an auto-closed session. The box has no
- * seconds, so the untouched value keeps the exact stored end, and the start's
- * own minute counts as the start rather than as just before it.
+ * How long I played, from what the in-game clock says now: the time it gained
+ * since the session started. That can't work with no clock time at the start,
+ * a lower one now (an older save), or a gain bigger than the time that has
+ * passed (played on without recording it).
  */
-export function parseReviewEnd(
-  session: { startedAt: Timestamp; endedAt: Timestamp },
-  value: string,
+export function playedFromClock(
+  prompt: Pick<ReviewPrompt, 'startedAt' | 'clockAtStart'>,
+  clockMinutes: number,
   now: Timestamp,
-): ReviewEnd {
-  if (value === localInputValue(session.endedAt)) return { endedAt: session.endedAt }
-  if (value === localInputValue(session.startedAt)) return { endedAt: session.startedAt }
-  // No zone in the text, so Date reads it as local time.
-  const ms = new Date(value).getTime()
-  if (Number.isNaN(ms)) return { problem: 'missing' }
-  if (ms < Date.parse(session.startedAt)) return { problem: 'beforeStart' }
-  if (ms > Date.parse(now)) return { problem: 'future' }
-  return { endedAt: new Date(ms).toISOString() }
+): Played | { needsLength: NeedsLength } {
+  if (prompt.clockAtStart === null) return { needsLength: 'noStart' }
+  const gained = clockMinutes - prompt.clockAtStart.minutes
+  if (gained < 0) return { needsLength: 'lower' }
+  const possible = minutesSince(prompt.startedAt, now)
+  if (gained > possible + CLOCK_SLACK_MINUTES) return { needsLength: 'tooLong' }
+  return endAfter(prompt.startedAt, Math.min(gained, possible))
+}
+
+/** The end time from how long I say I played, or null if that's more time than has passed. */
+export function playedFromLength(
+  { startedAt }: Pick<ReviewPrompt, 'startedAt'>,
+  lengthMinutes: number,
+  now: Timestamp,
+): Played | null {
+  return lengthMinutes > minutesSince(startedAt, now) ? null : endAfter(startedAt, lengthMinutes)
+}
+
+/** Whole minutes, rounded down. */
+function minutesSince(start: Timestamp, now: Timestamp): number {
+  return Math.floor((Date.parse(now) - Date.parse(start)) / MINUTE_MS)
+}
+
+function endAfter(start: Timestamp, playedMinutes: number): Played {
+  return { playedMinutes, endedAt: new Date(Date.parse(start) + playedMinutes * MINUTE_MS).toISOString() }
 }

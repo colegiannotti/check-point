@@ -1,35 +1,59 @@
 import { clockFields, formatClock, parseClock, stepClock, type ClockFields } from '../../logic'
 
 type Props = {
+  /** Default: the in-game clock. */
+  heading?: string
   fields: ClockFields
   onChange: (fields: ClockFields) => void
   /** Line under the heading: where the number comes from. */
-  source: string
+  source?: string
   /** Small label next to the heading (e.g. "Estimated"). */
   badge?: string
   /** The last clock reading, to point out a lower one. */
-  latestReadingMinutes: number | null
+  latestReadingMinutes?: number | null
   /** Empty boxes are fine: no clock time gets saved. */
   optional?: boolean
+  /** Say "Optional" next to the heading. */
+  showOptional?: boolean
+  /** The boxes and buttons were left, so the numbers in them are finished. */
+  onLeave?: () => void
 }
 
 // The in-game clock's two number boxes with − / +. Shared by the Start and End
-// session prompts (ClockForm) and the auto-closed session pop-up.
-export function ClockCard({ fields, onChange, source, badge, latestReadingMinutes, optional = false }: Props) {
+// session prompts (ClockForm) and the pop-up that checks a session's end, which
+// also uses it for how long I played.
+export function ClockCard({
+  heading = 'In-game clock',
+  fields,
+  onChange,
+  source,
+  badge,
+  latestReadingMinutes = null,
+  optional = false,
+  showOptional = false,
+  onLeave,
+}: Props) {
   const minutes = parseClock(fields)
   const step = (delta: number) => {
     if (minutes !== null) onChange(clockFields(stepClock(minutes, delta)))
   }
   return (
-    <fieldset className="clock-card">
-      <legend className="visually-hidden">In-game clock</legend>
+    <fieldset
+      className="clock-card"
+      onBlur={(e) => {
+        // Moving between the two boxes isn't leaving.
+        if (!e.currentTarget.contains(e.relatedTarget)) onLeave?.()
+      }}
+    >
+      <legend className="visually-hidden">{heading}</legend>
       <div className="clock-head">
         <span className="clock-heading" aria-hidden="true">
-          In-game clock{optional && <span className="muted"> · Optional</span>}
+          {heading}
+          {showOptional && <span className="muted"> · Optional</span>}
         </span>
         {badge !== undefined && <span className="clock-badge">{badge}</span>}
       </div>
-      <p className="clock-source">{source}</p>
+      {source !== undefined && <p className="clock-source">{source}</p>}
 
       <div className="clock-row">
         <button type="button" className="clock-step" aria-label="One minute less" disabled={!minutes} onClick={() => step(-1)}>

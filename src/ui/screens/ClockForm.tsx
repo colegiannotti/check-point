@@ -15,8 +15,6 @@ type Props = {
   busyLabel: string
   /** Save with this clock reading (whole minutes). */
   onSubmit: (clockMinutes: number) => void
-  /** Adds a Skip button, for when saving no clock time is a choice here. */
-  onSkip?: () => void
   /** True while saving: the button locks so a double tap can't save twice. */
   busy: boolean
   error: string | null
@@ -26,7 +24,7 @@ type Props = {
 // share. Display and typing only; the screens do the saving. Look:
 // docs/design/figma/start-session.jpg, minus Skip (hold the button on Home
 // instead), the recent sessions list and the "About estimates" box.
-export function ClockForm({ game, gameLabel, detail, estimate, submitLabel, busyLabel, onSubmit, onSkip, busy, error }: Props) {
+export function ClockForm({ game, gameLabel, detail, estimate, submitLabel, busyLabel, onSubmit, busy, error }: Props) {
   const [fields, setFields] = useState(() => clockFields(estimate.estimateMinutes))
   const minutes = parseClock(fields)
   const isEstimate = minutes === estimate.estimateMinutes && estimate.estimateMinutes > 0
@@ -60,11 +58,6 @@ export function ClockForm({ game, gameLabel, detail, estimate, submitLabel, busy
         <button type="submit" className="btn-primary clock-start" disabled={minutes === null || busy}>
           {busy ? busyLabel : submitLabel}
         </button>
-        {onSkip !== undefined && (
-          <button type="button" className="btn-secondary" disabled={busy} onClick={onSkip}>
-            Skip
-          </button>
-        )}
       </div>
     </form>
   )

@@ -221,6 +221,15 @@ describe('reviewAutoClose (checking an auto-closed session)', () => {
     expect(await repos.clockReadings.list()).toEqual([])
   })
 
+  it('end with unchecked: ended at that time, but waiting to be checked', async () => {
+    const { playthrough } = await seedPlaythrough()
+    const { id } = await repos.sessions.start(playthrough.id)
+    clock.time = at(23, 2)
+    expect(await repos.sessions.end(id, { unchecked: true })).toMatchObject({ endedAt: at(23, 2), autoClosed: true })
+    await repos.sessions.reviewAutoClose(id, { endedAt: at(21) })
+    expect(await repos.sessions.get(id)).toMatchObject({ endedAt: at(21), autoClosed: false })
+  })
+
   it('refuses a session that is not waiting to be checked', async () => {
     const id = await forgotten()
     await repos.sessions.reviewAutoClose(id)
