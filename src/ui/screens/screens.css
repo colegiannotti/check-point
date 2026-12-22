@@ -605,3 +605,53 @@
   font-family: inherit;
   cursor: pointer;
 }
+
+/* End session (P2.9): when it ends and how long it was. */
+.clock-detail {
+  color: var(--text-muted);
+}
+
+/* "Session live" strip above Home's buttons (P2.9). Look: docs/design/figma/home-session-live.jpg */
+.session-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent-wash);
+  background: var(--accent-soft);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.session-strip-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.session-strip-label {
+  font-weight: var(--weight-semibold);
+}
+
+/* Takes the slack, and is what gets cut short when the game's name is long. */
+.session-strip-game {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-muted);
+}
+
+.session-strip-time {
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.session-strip-clock {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}

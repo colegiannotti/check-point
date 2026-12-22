@@ -2,6 +2,7 @@ import type { Route, Screen } from '../logic'
 import { AchievementsScreen } from './screens/AchievementsScreen'
 import { AddGameScreen } from './screens/AddGameScreen'
 import { EditEntryScreen } from './screens/EditEntryScreen'
+import { EndSessionScreen } from './screens/EndSessionScreen'
 import { EntryScreen } from './screens/EntryScreen'
 import { HomeScreen } from './screens/HomeScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
@@ -19,6 +20,7 @@ const SCREEN_COMPONENTS: Record<Screen, () => React.JSX.Element> = {
   addGame: AddGameScreen,
   achievements: AchievementsScreen,
   startSession: StartSessionScreen,
+  endSession: EndSessionScreen,
 }
 
 function renderScreen(route: Route) {

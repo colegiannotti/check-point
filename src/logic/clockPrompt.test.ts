@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clockFields, formatClock, parseClock, startSessionPrompt, stepClock, type StartSessionInput } from './clockPrompt'
+import { clockFields, endSessionPrompt, formatClock, parseClock, startSessionPrompt, stepClock, type StartSessionInput } from './clockPrompt'
 import type { ClockReading, Game, Playthrough, Session } from './types'
 
 const T0 = '2026-12-01T00:00:00.000Z'
@@ -111,5 +111,43 @@ describe('startSessionPrompt', () => {
     expect(startSessionPrompt(input({ sessions: [session('s', at(20, 11), null)] }), NOW)).toEqual({
       kind: 'unavailable', reason: 'sessionOpen',
     })
+  })
+})
+
+describe('endSessionPrompt', () => {
+  it('prefills the last reading + session time since, this session included, and fixes the end time at now', () => {
+    const p = endSessionPrompt(
+      input({ clockReadings: [reading('r', at(20, 11), 600)], sessions: [session('s', at(20, 11), null)] }),
+      at(20, 11, 42),
+    )
+    expect(p).toEqual({
+      kind: 'ready',
+      game: { gameId: 'g', title: 'Final Fantasy VII', coverArtUrl: null },
+      sessionId: 's',
+      endsAt: at(20, 11, 42),
+      sessionMinutes: 42,
+      estimateMinutes: 642,
+      latestReadingMinutes: 600,
+      minutesSinceLatestReading: 42,
+    })
+  })
+
+  it("names the open session's game, even when another game is pinned", () => {
+    const p = endSessionPrompt(
+      input({
+        games: [game('g', 'Final Fantasy VII'), game('other', 'Nine Sols')],
+        playthroughs: [playthrough('p', 'g'), playthrough('q', 'other')],
+        sessions: [session('s', at(20, 11), null)],
+        pinnedGameId: 'other',
+      }),
+      NOW,
+    )
+    expect(p).toMatchObject({ kind: 'ready', sessionId: 's', game: { title: 'Final Fantasy VII' } })
+  })
+
+  it('has nothing to end with no open session, or one past its auto-close time', () => {
+    const none = { kind: 'unavailable', reason: 'noSession' }
+    expect(endSessionPrompt(input({ sessions: [session('s', at(20, 10), at(20, 11))] }), NOW)).toEqual(none)
+    expect(endSessionPrompt(input({ sessions: [session('s', at(19, 12), null)] }), NOW)).toEqual(none)
   })
 })

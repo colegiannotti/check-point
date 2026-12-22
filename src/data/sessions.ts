@@ -28,10 +28,12 @@ export interface SessionCommands {
    */
   start(playthroughId: Id, options?: { clockMinutes?: number }): Promise<Session>
   /**
-   * End an open session now (End Session). If its auto-close deadline already
-   * passed, it gets the auto-close end time and flag instead.
+   * End an open session (End Session), at `endedAt` or else now. If its
+   * auto-close deadline had passed by then, it gets the auto-close end time and
+   * flag instead. With clockMinutes, also saves that in-game clock reading on
+   * it, taken at the session's end time. A future endedAt is refused.
    */
-  end(id: Id): Promise<Session>
+  end(id: Id, options?: { endedAt?: Timestamp; clockMinutes?: number }): Promise<Session>
   /** "Yes, still playing": the next prompt comes due one session max from now. */
   confirmStillPlaying(id: Id): Promise<Session>
   /**
@@ -59,6 +61,12 @@ function rule<R>(fn: () => R): R {
   }
 }
 
+function checkClockMinutes(clockMinutes: number | undefined): void {
+  if (clockMinutes !== undefined && !(Number.isInteger(clockMinutes) && clockMinutes >= 0)) {
+    throw new DataIntegrityError(`sessions: clock reading must be whole minutes, 0 or more, not ${clockMinutes}`)
+  }
+}
+
 export function createSessionCommands({ sessions, clockReadings, settings, now, inTransaction }: Deps): SessionCommands {
   async function getLive(id: Id): Promise<Session> {
     const session = await sessions.get(id)
@@ -69,9 +77,7 @@ export function createSessionCommands({ sessions, clockReadings, settings, now, 
   return {
     start(playthroughId, { clockMinutes } = {}) {
       return inTransaction(async () => {
-        if (clockMinutes !== undefined && !(Number.isInteger(clockMinutes) && clockMinutes >= 0)) {
-          throw new DataIntegrityError(`sessions: clock reading must be whole minutes, 0 or more, not ${clockMinutes}`)
-        }
+        checkClockMinutes(clockMinutes)
         const { sessionMaxMinutes } = await settings.get()
         const all = await sessions.list()
         const plan = rule(() => planSessionStart(all, now(), sessionMaxMinutes))
@@ -92,11 +98,29 @@ export function createSessionCommands({ sessions, clockReadings, settings, now, 
       })
     },
 
-    end(id) {
+    end(id, { endedAt, clockMinutes } = {}) {
       return inTransaction(async () => {
+        checkClockMinutes(clockMinutes)
+        const time = now()
+        // Written this way round so an unreadable time (NaN) is refused too.
+        if (endedAt !== undefined && !(Date.parse(endedAt) <= Date.parse(time))) {
+          throw new DataIntegrityError(`sessions: end time ${endedAt} isn't a time up to now (${time})`)
+        }
         const { sessionMaxMinutes } = await settings.get()
         const session = await getLive(id)
-        return sessions.update(id, rule(() => endSession(session, now(), sessionMaxMinutes)))
+        const end = rule(() => endSession(session, endedAt ?? time, sessionMaxMinutes))
+        const ended = await sessions.update(id, end)
+        if (clockMinutes !== undefined) {
+          // Same time as the end, so none of this session counts again on top of the reading.
+          await clockReadings.create({
+            playthroughId: session.playthroughId,
+            sessionId: id,
+            inGameMinutes: clockMinutes,
+            takenAt: end.endedAt,
+            source: 'sessionEnd',
+          })
+        }
+        return ended
       })
     },
 
