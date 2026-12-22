@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { getAppData } from '../../data'
-import { currentGameId, homeDashboard, homeEmptyState, quickActions, type Id, type SessionAction } from '../../logic'
+import { currentGameId, homeDashboard, homeEmptyState, quickActions, routeHash, type Id, type SessionAction } from '../../logic'
 import { useLiveData } from '../useLiveData'
 import { Shell } from '../Shell'
+import { useToast } from '../useToast'
 import { DashboardCard } from './DashboardCard'
 import { EmptyHomeCard } from './EmptyHomeCard'
 import { QuickActionRow } from './QuickActionRow'
@@ -51,20 +52,47 @@ export function HomeScreen() {
     }
   }
 
-  // Start/End session saves, then the live query swaps the button over.
-  // (P2.8 adds the clock prompt before Start; P2.9 the optional reading on End.)
+  const showToast = useToast()
+  // Start opens the clock prompt (P2.8), which does the starting. End saves here,
+  // then the live query swaps the button over. (P2.9 adds the reading on End.)
   const [sessionBusy, setSessionBusy] = useState(false)
   const [sessionError, setSessionError] = useState<string | null>(null)
   async function toggleSession(action: SessionAction) {
     if (action.kind === 'unavailable') return
+    if (action.kind === 'start') {
+      window.location.hash = routeHash({ screen: 'startSession' })
+      return
+    }
     setSessionBusy(true)
     setSessionError(null)
     try {
-      if (action.kind === 'start') await repos.sessions.start(action.playthroughId)
-      else await repos.sessions.end(action.sessionId)
+      await repos.sessions.end(action.sessionId)
     } catch (error) {
-      const verb = action.kind === 'start' ? 'start' : 'end'
-      setSessionError(`Couldn't ${verb} the session: ${(error as Error).message}`)
+      setSessionError(`Couldn't end the session: ${(error as Error).message}`)
+    } finally {
+      setSessionBusy(false)
+    }
+  }
+
+  // Holding Start: starts now, with no clock reading. The estimate isn't saved
+  // as one, because nobody has looked at it. Undo, since a hold can be a slip.
+  async function quickStart(action: SessionAction) {
+    if (action.kind !== 'start') return
+    setSessionBusy(true)
+    setSessionError(null)
+    try {
+      const session = await repos.sessions.start(action.playthroughId)
+      showToast({
+        message: 'Session started',
+        actionLabel: 'Undo',
+        onAction: () => {
+          repos.sessions.softDelete(session.id).catch((undoError: unknown) => {
+            showToast({ message: `Couldn't undo: ${(undoError as Error).message}` })
+          })
+        },
+      })
+    } catch (error) {
+      setSessionError(`Couldn't start the session: ${(error as Error).message}`)
     } finally {
       setSessionBusy(false)
     }
@@ -77,6 +105,7 @@ export function HomeScreen() {
           <QuickActionRow
             actions={home.actions}
             onSession={() => void toggleSession(home.actions.session)}
+            onQuickStart={() => void quickStart(home.actions.session)}
             busy={sessionBusy}
             error={sessionError}
           />

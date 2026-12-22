@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { QuickActions } from '../../logic'
 import { QuickActionRow } from './QuickActionRow'
 
@@ -67,5 +67,72 @@ describe('QuickActionRow', () => {
   it('shows a save error', () => {
     render(<QuickActionRow actions={ready} onSession={() => {}} error="Couldn't start the session: boom" />)
     expect(screen.getByRole('alert').textContent).toBe("Couldn't start the session: boom")
+  })
+})
+
+describe('holding Start session (quick start)', () => {
+  beforeEach(() => void vi.useFakeTimers())
+  afterEach(() => void vi.useRealTimers())
+
+  const setup = (actions = ready) => {
+    const onSession = vi.fn()
+    const onQuickStart = vi.fn()
+    render(<QuickActionRow actions={actions} onSession={onSession} onQuickStart={onQuickStart} />)
+    return { button: screen.getAllByRole('button')[0], onSession, onQuickStart }
+  }
+  const down = (el: HTMLElement) => fireEvent.pointerDown(el, { clientX: 50, clientY: 50 })
+
+  it('fires once at half a second, and letting go does not also count as a tap', () => {
+    const { button, onSession, onQuickStart } = setup()
+    down(button)
+    vi.advanceTimersByTime(499)
+    expect(onQuickStart).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1)
+    expect(onQuickStart).toHaveBeenCalledTimes(1)
+    fireEvent.pointerUp(button)
+    fireEvent.click(button)
+    expect(onSession).not.toHaveBeenCalled()
+    // The next normal tap works again.
+    down(button)
+    fireEvent.pointerUp(button)
+    fireEvent.click(button)
+    expect(onSession).toHaveBeenCalledTimes(1)
+  })
+
+  it('a short tap is a normal tap', () => {
+    const { button, onSession, onQuickStart } = setup()
+    down(button)
+    vi.advanceTimersByTime(200)
+    fireEvent.pointerUp(button)
+    fireEvent.click(button)
+    vi.advanceTimersByTime(1000)
+    expect(onSession).toHaveBeenCalledTimes(1)
+    expect(onQuickStart).not.toHaveBeenCalled()
+  })
+
+  it('sliding away or a scroll taking over cancels it; a small wobble does not', () => {
+    const { button, onQuickStart } = setup()
+    down(button)
+    fireEvent.pointerMove(button, { clientX: 50, clientY: 80 })
+    vi.advanceTimersByTime(1000)
+    down(button)
+    fireEvent.pointerCancel(button)
+    vi.advanceTimersByTime(1000)
+    expect(onQuickStart).not.toHaveBeenCalled()
+    down(button)
+    fireEvent.pointerMove(button, { clientX: 53, clientY: 52 })
+    vi.advanceTimersByTime(500)
+    expect(onQuickStart).toHaveBeenCalledTimes(1)
+  })
+
+  it('only Start has it: holding End does nothing extra, and only Start shows the hint', () => {
+    setup()
+    expect(screen.getByText('Hold to quick start')).toBeTruthy()
+    cleanup()
+    const { button, onQuickStart } = setup({ ...ready, session: { kind: 'end', sessionId: 's' } })
+    expect(screen.queryByText('Hold to quick start')).toBeNull()
+    down(button)
+    vi.advanceTimersByTime(1000)
+    expect(onQuickStart).not.toHaveBeenCalled()
   })
 })

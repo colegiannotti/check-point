@@ -415,7 +415,7 @@ export function createRepos(db: CheckpointDB, options: RepoOptions = {}): Repos 
   return {
     games: { ...games, ...createGameCommands({ games, playthroughs, now, inTransaction }) },
     playthroughs,
-    sessions: { ...sessions, ...createSessionCommands({ sessions, settings, now, inTransaction }) },
+    sessions: { ...sessions, ...createSessionCommands({ sessions, clockReadings, settings, now, inTransaction }) },
     clockReadings,
     logEntries: {
       ...logEntries,

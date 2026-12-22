@@ -13,6 +13,7 @@ describe('parseRoute', () => {
     expect(parseRoute('#/settings')).toEqual({ screen: 'settings' })
     expect(parseRoute('#/add-game')).toEqual({ screen: 'addGame' })
     expect(parseRoute('#/achievements')).toEqual({ screen: 'achievements' })
+    expect(parseRoute('#/start-session')).toEqual({ screen: 'startSession' })
   })
 
   it('ignores a trailing slash and letter case', () => {

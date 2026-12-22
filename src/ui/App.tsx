@@ -5,6 +5,7 @@ import { EditEntryScreen } from './screens/EditEntryScreen'
 import { EntryScreen } from './screens/EntryScreen'
 import { HomeScreen } from './screens/HomeScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
+import { StartSessionScreen } from './screens/StartSessionScreen'
 import { ToastProvider } from './toast'
 import { useRoute } from './useRoute'
 import './theme.css'
@@ -17,6 +18,7 @@ const SCREEN_COMPONENTS: Record<Screen, () => React.JSX.Element> = {
   settings: SettingsScreen,
   addGame: AddGameScreen,
   achievements: AchievementsScreen,
+  startSession: StartSessionScreen,
 }
 
 function renderScreen(route: Route) {

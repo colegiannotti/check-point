@@ -21,8 +21,12 @@ import type { Repo } from './repo'
 import type { SettingsRepo } from './settings'
 
 export interface SessionCommands {
-  /** Start a session on a playthrough now; ends any open session first. Returns the new session. */
-  start(playthroughId: Id): Promise<Session>
+  /**
+   * Start a session on a playthrough now; ends any open session first. Returns
+   * the new session. With clockMinutes, also saves that in-game clock reading
+   * on it, taken at the session's start time; without, there's no reading.
+   */
+  start(playthroughId: Id, options?: { clockMinutes?: number }): Promise<Session>
   /**
    * End an open session now (End Session). If its auto-close deadline already
    * passed, it gets the auto-close end time and flag instead.
@@ -40,6 +44,7 @@ export interface SessionCommands {
 
 interface Deps {
   sessions: Repo<'sessions'>
+  clockReadings: Repo<'clockReadings'>
   settings: SettingsRepo
   now: () => Timestamp
   inTransaction: <R>(fn: () => Promise<R>) => Promise<R>
@@ -54,7 +59,7 @@ function rule<R>(fn: () => R): R {
   }
 }
 
-export function createSessionCommands({ sessions, settings, now, inTransaction }: Deps): SessionCommands {
+export function createSessionCommands({ sessions, clockReadings, settings, now, inTransaction }: Deps): SessionCommands {
   async function getLive(id: Id): Promise<Session> {
     const session = await sessions.get(id)
     if (!session) throw new RecordNotFoundError('sessions', id)
@@ -62,13 +67,28 @@ export function createSessionCommands({ sessions, settings, now, inTransaction }
   }
 
   return {
-    start(playthroughId) {
+    start(playthroughId, { clockMinutes } = {}) {
       return inTransaction(async () => {
+        if (clockMinutes !== undefined && !(Number.isInteger(clockMinutes) && clockMinutes >= 0)) {
+          throw new DataIntegrityError(`sessions: clock reading must be whole minutes, 0 or more, not ${clockMinutes}`)
+        }
         const { sessionMaxMinutes } = await settings.get()
         const all = await sessions.list()
         const plan = rule(() => planSessionStart(all, now(), sessionMaxMinutes))
         for (const { id, ...end } of plan.toEnd) await sessions.update(id, end)
-        return sessions.create({ playthroughId, ...plan.newSession })
+        const session = await sessions.create({ playthroughId, ...plan.newSession })
+        if (clockMinutes !== undefined) {
+          // Same time as the start: playtime adds session time after the reading,
+          // so any difference would be counted wrong.
+          await clockReadings.create({
+            playthroughId,
+            sessionId: session.id,
+            inGameMinutes: clockMinutes,
+            takenAt: session.startedAt,
+            source: 'sessionStart',
+          })
+        }
+        return session
       })
     },
 

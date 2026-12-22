@@ -1,10 +1,13 @@
 import { routeHash, type QuickActions, type QuickActionUnavailableReason } from '../../logic'
+import { useLongPress } from '../useLongPress'
 
 type Props = {
   /** What quickActions() in src/logic decided for each button. */
   actions: QuickActions
-  /** Start or End session tapped; HomeScreen does the saving. */
+  /** Start or End session tapped; HomeScreen does the work. */
   onSession: () => void
+  /** Start session held: start right away, without the clock prompt. */
+  onQuickStart?: () => void
   /** True while a session start/end is saving: the button locks so a double tap can't run it twice. */
   busy?: boolean
   /** Why the last start/end failed, if it did. */
@@ -20,23 +23,25 @@ const REASON_TEXT: Record<QuickActionUnavailableReason, string> = {
 // small round Start/End session on the left, the big purple + New entry in the
 // middle, small round Achievements on the right. Each whole column is the tap
 // target, label included. Display only.
-export function QuickActionRow({ actions, onSession, busy = false, error = null }: Props) {
+export function QuickActionRow({ actions, onSession, onQuickStart, busy = false, error = null }: Props) {
   const { session, newEntry } = actions
   const sessionLabel = session.kind === 'end' ? 'End session' : 'Start session'
+  const press = useLongPress({ onTap: onSession, onHold: session.kind === 'start' ? onQuickStart : undefined })
 
   return (
     <nav className="quick-actions" aria-label="Quick actions">
       <div className="quick-row">
         <button
           type="button"
-          className="quick-action"
+          className="quick-action quick-session"
           aria-label={sessionLabel}
           disabled={session.kind === 'unavailable' || busy}
-          onClick={onSession}
+          {...press}
         >
           <span className="quick-circle">{session.kind === 'end' ? <StopIcon /> : <PlayIcon />}</span>
           <span className="quick-label">{sessionLabel}</span>
           {session.kind === 'unavailable' && <span className="quick-hint">{REASON_TEXT[session.reason]}</span>}
+          {session.kind === 'start' && onQuickStart && <span className="quick-hint">Hold to quick start</span>}
         </button>
 
         {newEntry.enabled ? (

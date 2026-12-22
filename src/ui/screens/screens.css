@@ -235,6 +235,14 @@
   padding-top: 0;
 }
 
+/* Held for a quick start: no text selection, callout or double-tap zoom. */
+.quick-session {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+
 .quick-action:active:not(:disabled) {
   transform: scale(0.95);
 }
@@ -471,4 +479,129 @@
 
 .btn-danger:disabled {
   opacity: 0.6;
+}
+
+/* Start session's clock prompt (P2.8). Look: docs/design/figma/start-session.jpg */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.clock-card {
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.clock-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+}
+
+.clock-heading {
+  font-weight: var(--weight-semibold);
+}
+
+.clock-badge {
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--primary);
+  color: var(--primary-strong);
+  font-size: var(--text-sm);
+}
+
+.clock-source,
+.clock-note {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+/* Room for two lines, so a note appearing doesn't move the buttons. */
+.clock-note {
+  min-height: calc(2em * var(--leading));
+  text-align: center;
+}
+
+.clock-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: var(--space-5) 0 var(--space-3);
+}
+
+.clock-step {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--surface-raised);
+  font-size: var(--text-lg);
+  cursor: pointer;
+  touch-action: manipulation; /* fast taps shouldn't zoom the page */
+}
+
+.clock-step:active:not(:disabled) {
+  background: var(--primary-glow);
+}
+
+.clock-step:disabled {
+  opacity: 0.4;
+}
+
+.clock-boxes {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.clock-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.clock-input {
+  width: 2.4em;
+  padding: var(--space-1) 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface-raised);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.clock-colon {
+  padding-top: var(--space-1);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+}
+
+.clock-unit {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.clock-start {
+  border: none;
+  font-family: inherit;
+  cursor: pointer;
 }
