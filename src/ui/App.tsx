@@ -7,6 +7,7 @@ import { EntryScreen } from './screens/EntryScreen'
 import { HomeScreen } from './screens/HomeScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
 import { StartSessionScreen } from './screens/StartSessionScreen'
+import { SessionWatch } from './SessionWatch'
 import { ToastProvider } from './toast'
 import { useRoute } from './useRoute'
 import './theme.css'
@@ -32,7 +33,12 @@ function renderScreen(route: Route) {
 
 function App() {
   const route = useRoute()
-  return <ToastProvider>{renderScreen(route)}</ToastProvider>
+  return (
+    <ToastProvider>
+      {/* Paused on End session: I'm already ending it, and that screen fixed the end time when it opened. */}
+      <SessionWatch paused={route.screen === 'endSession'}>{renderScreen(route)}</SessionWatch>
+    </ToastProvider>
+  )
 }
 
 export default App

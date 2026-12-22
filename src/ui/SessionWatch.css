@@ -1,0 +1,102 @@
+/* Session pop-ups (P2.10): a card at the bottom of the screen, in thumb reach,
+ * over a dimmed screen. Above .shell-bottom (5), below the toast (10). */
+.screen-layer {
+  display: contents; /* no box of its own, so the shell's layout is unchanged */
+}
+
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto; /* the card can scroll when the keyboard leaves little room */
+  overscroll-behavior: contain;
+  padding: calc(env(safe-area-inset-top) + var(--space-4)) var(--space-3) calc(env(safe-area-inset-bottom) + var(--space-3));
+  background: rgba(5, 5, 10, 0.75);
+}
+
+.sheet {
+  width: 100%;
+  max-width: 480px;
+  margin: auto auto 0;
+  padding: var(--space-5) var(--space-4) var(--space-4);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  outline: none; /* focused only so the keyboard closes; nothing to point at */
+  animation: sheet-in var(--slow) var(--ease);
+}
+
+/* Tighter than on a full screen, so the longest pop-up fits a small iPhone. */
+.sheet .entry-form {
+  gap: var(--space-4);
+}
+
+.sheet .clock-card {
+  padding: var(--space-3);
+  background: var(--bg);
+}
+
+.sheet .clock-row {
+  margin: var(--space-3) 0 var(--space-2);
+}
+
+.sheet .clock-input {
+  width: 2em;
+}
+
+.sheet .clock-note {
+  min-height: calc(1em * var(--leading));
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+.sheet-title {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}
+
+.sheet-text {
+  margin-top: var(--space-1);
+  color: var(--text-muted);
+  text-wrap: balance;
+}
+
+.sheet-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-weight: var(--weight-semibold);
+}
+
+.sheet-time {
+  width: 100%;
+  min-width: 0;
+  min-height: calc(var(--tap) + var(--space-1));
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface-raised);
+  color: var(--text);
+  font: inherit;
+  font-weight: var(--weight-regular);
+  /* iOS draws its own pill and centers the text without these. */
+  appearance: none;
+  text-align: left;
+}
+
+.sheet-time::-webkit-date-and-time-value {
+  text-align: left;
+}
+
+.sheet-problem {
+  color: var(--error);
+  font-size: var(--text-sm);
+}

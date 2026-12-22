@@ -33,9 +33,19 @@ export function entrySessionOptions(
  */
 export function sessionLabel(session: Session, now: Timestamp, timeZone?: string): string {
   const start = new Date(session.startedAt)
+  const length =
+    session.endedAt === null
+      ? 'in progress'
+      : formatPlaytime((Date.parse(session.endedAt) - start.getTime()) / 60_000)
+  return `${formatDayTime(session.startedAt, now, timeZone)} · ${length}`
+}
+
+/** Day and time for display, e.g. "Sun, Dec 20, 8:30 PM"; the year only when it isn't the current one. */
+export function formatDayTime(time: Timestamp, now: Timestamp, timeZone?: string): string {
+  const date = new Date(time)
   const year = new Intl.DateTimeFormat('en-US', { year: 'numeric', timeZone })
-  const sameYear = year.format(start) === year.format(new Date(now))
-  const when = new Intl.DateTimeFormat('en-US', {
+  const sameYear = year.format(date) === year.format(new Date(now))
+  return new Intl.DateTimeFormat('en-US', {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
@@ -44,14 +54,9 @@ export function sessionLabel(session: Session, now: Timestamp, timeZone?: string
     minute: '2-digit',
     timeZone,
   })
-    .format(start)
+    .format(date)
     // Some engines put a narrow no-break space before AM/PM.
     .replace(/\u202f/g, ' ')
-  const length =
-    session.endedAt === null
-      ? 'in progress'
-      : formatPlaytime((Date.parse(session.endedAt) - start.getTime()) / 60_000)
-  return `${when} · ${length}`
 }
 
 /** What the form holds. */

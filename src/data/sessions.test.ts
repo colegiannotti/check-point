@@ -186,6 +186,48 @@ describe('autoCloseOverdue (the app-open check)', () => {
   })
 })
 
+describe('reviewAutoClose (checking an auto-closed session)', () => {
+  async function forgotten() {
+    const { playthrough } = await seedPlaythrough()
+    const { id } = await repos.sessions.start(playthrough.id) // 19:00, auto-closes 23:10
+    clock.time = at(33)
+    await repos.sessions.autoCloseOverdue()
+    return id
+  }
+
+  it('accepting it as is keeps the end time, clears the flag and adds no reading', async () => {
+    const id = await forgotten()
+    await repos.sessions.reviewAutoClose(id)
+    expect(await repos.sessions.get(id)).toMatchObject({ endedAt: at(23, 10), autoClosed: false })
+    expect(await repos.clockReadings.list()).toEqual([])
+  })
+
+  it('saves a corrected end time, with the clock reading at that same time', async () => {
+    const id = await forgotten()
+    await repos.sessions.reviewAutoClose(id, { endedAt: at(21), clockMinutes: 500 })
+    const saved = await repos.sessions.get(id)
+    expect(saved).toMatchObject({ endedAt: at(21), autoClosed: false })
+    expect(await repos.clockReadings.list()).toMatchObject([
+      { playthroughId: saved!.playthroughId, sessionId: id, inGameMinutes: 500, takenAt: at(21), source: 'sessionEnd' },
+    ])
+  })
+
+  it('refuses a future end, an end before the start and a bad clock, saving nothing', async () => {
+    const id = await forgotten()
+    await expect(repos.sessions.reviewAutoClose(id, { endedAt: at(34) })).rejects.toThrow(/up to now/)
+    await expect(repos.sessions.reviewAutoClose(id, { endedAt: at(18) })).rejects.toThrow(/before startedAt/)
+    await expect(repos.sessions.reviewAutoClose(id, { clockMinutes: 1.5 })).rejects.toThrow(/whole minutes/)
+    expect(await repos.sessions.get(id)).toMatchObject({ endedAt: at(23, 10), autoClosed: true })
+    expect(await repos.clockReadings.list()).toEqual([])
+  })
+
+  it('refuses a session that is not waiting to be checked', async () => {
+    const id = await forgotten()
+    await repos.sessions.reviewAutoClose(id)
+    await expect(repos.sessions.reviewAutoClose(id, { endedAt: at(20) })).rejects.toThrow(/auto-closed/)
+  })
+})
+
 describe('session rules on the standard calls', () => {
   it('refuses creating a second open session', async () => {
     const { playthrough } = await seedPlaythrough()

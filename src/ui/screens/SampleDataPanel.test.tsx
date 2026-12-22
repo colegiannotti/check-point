@@ -11,11 +11,11 @@ describe('SampleDataPanel', () => {
     const reset = vi.fn(async (_variant: SampleVariant) => {})
     render(<SampleDataPanel reset={reset} />)
     // The buttons lock while a load runs, so wait for each to finish.
-    for (const name of ['Full', 'No current game', 'Nothing queued']) {
+    for (const name of ['Full', 'No current game', 'Nothing queued', 'Session at 4 hours', 'Forgotten session']) {
       fireEvent.click(screen.getByRole('button', { name }))
       expect(await screen.findByText(`Loaded: ${name}`)).toBeTruthy()
     }
-    expect(reset.mock.calls.map((c) => c[0])).toEqual(['full', 'noCurrentGame', 'nothingQueued'])
+    expect(reset.mock.calls.map((c) => c[0])).toEqual(['full', 'noCurrentGame', 'nothingQueued', 'sessionAtMax', 'forgottenSession'])
   })
 
   it('shows the error if loading failed', async () => {
