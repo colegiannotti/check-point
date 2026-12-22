@@ -27,6 +27,7 @@ These parts of the mockup conflict with SPEC.md:
 - **Name "Vantage" and the "AK" avatar.** The app is Checkpoint, with one user and no accounts.
 - **AI boxes** ("Your read so far", "AI opinion summary", "Still to explore"). SPEC: no AI items or placeholders until the AI integration exists.
 - **Mic button on New Entry.** It would need the Web Speech API, which SPEC rules out. The iPhone keyboard's dictation key does the same job.
+- **Skip on Start session.** Holding Start session on Home does that job (quick start, P2.8).
 - **No save toast.** Keep SPEC's "Saved to [game]" toast with Undo.
 - **Custom display font.** SPEC uses the system font for now (open question).
 - **Sample numbers.** Show what the logic computes; hide rows with no data, as Home already does.

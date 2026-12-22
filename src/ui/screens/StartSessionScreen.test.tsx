@@ -41,12 +41,22 @@ test('Start on Home opens the prompt; starting saves the session and reading, th
   expect(await startReadings()).toMatchObject([{ inGameMinutes: 1129, sessionId: session.id, takenAt: session.startedAt }])
 })
 
-test('skipping still starts the session, with no reading', async () => {
-  await openPrompt()
-  fireEvent.click(screen.getByRole('button', { name: 'Skip the reading and start' }))
+test('holding Start on Home starts right away with no reading, and Undo removes the session', async () => {
+  render(<App />)
+  const button = await screen.findByRole('button', { name: 'Start session' })
+  fireEvent.pointerDown(button)
   await screen.findByRole('button', { name: 'End session' })
-  expect(await repos.sessions.list()).toHaveLength(1)
+  // Letting go lands on what is now the End button; it must not end the session.
+  fireEvent.pointerUp(button)
+  fireEvent.click(button)
+  expect(await repos.sessions.list()).toMatchObject([{ endedAt: null }])
   expect(await startReadings()).toHaveLength(0)
+  expect(window.location.hash).toBe('#/')
+
+  expect(screen.getByText('Session started')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+  await screen.findByRole('button', { name: 'Start session' })
+  expect(await repos.sessions.list()).toHaveLength(0)
 })
 
 test('opened while a session runs, it says so instead of starting another', async () => {

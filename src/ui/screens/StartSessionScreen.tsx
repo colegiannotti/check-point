@@ -43,11 +43,11 @@ export function StartSessionScreen() {
     }
   }, [repos])
 
-  async function start(playthroughId: Id, clockMinutes: number | null) {
+  async function start(playthroughId: Id, clockMinutes: number) {
     setBusy(true)
     setError(null)
     try {
-      await repos.sessions.start(playthroughId, clockMinutes === null ? {} : { clockMinutes })
+      await repos.sessions.start(playthroughId, { clockMinutes })
       // replace, not a new history entry: Back from Home shouldn't reopen the prompt.
       window.location.replace(routeHash({ screen: 'home' }))
     } catch (startError) {

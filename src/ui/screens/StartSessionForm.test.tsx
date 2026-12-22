@@ -50,13 +50,12 @@ describe('StartSessionForm', () => {
     expect(onStart).toHaveBeenCalledWith(1200)
   })
 
-  it('skip starts with no reading, even when the boxes are invalid', () => {
-    const onStart = setup()
+  it('has no skip button, and will not start with an invalid clock', () => {
+    setup()
+    expect(screen.queryByRole('button', { name: /skip/i })).toBeNull()
     type('Minutes', '75')
     expect(button('Start session').disabled).toBe(true)
     expect(screen.getByText('Minutes go from 0 to 59.')).toBeTruthy()
-    fireEvent.click(button('Skip the reading and start'))
-    expect(onStart).toHaveBeenCalledWith(null)
   })
 
   it('notes a clock below the last reading but still allows it', () => {
@@ -66,10 +65,9 @@ describe('StartSessionForm', () => {
     expect(button('Start session').disabled).toBe(false)
   })
 
-  it('locks both start buttons while saving and shows an error', () => {
+  it('locks Start while saving and shows an error', () => {
     render(<StartSessionForm prompt={ready} onStart={() => {}} busy error="Couldn't start: disk full" />)
     expect(button('Starting…').disabled).toBe(true)
-    expect(button('Skip the reading and start').disabled).toBe(true)
     expect(screen.getByRole('alert').textContent).toContain('disk full')
   })
 })

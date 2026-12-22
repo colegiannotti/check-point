@@ -4,16 +4,16 @@ import { EntryGameHeader } from './EntryFields'
 
 type Props = {
   prompt: StartSessionReady
-  /** Start the session with this clock reading (whole minutes), or null = skipped. */
-  onStart: (clockMinutes: number | null) => void
-  /** True while the start is saving: both start buttons lock so a double tap can't start twice. */
+  /** Start the session with this clock reading (whole minutes). */
+  onStart: (clockMinutes: number) => void
+  /** True while the start is saving: Start locks so a double tap can't start twice. */
   busy?: boolean
   error?: string | null
 }
 
 // The start-of-session clock prompt (P2.8). Display and typing only;
 // StartSessionScreen does the saving. Look: docs/design/figma/start-session.jpg,
-// minus the recent sessions list and the "About estimates" box.
+// minus Skip (hold Start session on Home instead), the recent sessions list and the "About estimates" box.
 export function StartSessionForm({ prompt, onStart, busy = false, error = null }: Props) {
   const [fields, setFields] = useState(() => clockFields(prompt.estimateMinutes))
   const minutes = parseClock(fields)
@@ -63,7 +63,7 @@ export function StartSessionForm({ prompt, onStart, busy = false, error = null }
           {minutes === null
             ? Number(fields.minutes) > 59
               ? 'Minutes go from 0 to 59.'
-              : 'Enter the hours and minutes, or skip.'
+              : 'Enter the hours and minutes.'
             : last !== null && minutes < last
               ? `Lower than your last reading (${formatClock(last)}). That's fine if you loaded an older save.`
               : ''}
@@ -80,9 +80,6 @@ export function StartSessionForm({ prompt, onStart, busy = false, error = null }
         <button type="submit" className="btn-primary clock-start" disabled={minutes === null || busy}>
           {busy ? 'Starting…' : 'Start session'}
         </button>
-        <button type="button" className="btn-secondary" disabled={busy} onClick={() => onStart(null)}>
-          Skip the reading and start
-        </button>
       </div>
     </form>
   )
@@ -94,7 +91,7 @@ function estimateSource({ estimateMinutes, latestReadingMinutes: last, minutesSi
   const since = Math.round(minutesSinceLatestReading)
   if (last === null) {
     return since === 0
-      ? 'Nothing recorded yet. Enter what the game shows, or skip.'
+      ? 'Nothing recorded yet. Enter what the game shows.'
       : `${estimate}: your recorded sessions, no reading yet.`
   }
   return since === 0
