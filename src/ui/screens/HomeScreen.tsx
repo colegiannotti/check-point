@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { getAppData } from '../../data'
-import { currentGameId, homeDashboard, homeEmptyState, liveSession, openSessions, quickActions, routeHash, type Id, type SessionAction } from '../../logic'
+import { currentGameId, homeDashboard, homeEmptyState, liveSession, openSessions, quickActions, routeHash, waitingNote, type Id, type SessionAction } from '../../logic'
 import { useLiveData } from '../useLiveData'
+import { useNewDraft } from '../useDrafts'
 import { useMinuteNow } from '../useMinuteNow'
 import { Shell } from '../Shell'
 import { useToast } from '../useToast'
@@ -10,6 +11,7 @@ import { EmptyHomeCard } from './EmptyHomeCard'
 import { loadHomeRecords, type HomeRecords } from './loadHomeRecords'
 import { QuickActionRow } from './QuickActionRow'
 import { SessionStrip } from './SessionStrip'
+import { UnsavedNote } from './UnsavedNote'
 import './screens.css'
 
 // Home: the current game's dashboard (P2.3), or the empty state when no game
@@ -27,6 +29,7 @@ export function HomeScreen() {
   // While a session is open, `now` moves on once a minute, so the strip and the
   // playtime count up without re-reading the database.
   const minuteNow = useMinuteNow(data ? (openSessions(data.records.sessions)[0]?.startedAt ?? null) : null)
+  const waiting = waitingNote(useNewDraft(), data?.records.games ?? [])
   const home = data && homeView(data.records, data.readAt > minuteNow ? data.readAt : minuteNow)
 
   // Start playing saves, then the live query above swaps in the dashboard.
@@ -118,6 +121,7 @@ export function HomeScreen() {
         )
       }
     >
+      {home !== undefined && waiting !== null && <UnsavedNote note={waiting} />}
       {home === undefined ? (
         <p className="muted">Loading…</p>
       ) : home.kind === 'dashboard' ? (

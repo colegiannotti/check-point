@@ -341,9 +341,11 @@
   box-shadow: var(--glow);
 }
 
+/* A fixed five lines, longer text scrolls inside, so the row below stays above
+   the open keyboard (P2.15). */
 .entry-text {
-  min-height: 220px;
-  padding: var(--space-4);
+  height: calc(5 * var(--text-lg) * var(--leading) + 2 * var(--space-3));
+  padding: var(--space-3) var(--space-4);
   border: none;
   background: transparent;
   color: var(--text);
@@ -351,18 +353,56 @@
   font-size: var(--text-lg); /* ≥16px, or iOS zooms in when the box is tapped */
   line-height: var(--leading);
   resize: none;
+}
+
+/* The box around it shows the focus, buttons included. */
+.entry-text:focus-visible {
   outline: none;
+}
+
+.entry-box:has(.entry-text:focus-visible) {
+  border-color: var(--primary-strong);
 }
 
 .entry-text::placeholder {
   color: var(--text-faint);
 }
 
-.entry-hint {
-  padding: var(--space-3) var(--space-4);
+.entry-box-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2);
   border-top: 1px solid var(--line);
-  color: var(--text-faint);
-  font-size: var(--text-sm);
+}
+
+.entry-other {
+  min-height: var(--tap);
+  padding: 0 var(--space-3);
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.entry-other:disabled {
+  opacity: 0.5;
+}
+
+/* Short phones (iPhone SE): less above the box and one line fewer. */
+@media (max-height: 700px) {
+  .entry-writing {
+    gap: var(--space-3);
+  }
+
+  .entry-writing .entry-game-art,
+  .entry-writing .entry-game-label {
+    display: none;
+  }
+
+  .entry-writing .entry-text {
+    height: calc(4 * var(--text-lg) * var(--leading) + 2 * var(--space-3));
+  }
 }
 
 .entry-types {
@@ -416,11 +456,38 @@
 }
 
 .entry-save {
-  margin-top: auto;
-  width: 100%;
+  min-height: var(--tap);
+  margin-left: auto;
   border: none;
   font-family: inherit;
   cursor: pointer;
+}
+
+/* The line on Home while a new note isn't saved (P2.15). */
+.unsaved-note {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  border: 1px solid var(--primary);
+  background: var(--surface);
+}
+
+.unsaved-note:active {
+  opacity: 0.6;
+}
+
+.unsaved-note .dash-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.unsaved-note-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Edit Entry (P2.7) */

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { routeHash } from '../logic'
+import { goBack } from './navigation'
 import './Shell.css'
 
 type Props = {
@@ -18,9 +19,9 @@ export function Shell({ title, children, bottomBar }: Props) {
         {isHome ? (
           <span className="shell-brand">Checkpoint</span>
         ) : (
-          <a className="shell-icon-btn" href={routeHash({ screen: 'home' })} aria-label="Back to Home">
+          <button type="button" className="shell-icon-btn" onClick={goBack} aria-label="Back">
             <BackIcon />
-          </a>
+          </button>
         )}
         {!isHome && <h1 className="shell-title">{title}</h1>}
         {isHome ? (

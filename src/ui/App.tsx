@@ -7,6 +7,7 @@ import { EntryScreen } from './screens/EntryScreen'
 import { HomeScreen } from './screens/HomeScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
 import { StartSessionScreen } from './screens/StartSessionScreen'
+import { startNavigation } from './navigation'
 import { SessionWatch } from './SessionWatch'
 import { ToastProvider } from './toast'
 import { useRoute } from './useRoute'
@@ -31,12 +32,18 @@ function renderScreen(route: Route) {
   return <ScreenComponent />
 }
 
+// Before the first tap, so every step in the history is counted.
+startNavigation()
+
 function App() {
   const route = useRoute()
+  const writing = route.screen === 'entry' || route.screen === 'editEntry'
   return (
     <ToastProvider>
       {/* Paused on End session: I'm already ending it, and that screen fixed the end time when it opened. */}
-      <SessionWatch paused={route.screen === 'endSession'}>{renderScreen(route)}</SessionWatch>
+      <SessionWatch paused={route.screen === 'endSession'} quiet={writing}>
+        {renderScreen(route)}
+      </SessionWatch>
     </ToastProvider>
   )
 }

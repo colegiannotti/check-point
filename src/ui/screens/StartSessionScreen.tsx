@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getAppData } from '../../data'
 import { routeHash, startSessionPrompt, type Id, type StartSessionPrompt } from '../../logic'
+import { goBack } from '../navigation'
 import { Shell } from '../Shell'
 import { loadHomeRecords } from './loadHomeRecords'
 import { StartSessionForm } from './StartSessionForm'
@@ -37,8 +38,7 @@ export function StartSessionScreen() {
     setError(null)
     try {
       await repos.sessions.start(playthroughId, { clockMinutes })
-      // replace, not a new history entry: Back from Home shouldn't reopen the prompt.
-      window.location.replace(routeHash({ screen: 'home' }))
+      goBack()
     } catch (startError) {
       setError(`Couldn't start the session: ${(startError as Error).message}`)
       setBusy(false)

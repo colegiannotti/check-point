@@ -29,14 +29,22 @@ I currently track games in a phone spreadsheet, which is too slow for capturing 
 ## Core features
 
 ### 1. Quick capture (top priority)
-*Changes approved, not built yet: see Approved UX changes (P2.15, P2.18).*
+*Changes approved, not built yet: see Approved UX changes (P2.18).*
 - Create a typed or spoken log entry for the current game in a couple of taps.
 - Entries attach to the current game, and to the open session if there is one. **An entry can have no session**; saving one never starts a session on its own.
   - Attaching rules: the note goes to the current game's open session (and that session's playthrough) if there is one; otherwise to the game's open playthrough if it has one; otherwise to the game alone. An open session on a *different* game (another game is pinned) is not attached. A session past its auto-close deadline counts as closed. Text is trimmed at both ends; blank text is refused.
+  - **A note is dated when I started it**, not when I saved it. One finished the next day still goes to the game it was started for, and to the session that was running then, even if that session has ended since.
   - Editing the session also sets the playthrough to that session's; only sessions of the same game can be picked. A note whose session was deleted shows as "no session".
 - Optional entry type: thought, plan note, next-session note.
 - **Edit and delete entries.** Any entry's text, type and session can be edited later. Delete is a soft delete with an Undo toast, since the record isn't erased anyway.
-- **Save feedback:** saving shows a toast, "Saved to [game]", with **Undo** for a few seconds, and the Home dashboard updates immediately (most recent entry, next-session note). Undo soft-deletes the entry. *Possible later polish:* a purple pulse on the dashboard.
+- **Save feedback:** saving shows a toast, "Saved to [game]", with **Undo** for a few seconds, and the Home dashboard updates immediately (most recent entry, next-session note). Undo soft-deletes the entry and reopens the note with its text; if I've started a newer note, that one stays and the toast offers to put the old entry back. *Possible later polish:* a purple pulse on the dashboard.
+- **Text is never lost.** Every keystroke on New Entry and Edit Entry is kept as a draft on the phone, so Back, a reload or iOS closing the app doesn't lose it.
+  - One New Entry draft at a time. It remembers its game and start time. Opening New Entry brings it back, and Home shows an **"Unsaved note"** line that opens it.
+  - An unfinished edit is kept per entry, apart from the saved entry until Save. When it's brought back, **Use saved version** drops it (with Undo).
+  - Drafts aren't records: they are stored apart from the database and left out of the export file.
+- **Save sits in the text box's bottom row, on the right**, opposite **Clear** (New Entry) or Use saved version (Edit Entry), so both stay above the open keyboard. The box has a fixed height (five lines, four on short phones) and longer text scrolls inside it. Clear has Undo, but never over a newer note.
+- **Pop-ups wait while I write.** "Are you still playing?" and the forgotten-session question don't appear on New Entry or Edit Entry; they come up when I leave. A session past its limit still closes on time meanwhile.
+- **The back arrow goes back one step** in the history instead of adding one, or to Home when there is nothing to go back to.
 
 **Current game rule:**
 1. **Pin (provisional).** I can pin a game by hand (long-press it, or tap a pin icon). A pinned game is the current game, overriding step 2. The pin lasts until that game is finished (or dropped) or another game is pinned, which replaces it. Only one game can be pinned.
@@ -111,16 +119,9 @@ The pin is **provisional**: I may replace it after real use. Keep it isolated so
 - Entered manually for now. Structure the data so it could later sync from Steam or PSN.
 - **Completion candidate:** when a game's tier is B or higher and it has no completion goal, flag it and offer to set the goal to platinum/100%. (I try to 100% or platinum games I rate B or better.)
 
-### 7. Approved UX changes (2026-12-22, not built yet)
+### 7. Approved UX changes (2026-12-22, partly built)
 
-From the UX review. Sections 1 and 2, Screens and Home screen detail describe the app as built today. Each task below moves its part into them when it's built.
-
-**Protect the note (P2.15)**
-- Text is kept as a draft on every keystroke. Back, a reload or iOS closing the app never loses it, and opening New Entry brings it back. Same for unfinished edits on Edit Entry, kept apart from the saved entry until Save.
-- **Save sits in the text box's bottom row, on the right, opposite Clear on the left.** Both must be visible above the open keyboard. The box has a fixed height and longer text scrolls inside it. Edit Entry has no Clear.
-- **Clear** empties the box, with Undo. **Undo after saving** a new entry reopens it with its text, but never over a newer draft.
-- "Are you still playing?" and the forgotten-session pop-up wait while I'm writing an entry.
-- The back arrow goes back in history instead of adding a step (Home when there is nothing to go back to).
+From the UX review. Sections 1 and 2, Screens and Home screen detail describe the app as built today. Each task below moves its part into them when it's built. Built and moved so far: P2.15 (protect the note).
 
 **Start and stop (P2.16)**
 - Start and End are **one tap each, with no long press**.
@@ -149,7 +150,7 @@ From the UX review. Sections 1 and 2, Screens and Home screen detail describe th
 | Screen | Contents |
 | --- | --- |
 | Home | Top half: current-game dashboard (or the empty state). Bottom half: three quick-action buttons. |
-| Log Entry | Large text field (keyboard dictation works here), optional type, save. |
+| Log Entry | Text box (keyboard dictation works here) with Clear and Save in its bottom row, optional type. |
 | Start Session | The current game's in-game clock, prefilled with the estimate; start with it or edit it. Opened by tapping Start session on Home (holding it starts without this screen). |
 | End Session | The open session's game, end time and length, and its in-game clock prefilled with the estimate; end with it or edit it. Opened by tapping End session on Home (holding it ends without this screen). |
 | Edit Entry | One entry's text, type and session; delete with Undo. Opened by tapping an entry. |
@@ -163,6 +164,7 @@ From the UX review. Sections 1 and 2, Screens and Home screen detail describe th
 
 ### Home screen detail
 **Top half — dashboard for the current game:**
+- Above it, only while a new note is typed but not saved: the **"Unsaved note"** line with its game and text
 - Cover art
 - Total playtime and session count
 - Most recent entry
@@ -313,7 +315,6 @@ From the Figma mockup (2026-12-17); decide each when its task comes up:
 - **Bottom tab bar** (Home, Library, Rankings, Releases)? The mockup has one; the SPEC doesn't say how to move between screens. Decide at P4a.2, when there's a second main screen to go to.
 - **Plan notes with checkboxes** (mark one done)? Needs a new field on log entries, so a Dexie version + export migration. Decide at P4a.6/P4a.7.
 - **Platinum after finishing.** The app offers platinum once a tier is B or better, but by then the game has left "playing", and there is no way to go on with the same save. Decide at P4a.9.
-- **"Unsaved note" line on Home** when a draft is waiting? Suggested by the UX review, not discussed yet. Decide at P2.15.
 - **Display font** for headings (mockup uses a geometric display face) vs. the system font. A web font must be bundled for offline use. Decide at P3.4.
 
 **Decided** (kept here so the reasoning isn't lost)
@@ -358,6 +359,7 @@ From the Figma mockup (2026-12-17); decide each when its task comes up:
 - *UX review (2026-12-22):* the built app felt clunky because it did what I had described, one form at a time. Sixteen agents reviewed it from different angles and I went through the result section by section. Approved: Approved UX changes (section 7) and the new finish flow. These replace parts of the P2.6 to P2.10 decisions above once built: Back dropping the draft, Save at the bottom, the clock prompt before Start, hold to quick start/end, and "Not sure" keeping the guessed end time.
   - *Save next to Clear:* Clear already takes the box's bottom row, so Save adds no height there and the row looks balanced. Top right was ruled out because the toast's Undo appears in the same place, so a double tap would delete the note.
   - *Stop screen kept:* I considered staying on Home after End, with the extras behind a strip, and chose the screen.
+  - *Drafts (2026-12-23, P2.15):* kept in `localStorage`, not the database. Its writes finish before the next line of code runs, so iOS closing the app can't cut one off, and drafts need no schema or export change. The cost: a backup doesn't include an unfinished note. If the phone's storage is full or blocked, the form says so. Dating a note by its start keeps a late save out of the wrong session. After Save or Clear, the app closes the keyboard and waits 50 ms before reading the box, because dictation can deliver its last words after the tap.
   - *Both logging styles:* some games suit a timer and some don't. No separate "sessions off", since "Only when I stop" never nags.
   - *Not taken for now:* moving Add Game earlier, replacing the pin with a game switcher, and replacing Home's Achievements button. I'm only testing PRs so far, not using the app for real.
 - *Log entry attaching (2026-12-16, P1.8):* an open session on another game is never attached (it would credit the note to the wrong game's session); a session past its auto-close deadline is treated as closed (it's about to end before the note's time). Cole approved.

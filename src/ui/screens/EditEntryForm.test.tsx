@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { LogEntry, Session } from '../../logic'
+import { editFormValues, type EntryDraft, type LogEntry, type Session } from '../../logic'
 import { EditEntryForm } from './EditEntryForm'
 
 afterEach(cleanup)
@@ -28,20 +29,28 @@ const entry: LogEntry = {
   type: 'thought',
 }
 
-function setup(extra: Partial<Parameters<typeof EditEntryForm>[0]> = {}) {
-  const onSave = vi.fn()
-  const onDelete = vi.fn()
-  render(
+type FormProps = Parameters<typeof EditEntryForm>[0]
+/** The form with its values kept outside it, as the draft store does. */
+function Harness(props: Pick<FormProps, 'onSave' | 'onDelete'> & Partial<FormProps>) {
+  const sessions = props.sessions ?? [session('s2', '2026-12-11T20:00:00.000Z'), session('s1', T)]
+  const [value, setValue] = useState<EntryDraft>(() => editFormValues(entry, null, sessions))
+  return (
     <EditEntryForm
       game={{ gameId: 'g', title: 'Final Fantasy VII', coverArtUrl: null }}
       entry={entry}
-      sessions={[session('s2', '2026-12-11T20:00:00.000Z'), session('s1', T)]}
+      value={value}
+      onChange={setValue}
       now={T}
-      onSave={onSave}
-      onDelete={onDelete}
-      {...extra}
-    />,
+      {...props}
+      sessions={sessions}
+    />
   )
+}
+
+function setup(extra: Partial<FormProps> = {}) {
+  const onSave = vi.fn()
+  const onDelete = vi.fn()
+  render(<Harness onSave={onSave} onDelete={onDelete} {...extra} />)
   return { onSave, onDelete }
 }
 
@@ -66,19 +75,24 @@ describe('EditEntryForm', () => {
 
   it('Save is off until something changes, and off for blank text', () => {
     setup()
-    expect(button('Save changes').disabled).toBe(true)
+    expect(button('Save').disabled).toBe(true)
     fireEvent.change(text(), { target: { value: 'Aim for the tail' } })
-    expect(button('Save changes').disabled).toBe(false)
+    expect(button('Save').disabled).toBe(false)
     fireEvent.change(text(), { target: { value: '  ' } })
-    expect(button('Save changes').disabled).toBe(true)
+    expect(button('Save').disabled).toBe(true)
   })
 
-  it('saves only what changed', () => {
+  it('has no Clear button', () => {
+    setup()
+    expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull()
+  })
+
+  it('saves only what changed', async () => {
     const { onSave } = setup()
     fireEvent.click(button('Next-session note'))
     fireEvent.change(picker(), { target: { value: '' } })
-    fireEvent.click(button('Save changes'))
-    expect(onSave).toHaveBeenCalledWith({ type: 'nextSessionNote', sessionId: null })
+    fireEvent.click(button('Save'))
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ type: 'nextSessionNote', sessionId: null }))
   })
 
   it('Delete calls back without saving', () => {
@@ -91,7 +105,7 @@ describe('EditEntryForm', () => {
   it('locks both buttons while busy and shows an error', () => {
     setup({ busy: true, error: "Couldn't save: disk full" })
     fireEvent.change(text(), { target: { value: 'x' } })
-    expect(button('Save changes').disabled).toBe(true)
+    expect(button('Saving…').disabled).toBe(true)
     expect(button('Delete entry').disabled).toBe(true)
     expect(screen.getByRole('alert').textContent).toContain('disk full')
   })

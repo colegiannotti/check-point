@@ -104,6 +104,24 @@ describe('add', () => {
   })
 })
 
+describe('add, from a draft started earlier', () => {
+  it('keeps the start time and the session that was running then', async () => {
+    const ff7 = await seedGame('Final Fantasy VII')
+    const session = await repos.sessions.start(ff7.playthrough!.id)
+    clock.time = at(21)
+    await repos.sessions.end(session.id)
+    clock.time = at(33)
+    const e = await repos.logEntries.add({ text: 'Started last night', startedAt: at(20) })
+    expect(e).toMatchObject({ sessionId: session.id, loggedAt: at(20), createdAt: at(33) })
+  })
+
+  it('a start time in the future (the phone clock was changed) counts as now', async () => {
+    await seedGame('Final Fantasy VII')
+    const e = await repos.logEntries.add({ text: 'x', startedAt: at(30) })
+    expect(e.loggedAt).toBe(at(19))
+  })
+})
+
 describe('edit', () => {
   it('changes text and type, keeping the links', async () => {
     await seedGame('Final Fantasy VII')
