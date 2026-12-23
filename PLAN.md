@@ -96,8 +96,21 @@ Goal: SPEC development stage 2. Home, Log Entry and sessions working on sample d
   Done when: ending saves the end time and optional reading; Home playtime updates.
 - [x] **P2.10 "Are you still playing?" and auto-close prompt.** Live prompt at the max while the app is open (10-minute in-app timer); on app open, run P1.7 and show the auto-close prompt to fix the end time and add a clock reading.
   Done when: with the max temporarily set to 1 minute, both paths work in the browser.
+
+**P2.15 to P2.18 come next, before P2.11** (UX review, 2026-12-22). Rules: SPEC.md, Approved UX changes. Each task moves its part of that section into the SPEC sections it changes.
+
+- [ ] **P2.15 Protect the note.** Drafts saved while typing (New Entry and Edit Entry); Save in the text box's bottom row opposite Clear; Undo after saving reopens the note; pop-ups wait while writing; back arrow uses history. Settle in the task's plan: where drafts are stored (through the data layer, not in the export file), and that a draft remembers its game and when it was started.
+  Done when: text survives Back and a reload; at 393×852 and 375×667 with a keyboard-sized area covered, Save is fully visible; the "still playing" question doesn't appear mid-note; going back from Home doesn't reopen a form. (👤 Cole checks on the phone: Save is visible above the keyboard, and one tap on Save while dictating keeps the last words.)
+- [ ] **P2.16 One-tap Start and End, stop screen.** Removes the long press and the clock prompt before Start (kept for a playthrough with no clock reading).
+  Done when: Start and End each take one tap and can be undone; a note and a clock time added on the stop screen belong to the session just ended; an untouched estimate is never saved; a typed clock that disagrees with the timer offers its own length; an impossible clock warns.
+- [ ] **P2.17 Forgotten sessions can wait (provisional).** "Later" and its Home row; "Not sure" = untimed. Check first whether "Later" and "untimed" fit the current Session fields; if not, it needs a Dexie version, export version and import migration.
+  Done when: Later survives a reload and shows the row, not the pop-up; "Not sure" leaves playtime unchanged and shows the untimed session; the next clock time corrects the total.
+- [ ] **P2.18 Notes on Home.** "Your notes" card, list of all the game's notes, dates, "Where you left off" with age and Done, "Last played", shorter cover.
+  Done when: with sample data all of FF7's notes can be reached and opened; Done takes the next step off the top and keeps the note; a clock set three weeks ahead shows "Last played 3 weeks ago".
 - [ ] **P2.11 Settings screen.** Session max; Export (downloads the JSON file); Import (confirm, auto-export current data first, then replace).
   Done when: export → clear site data → import restores everything. (👤 Cole also checks on the iPhone that the file can be saved to and picked from Files.)
+- [ ] **P2.19 Two ways to log.** (After P2.11, which holds the default.) "Start and End" or "Only when I stop", stored per game with a default in Settings: Dexie version, export version, import migration. The picker on a game comes with P4a.5; until then the Settings default is how to try it.
+  Done when: with "Only when I stop", Home shows Checkpoint instead of Start and no session prompt ever appears; a game with no clock can log a rough length; data and backups from the previous schema version still load (tests).
 - [ ] **P2.12 Data safety on launch.** Call `navigator.storage.persist()`; add a service worker so the installed app opens offline.
   Done when: installed app opens in airplane mode. (👤 Cole checks on the phone.)
 - [ ] **P2.13 👤 Prototype review.** Cole uses it for real for a few sessions.
@@ -109,6 +122,7 @@ Goal: SPEC development stage 2. Home, Log Entry and sessions working on sample d
 
 Goal: SPEC development stage 3. Tasks here come from P2.13 findings, so they're added then. Always include:
 
+- [ ] **P3.6 👤 Revisit the provisional UX choices** once the app is in real use: forgotten sessions (P2.17) and the finish order (P4a.9). Update SPEC.md.
 - [ ] **P3.1 👤 Revisit the provisional current-game pin** (keep, change, or remove). Update SPEC.md.
 - [ ] **P3.2 👤 Revisit the 4-hour session max default.** Update SPEC.md.
 - [ ] **P3.3 Tune the top bar height.** P2.1 pads the shell by safe area + 16px to clear the iOS 26 top-edge blur; Cole finds that a bit too low. Try a smaller extra (8–12px) in `src/ui/Shell.css` and check on the iPhone that the title stays sharp.
@@ -129,11 +143,11 @@ Visual target for this phase: `docs/design/figma/` (Library, Game Detail Overvie
 - [ ] **P4a.4 Add Game (manual).** Title, platform, stage, release date; cover art from sample/placeholder until the game database integration exists.
 - [ ] **P4a.11 Add past games.** (Cole's request, 2026-12-21; placed here because it needs the Library and Add Game, and before P4a.8 because it affects the badges.) "Already played" in Add Game saves a game straight to finished or dropped: no sessions, no finish flow. Design: SPEC.md, Planning and Decided. Too big for one session? Split it: schema change first (Dexie version, export version, import migration), then the form.
   Done when: a past game with only a title and outcome, and one with every field, both save and show in the Library; edit and delete + Undo work; hours show as playtime; data and backups from the previous schema version still load (tests).
-- [ ] **P4a.5 Game Detail: header and playtime.** Stage, pin toggle, cover, playtime incl. estimated untracked.
+- [ ] **P4a.5 Game Detail: header and playtime.** Stage, pin toggle, cover, playtime incl. estimated untracked, logging style picker (P2.19).
 - [ ] **P4a.6 Game Detail: sessions and clock readings.** List, add/edit/delete clock readings incl. readings with no session.
-- [ ] **P4a.7 Game Detail: entries timeline.** Grouped by session; entries with no session shown on their own.
-- [ ] **P4a.8 Badge logic.** "Needs review / score / tier" computed from data. No badges on past games (P4a.11). Tests.
-- [ ] **P4a.9 Finish flow.** review → score → tier, each "Skip for now"; badges open their step. (Score and tier steps can be stubs until 4b.)
+- [ ] **P4a.7 Game Detail: entries timeline.** Grows out of P2.18's notes list. Grouped by session; entries with no session shown on their own.
+- [ ] **P4a.8 Badge logic.** One badge, "No tier yet", computed from data. Not on past games (P4a.11). Tests.
+- [ ] **P4a.9 Finish flow.** tier → one sentence → score (order provisional), each "Skip for now"; "I finished it" on the stop screen; tap a note to copy it into the review; the badge opens the tier step. Build the tier picker (P4b.4) first or with it, since tier is the first step; score can be a stub until 4b. Decide the platinum question (SPEC, Open questions).
 - [ ] **P4a.10 Review screen.** All entries for the game together, review text editor.
 
 Each task's done-check: works with sample data, logic tasks have tests, typecheck + tests green. Spell out a specific "Done when" before starting each one.
