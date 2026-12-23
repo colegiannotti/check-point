@@ -29,6 +29,7 @@ I currently track games in a phone spreadsheet, which is too slow for capturing 
 ## Core features
 
 ### 1. Quick capture (top priority)
+*Changes approved, not built yet: see Approved UX changes (P2.15, P2.18).*
 - Create a typed or spoken log entry for the current game in a couple of taps.
 - Entries attach to the current game, and to the open session if there is one. **An entry can have no session**; saving one never starts a session on its own.
   - Attaching rules: the note goes to the current game's open session (and that session's playthrough) if there is one; otherwise to the game's open playthrough if it has one; otherwise to the game alone. An open session on a *different* game (another game is pinned) is not attached. A session past its auto-close deadline counts as closed. Text is trimmed at both ends; blank text is refused.
@@ -48,6 +49,7 @@ I currently track games in a phone spreadsheet, which is too slow for capturing 
 The pin is **provisional**: I may replace it after real use. Keep it isolated so it can be swapped out without touching the rest: one pure function in the current-game module decides the current game, and the pin is a single stored setting (the pinned game's ID), not a field spread across Game records. Removing the pin means deleting that setting and step 1.
 
 ### 2. Sessions and playtime
+*Changes approved, not built yet: see Approved UX changes (P2.16, P2.17, P2.19).*
 - Start/End Session button tracks real-world session time.
 - On session start, ask for the **in-game clock reading**, prefilled with an estimate: the playthrough's playtime (last known reading + recorded session time since). Not real time since the reading, which would add days I wasn't playing. I can accept or edit it. **Quick start:** holding Start session on Home skips the prompt and starts right away with no reading.
 - On session end, an optional in-game clock reading, prefilled the same way (this session included). The end time is when I open the End session screen, not when I confirm it. **Quick end:** holding End session on Home ends right away with no reading, with Undo.
@@ -82,16 +84,17 @@ The pin is **provisional**: I may replace it after real use. Keep it isolated so
 - **Adding several:** Save clears the form and stays on it.
 - **Where:** an "Already played" choice in Add Game. Saved games show in the Library under finished or dropped, where they can be opened to edit or delete (with Undo).
 - **Same title as an existing game:** a warning, but saving is allowed.
-- **No "Needs review / score / tier" badges** on past games. I can still add any of those later.
+- **No "No tier yet" badge** on past games. I can still add any of those later.
 - Rubric scores come with P4b, and cover art with the game database lookup.
 
 ### 4. Review
 - When a game is finished, show all its log entries together plus an AI summary of my opinions (once the AI integration exists), and write the review from them.
 
-**Finish flow.** Marking a game finished starts a guided sequence: **review → score → tier**.
+**Finish flow.** Marking a game finished starts a guided sequence: **tier → one sentence → score**. *The order is provisional: I'm not sure about it, and reordering the steps is cheap, so I'll decide after using it.*
 - Each step has **"Skip for now"**. Finishing never blocks on any step.
-- Each skipped (or never completed) step shows a badge on the game: **"Needs review"**, **"Needs score"**, **"Needs tier"**. Tapping a badge opens that step.
-- A badge disappears once the step has data: review text is non-empty, at least one rubric score exists, or a tier is set. Badges are computed from the game's data, not stored, so they can't get out of sync.
+- **Tier** is one tap. **One sentence** is the review box: one line is enough, more is fine. My notes are listed under it, and tapping one copies its text into the review.
+- **Start it from the stop screen** too, with an **"I finished it"** button, because credits usually roll during a session. Game Detail keeps its own finish action.
+- **One badge at most: "No tier yet".** Tapping it opens the tier step. It is computed from the game's data, not stored. An empty review or score shows no badge.
 - Marking a game *dropped* does not start the flow.
 
 ### 5. Ranking
@@ -108,6 +111,39 @@ The pin is **provisional**: I may replace it after real use. Keep it isolated so
 - Entered manually for now. Structure the data so it could later sync from Steam or PSN.
 - **Completion candidate:** when a game's tier is B or higher and it has no completion goal, flag it and offer to set the goal to platinum/100%. (I try to 100% or platinum games I rate B or better.)
 
+### 7. Approved UX changes (2026-12-22, not built yet)
+
+From the UX review. Sections 1 and 2, Screens and Home screen detail describe the app as built today. Each task below moves its part into them when it's built.
+
+**Protect the note (P2.15)**
+- Text is kept as a draft on every keystroke. Back, a reload or iOS closing the app never loses it, and opening New Entry brings it back. Same for unfinished edits on Edit Entry, kept apart from the saved entry until Save.
+- **Save sits in the text box's bottom row, on the right, opposite Clear on the left.** Both must be visible above the open keyboard. The box has a fixed height and longer text scrolls inside it. Edit Entry has no Clear.
+- **Clear** empties the box, with Undo. **Undo after saving** a new entry reopens it with its text, but never over a newer draft.
+- "Are you still playing?" and the forgotten-session pop-up wait while I'm writing an entry.
+- The back arrow goes back in history instead of adding a step (Home when there is nothing to go back to).
+
+**Start and stop (P2.16)**
+- Start and End are **one tap each, with no long press**.
+- **Start** begins the session at once, with Undo. It asks for the in-game clock only when the playthrough has no clock reading yet.
+- **End** saves the session at once, then opens the **stop screen**, with Undo: "What were you about to do?" (saved as the next-session note) and the in-game clock, both optional, then Done. Leaving without Done is fine: the session is already saved, and the app opens on Home next time.
+- **Only a clock time I typed or confirmed is saved.** The boxes start empty, and one tap on "It says 9:07" confirms the estimate. A jump that can't fit the time passed gets a warning.
+- If the typed clock disagrees with the timer, the screen offers the clock's length for the session. It never changes it silently, because some clocks pause in menus.
+
+**Forgotten sessions (P2.17, provisional: I'm unsure about this one, revisit once I use the app for real)**
+- The pop-up keeps both questions (in-game clock, or how long I played) and gains **Later**, which leaves one small row on Home and stops the pop-ups about that session.
+- **"Not sure" adds no playtime.** The session counts as untimed: "8h 25m + 1 untimed session". The next clock time corrects the total; that sitting's length stays unknown.
+
+**My notes on Home (P2.18)**
+- A **"Your notes"** card: the last two notes and a link to a list of all of the game's notes. Every note shows its date.
+- The next-session note is at the top of the dashboard as **"Where you left off"**, with its age and a **Done** button. Done keeps the note but takes it off the top.
+- After a week without playing, Home shows "Last played 3 weeks ago".
+- The cover art gets shorter to make room.
+
+**Two ways to log (P2.19; the picker on a game comes with P4a.5)**
+- **Start and End** (default): the timer, as above.
+- **Only when I stop:** no timer. A **Checkpoint** button takes Start's place and opens the stop screen. A game with no in-game clock asks "How long did you play?" instead. No 4-hour question and no forgotten sessions, and it never reminds me to log anything, so not using it is the same as turning sessions off.
+- Chosen per game. Settings holds the default for new games. Switching mid-game is safe, because total playtime follows the in-game clock in both.
+
 ## Screens
 
 | Screen | Contents |
@@ -118,7 +154,7 @@ The pin is **provisional**: I may replace it after real use. Keep it isolated so
 | End Session | The open session's game, end time and length, and its in-game clock prefilled with the estimate; end with it or edit it. Opened by tapping End session on Home (holding it ends without this screen). |
 | Edit Entry | One entry's text, type and session; delete with Undo. Opened by tapping an entry. |
 | Library | All games, filterable by lifecycle stage. Long-press a game to pin it as current. Move games between stages, reorder up next, Add Game (search a game database). |
-| Game Detail | One game's full history: stage, pin toggle, "Needs …" badges, cover art, playtime (incl. estimated untracked), sessions, clock readings (add/edit), entries timeline grouped by session (entries with no session shown on their own), plan notes, review, rubric scoring, tier, trophy progress. |
+| Game Detail | One game's full history: stage, pin toggle, "No tier yet" badge, cover art, playtime (incl. estimated untracked), sessions, clock readings (add/edit), entries timeline grouped by session (entries with no session shown on their own), plan notes, review, rubric scoring, tier, trophy progress. |
 | Rankings | Finished games by score or by tier. |
 | Rubric Editor | Manage categories, subcategories, point values. |
 | Release Tracker | Watchlist games by upcoming release date, with countdown and day-one flag. |
@@ -213,7 +249,7 @@ The row stays fixed at the bottom of the screen while the dashboard scrolls behi
 - Score: sum of points ÷ sum of max points at scoring.
 - "Rubric changed" notice: any score whose max points at scoring differs from the subcategory's current max.
 - Completion candidate flag.
-- "Needs review / score / tier" badges.
+- "No tier yet" badge.
 - Whether an open session is overdue (past (last Yes, else start) + max) and its auto-close end time.
 - AI opinion summary and uncovered rubric categories: generated from log entries. They may be cached to save API costs, but the cache is disposable and is regenerated when entries change. It is never treated as data.
 
@@ -276,6 +312,8 @@ New questions from using the prototype go here.
 From the Figma mockup (2026-12-17); decide each when its task comes up:
 - **Bottom tab bar** (Home, Library, Rankings, Releases)? The mockup has one; the SPEC doesn't say how to move between screens. Decide at P4a.2, when there's a second main screen to go to.
 - **Plan notes with checkboxes** (mark one done)? Needs a new field on log entries, so a Dexie version + export migration. Decide at P4a.6/P4a.7.
+- **Platinum after finishing.** The app offers platinum once a tier is B or better, but by then the game has left "playing", and there is no way to go on with the same save. Decide at P4a.9.
+- **"Unsaved note" line on Home** when a draft is waiting? Suggested by the UX review, not discussed yet. Decide at P2.15.
 - **Display font** for headings (mockup uses a geometric display face) vs. the system font. A web font must be bundled for offline use. Decide at P3.4.
 
 **Decided** (kept here so the reasoning isn't lost)
@@ -284,7 +322,7 @@ From the Figma mockup (2026-12-17); decide each when its task comes up:
 - *App name (2026-12-12):* **Checkpoint**. Short enough to fit under an iOS home-screen icon, and a gaming term for "save your progress," which is what a journal entry is.
 - *Empty Home (2026-12-12):* top up-next game with "Start playing," or "Add a game" if the queue is empty. Home always offers the next useful action instead of a blank dashboard.
 - *Save feedback (2026-12-12):* "Saved to [game]" toast with Undo, plus an instant dashboard update. Names the game so a save to the wrong game is caught right away; purple pulse is optional polish.
-- *Finish flow (2026-12-12):* guided review → score → tier, each skippable, with "Needs …" badges. Guides me while the game is fresh, but never blocks finishing, and the badges keep skipped steps from being forgotten.
+- *Finish flow (2026-12-12; order and badges changed 2026-12-22, see UX review below):* guided review → score → tier, each skippable, with "Needs …" badges. Guides me while the game is fresh, but never blocks finishing, and the badges keep skipped steps from being forgotten.
 - *Current game pin (2026-12-12, provisional):* manual pin by long-press or pin icon; lasts until the game is finished or another is pinned; overrides latest activity. Handles juggling several "playing" games; isolated so it can be replaced after real use.
 - *Session auto-close (2026-12-12):* default max 4 hours (was 6), "Are you still playing?" at the max, auto-close at start + max + 10 min with no answer, checked lazily on app open. 4 hours is closer to a real session; the timeout end time replaces the last-activity rule because sparse entries under-count; no push because it needs a server.
 - *Record types (2026-12-15):* ISO 8601 UTC string timestamps; partial release dates; up-next order as a number on Game (over a linked list, which is fragile on disk and in sync, or a queue array, which duplicates stage); a **Playthrough** record between Game and its sessions and clock readings, so replays, restarts and platform changes don't break playtime; a fixed Settings ID for sync. Reasoning: the "Stress test: Checkpoint record types" doc, and this section.
@@ -317,6 +355,11 @@ From the Figma mockup (2026-12-17); decide each when its task comes up:
   - *Badges:* a past game is recognised by a finished or dropped playthrough with no start time, so no extra flag is stored.
   - *Ruled out:* made-up exact dates (no schema change, but stores things that aren't true), and a finished date on Game (breaks when the game is replayed).
   - *When:* after the Library and Add Game exist, because finished games have no screen to show on before that. Cole approved the design, and asked for it to be recorded now and built in its proper place.
+- *UX review (2026-12-22):* the built app felt clunky because it did what I had described, one form at a time. Sixteen agents reviewed it from different angles and I went through the result section by section. Approved: Approved UX changes (section 7) and the new finish flow. These replace parts of the P2.6 to P2.10 decisions above once built: Back dropping the draft, Save at the bottom, the clock prompt before Start, hold to quick start/end, and "Not sure" keeping the guessed end time.
+  - *Save next to Clear:* Clear already takes the box's bottom row, so Save adds no height there and the row looks balanced. Top right was ruled out because the toast's Undo appears in the same place, so a double tap would delete the note.
+  - *Stop screen kept:* I considered staying on Home after End, with the extras behind a strip, and chose the screen.
+  - *Both logging styles:* some games suit a timer and some don't. No separate "sessions off", since "Only when I stop" never nags.
+  - *Not taken for now:* moving Add Game earlier, replacing the pin with a game switcher, and replacing Home's Achievements button. I'm only testing PRs so far, not using the app for real.
 - *Log entry attaching (2026-12-16, P1.8):* an open session on another game is never attached (it would credit the note to the wrong game's session); a session past its auto-close deadline is treated as closed (it's about to end before the note's time). Cole approved.
 - **Game database licensing:** confirm IGDB's current commercial-use terms (partnership, attribution) before relying on it.
 
