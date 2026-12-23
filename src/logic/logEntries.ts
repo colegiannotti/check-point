@@ -7,6 +7,8 @@
 //   live, not ended, and not past its auto-close deadline (a session past the
 //   deadline is about to be closed at an earlier time than the note, so it
 //   isn't really open any more).
+// - A note finished later (a draft) goes by when it was started: it attaches to
+//   the session that was running then, even if that session has ended since.
 // - An open session on a *different* game (another game is pinned) is left
 //   alone: the note gets no session rather than the wrong game's session.
 // - Without a session, the note attaches to the game's open playthrough if it
@@ -34,6 +36,7 @@ export interface EntryTargetInput {
   gameId: Id
   playthroughs: readonly Playthrough[]
   sessions: readonly Session[]
+  /** When the note was started: now, or earlier for a draft. */
   now: Timestamp
   /** The session max setting, in minutes (decides whether an open session is past its deadline). */
   maxMinutes: number
@@ -58,18 +61,19 @@ export function openPlaythrough(gameId: Id, playthroughs: readonly Playthrough[]
   return best
 }
 
-/** The links for a new entry on `gameId`: its open session if any, else its open playthrough if any. */
+/** The links for a new entry on `gameId`: its session running at `now` if any, else its open playthrough if any. */
 export function planEntryTarget(input: EntryTargetInput): EntryTarget {
   const { gameId, playthroughs, sessions, now, maxMinutes } = input
   const livePlaythroughs = new Map(
     playthroughs.filter((p) => p.deletedAt === null).map((p) => [p.id, p] as const),
   )
 
+  const time = Date.parse(now)
   const session = sessions.find(
     (s) =>
       s.deletedAt === null &&
-      s.endedAt === null &&
-      !isPastAutoClose(s, now, maxMinutes) &&
+      Date.parse(s.startedAt) <= time &&
+      (s.endedAt === null ? !isPastAutoClose(s, now, maxMinutes) : Date.parse(s.endedAt) > time) &&
       livePlaythroughs.get(s.playthroughId)?.gameId === gameId,
   )
   if (session) return { gameId, playthroughId: session.playthroughId, sessionId: session.id }

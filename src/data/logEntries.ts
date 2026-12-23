@@ -25,6 +25,8 @@ export interface NewEntryInput {
   type?: LogEntryType | null
   /** The game to write to. Omitted = the current game (the New Entry button). */
   gameId?: Id
+  /** When the note was started, for a draft finished later. Omitted = now. */
+  startedAt?: Timestamp
 }
 
 export interface EntryEdit {
@@ -36,8 +38,8 @@ export interface EntryEdit {
 
 export interface LogEntryCommands {
   /**
-   * Save a new note, written now. Attaches to the game's open session if there
-   * is one, else its open playthrough if any. Never starts a session.
+   * Save a new note, dated when it was started. Attaches to the game's session
+   * running at that time if there is one, else its open playthrough if any. Never starts a session.
    * Refused when no game is given and there is no current game, or the text is blank.
    */
   add(input: NewEntryInput): Promise<LogEntry>
@@ -89,7 +91,9 @@ export function createLogEntryCommands(deps: Deps): LogEntryCommands {
           if (gameId === null) throw new DataIntegrityError('logEntries: there is no current game to write to')
         }
 
-        const stamp = now()
+        // ISO UTC strings compare in time order. Never in the future, in case the phone's clock was changed.
+        const savedAt = now()
+        const stamp = input.startedAt !== undefined && input.startedAt < savedAt ? input.startedAt : savedAt
         const target = planEntryTarget({
           gameId,
           playthroughs: allPlaythroughs,

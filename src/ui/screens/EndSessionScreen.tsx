@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getAppData } from '../../data'
 import { endSessionPrompt, formatPlaytime, routeHash, type EndSessionPrompt, type EndSessionReady } from '../../logic'
+import { goBack } from '../navigation'
 import { Shell } from '../Shell'
 import { useToast } from '../useToast'
 import { EndSessionForm } from './EndSessionForm'
@@ -36,8 +37,7 @@ export function EndSessionScreen() {
     try {
       await repos.sessions.end(sessionId, { endedAt: endsAt, clockMinutes })
       showToast({ message: `Session ended · ${formatPlaytime(Math.floor(sessionMinutes))}` })
-      // replace, not a new history entry: Back from Home shouldn't reopen the prompt.
-      window.location.replace(routeHash({ screen: 'home' }))
+      goBack()
     } catch (endError) {
       setError(`Couldn't end the session: ${(endError as Error).message}`)
       setBusy(false)

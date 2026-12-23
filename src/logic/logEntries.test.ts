@@ -196,3 +196,26 @@ describe('entrySessionId', () => {
     expect(entrySessionId(entry({ sessionId: 's' }), [])).toBeNull()
   })
 })
+
+describe('planEntryTarget for a note started earlier (drafts)', () => {
+  const target = (sessions: Session[], startedAt: string) =>
+    planEntryTarget({ gameId: 'ff7', playthroughs: [ff7Run, nineSolsRun], sessions, now: startedAt, maxMinutes: MAX }).sessionId
+
+  it('attaches to the session that was running then, though it has ended since', () => {
+    const last = session('last', 'p-ff7', { startedAt: at(19), endedAt: at(21) })
+    const open = session('open', 'p-ff7', { startedAt: at(30) })
+    expect(target([open, last], at(20))).toBe('last')
+    expect(target([last], at(21))).toBeNull() // ended by then
+    expect(target([last], at(22))).toBeNull()
+  })
+
+  it('not to a session that started after the note', () => {
+    expect(target([session('later', 'p-ff7', { startedAt: at(21) })], at(20))).toBeNull()
+  })
+
+  it("not to another game's or a deleted session", () => {
+    const other = session('other', 'p-ns', { startedAt: at(19), endedAt: at(21) })
+    const deleted = session('deleted', 'p-ff7', { startedAt: at(19), endedAt: at(21), deletedAt: at(22) })
+    expect(target([other, deleted], at(20))).toBeNull()
+  })
+})

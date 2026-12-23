@@ -1,0 +1,23 @@
+// Drafts for a component: re-renders on every change to them (P2.15). The forms
+// show the stored draft itself, so there is no second copy to keep in step.
+
+import { useSyncExternalStore } from 'react'
+import { getAppData } from '../data'
+import type { EntryDraft, Id, NewEntryDraft } from '../logic'
+
+export function useNewDraft(): NewEntryDraft | null {
+  const { drafts } = getAppData()
+  return useSyncExternalStore(drafts.subscribe, drafts.getNew)
+}
+
+export function useEditDraft(entryId: Id): EntryDraft | null {
+  const { drafts } = getAppData()
+  return useSyncExternalStore(drafts.subscribe, () => drafts.getEdit(entryId))
+}
+
+/** What to tell me when drafts aren't surviving on this phone, or null. */
+export function useDraftWarning(): string | null {
+  const { drafts } = getAppData()
+  const safe = useSyncExternalStore(drafts.subscribe, drafts.isSafe)
+  return safe ? null : "Can't keep a copy while you type (storage is full or blocked). Save before you leave."
+}

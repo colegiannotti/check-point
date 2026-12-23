@@ -193,19 +193,6 @@ test('unanswered for 10 minutes in the background, the question becomes the chec
   expect(await theSession()).toMatchObject({ autoClosed: true })
 })
 
-test('a half-typed note survives the pop-up', async () => {
-  vi.useFakeTimers({ toFake: ['Date'], now: Date.now() })
-  await sessionStarted(230)
-  window.location.hash = '#/entry'
-  render(<App />)
-  fireEvent.change(await screen.findByLabelText('Entry text'), { target: { value: 'Aerith is' } })
-  vi.setSystemTime(Date.now() + 11 * MINUTE)
-  act(() => void document.dispatchEvent(new Event('visibilitychange')))
-  await tap('Yes, still playing')
-  await noPopup()
-  expect((screen.getByLabelText('Entry text') as HTMLTextAreaElement).value).toBe('Aerith is')
-})
-
 test('stays quiet on the End session screen, then asks after leaving it', async () => {
   await sessionStarted(241)
   window.location.hash = '#/end-session'

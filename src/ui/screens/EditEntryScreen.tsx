@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { getAppData } from '../../data'
 import {
+  editFormValues,
   entrySessionOptions,
+  nextEditDraft,
   routeHash,
   type EntryDraft,
   type EntryScreenGame,
@@ -10,7 +12,9 @@ import {
   type Session,
   type Timestamp,
 } from '../../logic'
+import { goBack } from '../navigation'
 import { Shell } from '../Shell'
+import { useDraftWarning, useEditDraft } from '../useDrafts'
 import { useToast } from '../useToast'
 import { EditEntryForm } from './EditEntryForm'
 import './screens.css'
@@ -19,10 +23,15 @@ type Loaded = { game: EntryScreenGame; entry: LogEntry; sessions: Session[]; now
 
 // Edit Entry (P2.7), opened by tapping an entry. Like New Entry it reads once
 // when it opens (not live), so nothing can replace the text while I type.
-// Save and Delete both go back to Home; Delete's toast offers Undo.
+// Unsaved changes are kept as a draft, apart from the saved entry (P2.15).
+// Save and Delete both go back; Delete's toast offers Undo.
 export function EditEntryScreen({ entryId }: { entryId: Id }) {
-  const { repos } = getAppData()
+  const { repos, drafts } = getAppData()
   const showToast = useToast()
+  const draft = useEditDraft(entryId)
+  const draftWarning = useDraftWarning()
+  // Only an edit brought back from earlier offers the saved version, so the line doesn't pop in while I type.
+  const [wasWaiting] = useState(draft !== null)
   // undefined = still reading; null = no such entry (or it was deleted).
   const [loaded, setLoaded] = useState<Loaded | null | undefined>(undefined)
   const [busy, setBusy] = useState(false)
@@ -55,16 +64,14 @@ export function EditEntryScreen({ entryId }: { entryId: Id }) {
     }
   }, [repos, entryId])
 
-  // replace, not a new history entry: Back from Home shouldn't reopen the form.
-  const goHome = () => window.location.replace(routeHash({ screen: 'home' }))
-
   async function save(changes: Partial<EntryDraft>) {
     setBusy(true)
     setError(null)
     try {
       await repos.logEntries.edit(entryId, changes)
+      drafts.setEdit(entryId, null)
       showToast({ message: 'Changes saved' })
-      goHome()
+      goBack()
     } catch (saveError) {
       setError(`Couldn't save: ${(saveError as Error).message}`)
       setBusy(false)
@@ -76,20 +83,36 @@ export function EditEntryScreen({ entryId }: { entryId: Id }) {
     setError(null)
     try {
       await repos.logEntries.softDelete(entryId)
+      const unfinished = drafts.getEdit(entryId)
+      drafts.setEdit(entryId, null)
       showToast({
         message: 'Entry deleted',
         actionLabel: 'Undo',
         onAction: () => {
-          repos.logEntries.restore(entryId).catch((undoError: unknown) => {
-            showToast({ message: `Couldn't undo: ${(undoError as Error).message}` })
-          })
+          repos.logEntries.restore(entryId).then(
+            () => drafts.setEdit(entryId, unfinished),
+            (undoError: unknown) => showToast({ message: `Couldn't undo: ${(undoError as Error).message}` }),
+          )
         },
       })
-      goHome()
+      goBack()
     } catch (deleteError) {
       setError(`Couldn't delete: ${(deleteError as Error).message}`)
       setBusy(false)
     }
+  }
+
+  function dropEdit() {
+    const unfinished = drafts.getEdit(entryId)
+    drafts.setEdit(entryId, null)
+    showToast({
+      message: 'Changes dropped',
+      actionLabel: 'Undo',
+      onAction: () => {
+        if (drafts.getEdit(entryId) === null) drafts.setEdit(entryId, unfinished)
+        else showToast({ message: 'Not undone: you started a new edit' })
+      },
+    })
   }
 
   return (
@@ -112,10 +135,13 @@ export function EditEntryScreen({ entryId }: { entryId: Id }) {
       ) : (
         <EditEntryForm
           {...loaded}
+          value={editFormValues(loaded.entry, draft, loaded.sessions)}
+          onChange={(value) => drafts.setEdit(entryId, nextEditDraft(loaded.entry, value, loaded.sessions))}
+          onUseSaved={wasWaiting && draft !== null ? dropEdit : undefined}
           onSave={(changes) => void save(changes)}
           onDelete={() => void remove()}
           busy={busy}
-          error={error}
+          error={error ?? draftWarning}
         />
       )}
     </Shell>
