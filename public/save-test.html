@@ -1,0 +1,92 @@
+<!doctype html>
+<!-- Temporary phone test for where Save goes on New entry (UX review, section 1). Preview only: remove before merging. Saves nothing. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Save test</title>
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png" />
+    <meta name="apple-mobile-web-app-title" content="Save test" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <style>
+      * { box-sizing: border-box; }
+      html, body { margin: 0; background: #0b0b12; color: #f2f2f7; font: 16px/1.45 -apple-system, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+      button { font: inherit; color: inherit; cursor: pointer; }
+      p { margin: 0; }
+      .shell { min-height: 100dvh; padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 32px); max-width: 640px; margin: 0 auto; }
+      .bar { display: flex; align-items: center; min-height: 56px; margin: 0 -4px 12px; }
+      .bar h1 { flex: 1; margin: 0; text-align: center; font-size: 20px; font-weight: 600; }
+      .side { width: 72px; min-height: 44px; border: 0; background: none; text-align: left; font-size: 24px; color: #9b9bb2; }
+      .muted { color: #9b9bb2; font-size: 14px; }
+      .game { margin-bottom: 12px; font-weight: 600; }
+      .box { border: 1px solid #8b5cf6; border-radius: 24px; background: #14141f; overflow: hidden; }
+      textarea { display: block; width: 100%; height: calc(5 * 1.45em + 24px); padding: 12px 16px; border: 0; outline: 0; resize: none; background: transparent; color: inherit; font: inherit; font-size: 17px; line-height: 1.45; }
+      .save { border: 0; border-radius: 16px; background: #8b5cf6; color: #fff; font-weight: 600; }
+      .wide { display: block; width: 100%; height: 56px; margin-top: 12px; font-size: 20px; }
+      .foot { display: flex; justify-content: space-between; padding: 4px 8px 8px 16px; }
+      .foot .save { height: 48px; padding: 0 28px; }
+      .plain { border: 0; background: none; color: #9b9bb2; min-height: 44px; padding: 0; }
+      .top { width: 72px; height: 44px; font-size: 16px; }
+      .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+      .chips span { padding: 10px 16px; border: 1px solid #ffffff14; border-radius: 99px; color: #9b9bb2; }
+      .pick { display: block; width: 100%; margin-top: 12px; padding: 16px; text-align: left; border: 1px solid #ffffff14; border-radius: 16px; background: #14141f; }
+      .result { margin-top: 20px; padding: 14px 16px; border-left: 3px solid #22d3ee; background: #14141f; white-space: pre-wrap; overflow-wrap: anywhere; }
+      [hidden] { display: none !important; }
+      @media (max-height: 700px) { textarea { height: calc(4 * 1.45em + 24px); } .wide { height: 52px; } }
+    </style>
+  </head>
+  <body>
+    <div class="shell" id="menu">
+      <div class="bar"><h1>Where should Save go?</h1></div>
+      <p class="muted">Write or dictate a note in each one. Nothing is stored.</p>
+      <button class="pick" data-v="1"><b>1. Under the box</b><br /><span class="muted">Wide button, either thumb</span></button>
+      <button class="pick" data-v="2"><b>2. Inside the box</b><br /><span class="muted">Smaller button, bottom right</span></button>
+      <button class="pick" data-v="3"><b>3. Top right</b><br /><span class="muted">The first proposal</span></button>
+      <p class="result" id="result" hidden></p>
+    </div>
+    <div class="shell" id="entry" hidden>
+      <div class="bar"><button class="side" id="back" aria-label="Back">‹</button><h1>New entry</h1><span class="side" id="slot3"></span></div>
+      <p class="game"><span class="muted">Writing about</span> Final Fantasy VII</p>
+      <div class="box">
+        <textarea id="text" aria-label="Entry text" placeholder="What's on your mind?"></textarea>
+        <div class="foot" id="slot2"><button class="plain" id="clear">Clear</button></div>
+      </div>
+      <div id="slot1"></div>
+      <div class="chips"><span>Thought</span><span>Plan note</span><span>Next-session note</span></div>
+    </div>
+    <script>
+      const $ = (id) => document.getElementById(id)
+      const save = document.createElement('button')
+      save.textContent = 'Save'
+      const NAMES = { 1: 'Under the box', 2: 'Inside the box', 3: 'Top right' }
+      let version = 1
+      function show(entry) {
+        $('menu').hidden = entry
+        $('entry').hidden = !entry
+        scrollTo(0, 0)
+      }
+      for (const pick of document.querySelectorAll('.pick')) {
+        pick.onclick = () => {
+          version = Number(pick.dataset.v)
+          save.className = 'save ' + { 1: 'wide', 2: '', 3: 'top' }[version]
+          $('slot' + version).append(save)
+          $('text').value = ''
+          show(true)
+        }
+      }
+      $('back').onclick = () => show(false)
+      $('clear').onclick = () => { $('text').value = ''; $('text').focus() }
+      save.onclick = () => {
+        // Leaving the box ends dictation; the short wait lets its last words land before they are read.
+        $('text').blur()
+        setTimeout(() => {
+          $('result').textContent = `${NAMES[version]} saved:\n${$('text').value || '(empty)'}`
+          $('result').hidden = false
+          show(false)
+        }, 150)
+      }
+    </script>
+  </body>
+</html>
