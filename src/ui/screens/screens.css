@@ -235,11 +235,8 @@
   padding-top: 0;
 }
 
-/* Held for a quick start: no text selection, callout or double-tap zoom. */
+/* Tapped fast, it shouldn't zoom the page. */
 .quick-session {
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
   touch-action: manipulation;
 }
 
@@ -548,7 +545,7 @@
   opacity: 0.6;
 }
 
-/* Start session's clock prompt (P2.8). Look: docs/design/figma/start-session.jpg */
+/* The in-game clock boxes (P2.8). Look: docs/design/figma/start-session.jpg */
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -576,14 +573,6 @@
 
 .clock-heading {
   font-weight: var(--weight-semibold);
-}
-
-.clock-badge {
-  padding: 2px var(--space-2);
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--primary);
-  color: var(--primary-strong);
-  font-size: var(--text-sm);
 }
 
 .clock-source,
@@ -673,9 +662,82 @@
   cursor: pointer;
 }
 
-/* End session (P2.9): when it ends and how long it was. */
-.clock-detail {
+/* Stop screen (P2.16) */
+.stop-form {
+  gap: var(--space-4);
+}
+
+/* No room kept for a note here: with it, Done would fall off short phones. */
+.stop-form .clock-note {
+  min-height: 0;
+  margin-bottom: var(--space-3);
+}
+
+.stop-form .clock-row {
+  margin-top: var(--space-3);
+}
+
+/* Short phones (iPhone SE): one line fewer, so Done stays on screen. */
+@media (max-height: 700px) {
+  .stop-form .stop-text {
+    height: calc(2 * var(--text-lg) * var(--leading) + 2 * var(--space-2));
+  }
+}
+
+.stop-session {
   color: var(--text-muted);
+  text-align: center;
+}
+
+.stop-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.stop-text {
+  height: calc(3 * var(--text-lg) * var(--leading) + 2 * var(--space-2));
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  border: 1px solid var(--primary);
+  background: var(--surface-raised);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-lg); /* ≥16px, or iOS zooms in when the box is tapped */
+  line-height: var(--leading);
+  resize: none;
+}
+
+.stop-text::placeholder {
+  color: var(--text-faint);
+}
+
+.stop-confirm {
+  width: 100%;
+}
+
+.stop-confirm[aria-pressed='true'] {
+  border-color: var(--primary);
+  background: var(--primary-glow);
+}
+
+.stop-confirm[aria-pressed='true']::before {
+  content: '✓ ';
+}
+
+.stop-offer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.stop-offer .btn-secondary {
+  flex: none;
 }
 
 /* "Session live" strip above Home's buttons (P2.9). Look: docs/design/figma/home-session-live.jpg */

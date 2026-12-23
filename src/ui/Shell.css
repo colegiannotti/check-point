@@ -68,6 +68,27 @@
   background: var(--surface-raised);
 }
 
+/* No wider than the back arrow in the layout, so the title stays centered. */
+.shell-action {
+  width: var(--tap);
+  height: var(--tap);
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 var(--space-1) 0 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+.shell-action:disabled {
+  opacity: 0.5;
+}
+
 .shell-main {
   flex: 1;
   display: flex;

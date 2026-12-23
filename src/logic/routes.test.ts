@@ -13,8 +13,6 @@ describe('parseRoute', () => {
     expect(parseRoute('#/settings')).toEqual({ screen: 'settings' })
     expect(parseRoute('#/add-game')).toEqual({ screen: 'addGame' })
     expect(parseRoute('#/achievements')).toEqual({ screen: 'achievements' })
-    expect(parseRoute('#/start-session')).toEqual({ screen: 'startSession' })
-    expect(parseRoute('#/end-session')).toEqual({ screen: 'endSession' })
   })
 
   it('ignores a trailing slash and letter case', () => {
@@ -41,6 +39,16 @@ describe('edit entry address', () => {
   it('without an id is New Entry; with extra parts is unknown', () => {
     expect(parseRoute('#/entry/')).toEqual({ screen: 'entry' })
     expect(parseRoute(`#/entry/${entryId}/extra`)).toEqual({ screen: 'home' })
+  })
+})
+
+describe('session addresses', () => {
+  it('carry the session id, so a reload stays on that session', () => {
+    expect(routeHash({ screen: 'startClock', sessionId: 's-1' })).toBe('#/start/s-1')
+    expect(routeHash({ screen: 'stop', sessionId: 's-1' })).toBe('#/stop/s-1')
+    expect(parseRoute('#/start/s-1')).toEqual({ screen: 'startClock', sessionId: 's-1' })
+    expect(parseRoute('#/stop/s-1/')).toEqual({ screen: 'stop', sessionId: 's-1' })
+    expect(parseRoute('#/stop')).toEqual({ screen: 'home' })
   })
 })
 

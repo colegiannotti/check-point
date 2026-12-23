@@ -20,7 +20,7 @@ export type {
 } from './repo'
 export type { GameCommands } from './games'
 export type { EntryEdit, LogEntryCommands, NewEntryInput } from './logEntries'
-export type { SessionCommands } from './sessions'
+export type { FinishedStop, SessionCommands } from './sessions'
 export type { SettingsRepo } from './settings'
 export { createDraftStore } from './drafts'
 export type { DraftStorage, DraftStore } from './drafts'
