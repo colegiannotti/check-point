@@ -1,7 +1,7 @@
 import type { Repos } from '../../data'
 
 // Everything the current-game, playtime and session rules read. Home and the
-// the screens after Start and End load the same set, so they decide from the same
+// screens after Start and End load the same set, so they decide from the same
 // facts.
 export async function loadHomeRecords(repos: Repos) {
   const [games, playthroughs, sessions, entries, clockReadings, settings] = await Promise.all([
