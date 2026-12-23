@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { ENTRY_TYPE_OPTIONS, toggleEntryType, type EntryScreenGame, type LogEntryType } from '../../logic'
+import { LAST_WORDS_MS } from '../lastWords'
 
 // The parts New Entry and Edit Entry share: the game header, the text box and
 // the type chips. The text and type live in the draft store, not here.
@@ -21,9 +22,6 @@ export function EntryGameHeader({ label, game }: { label: string; game: EntryScr
     </div>
   )
 }
-
-/** How long after a tap late words may still arrive from dictation. Too short to notice. */
-const LAST_WORDS_MS = 50
 
 type TextProps = {
   value: string

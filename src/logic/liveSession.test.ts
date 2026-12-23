@@ -31,7 +31,7 @@ const input = (parts: Partial<LiveSessionInput & CurrentGameInput> = {}): LiveSe
 describe('liveSession', () => {
   it('gives whole minutes played (rounded down) and the estimated in-game clock', () => {
     expect(liveSession(input(), at(11, 42, 20))).toEqual({ otherGameTitle: null, elapsedMinutes: 42, estimateMinutes: 642 })
-    // The estimate rounds like Home's playtime and the End screen's prefill, so the three agree.
+    // The estimate rounds like Home's playtime and the stop screen's estimate, so the three agree.
     expect(liveSession(input(), at(11, 42, 50))).toMatchObject({ elapsedMinutes: 42, estimateMinutes: 643 })
   })
 

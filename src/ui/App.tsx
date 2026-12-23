@@ -2,11 +2,11 @@ import type { Route, Screen } from '../logic'
 import { AchievementsScreen } from './screens/AchievementsScreen'
 import { AddGameScreen } from './screens/AddGameScreen'
 import { EditEntryScreen } from './screens/EditEntryScreen'
-import { EndSessionScreen } from './screens/EndSessionScreen'
 import { EntryScreen } from './screens/EntryScreen'
 import { HomeScreen } from './screens/HomeScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
-import { StartSessionScreen } from './screens/StartSessionScreen'
+import { StartClockScreen } from './screens/StartClockScreen'
+import { StopScreen } from './screens/StopScreen'
 import { startNavigation } from './navigation'
 import { SessionWatch } from './SessionWatch'
 import { ToastProvider } from './toast'
@@ -21,13 +21,13 @@ const SCREEN_COMPONENTS: Record<Screen, () => React.JSX.Element> = {
   settings: SettingsScreen,
   addGame: AddGameScreen,
   achievements: AchievementsScreen,
-  startSession: StartSessionScreen,
-  endSession: EndSessionScreen,
 }
 
 function renderScreen(route: Route) {
   // key: a different entry starts a fresh form instead of reusing the old one's text.
   if (route.screen === 'editEntry') return <EditEntryScreen key={route.entryId} entryId={route.entryId} />
+  if (route.screen === 'startClock') return <StartClockScreen key={route.sessionId} sessionId={route.sessionId} />
+  if (route.screen === 'stop') return <StopScreen key={route.sessionId} sessionId={route.sessionId} />
   const ScreenComponent = SCREEN_COMPONENTS[route.screen]
   return <ScreenComponent />
 }
@@ -37,13 +37,10 @@ startNavigation()
 
 function App() {
   const route = useRoute()
-  const writing = route.screen === 'entry' || route.screen === 'editEntry'
+  const writing = ['entry', 'editEntry', 'startClock', 'stop'].includes(route.screen)
   return (
     <ToastProvider>
-      {/* Paused on End session: I'm already ending it, and that screen fixed the end time when it opened. */}
-      <SessionWatch paused={route.screen === 'endSession'} quiet={writing}>
-        {renderScreen(route)}
-      </SessionWatch>
+      <SessionWatch quiet={writing}>{renderScreen(route)}</SessionWatch>
     </ToastProvider>
   )
 }
