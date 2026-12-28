@@ -37,6 +37,7 @@ The spec lives in SPEC.md. Read it before starting a feature, and update it in t
 - Store facts, compute everything else. Never store a value that can be derived from other records (total playtime, scores, session duration, current game, AI summary). AI output may be cached but is disposable.
 - Clock readings and rubric scores are their own records, not fields on Game or Session. Rubric scores snapshot maxPointsAtScoring.
 - Every record: UUID id (never auto-increment), createdAt and updatedAt timestamps, and soft delete via deletedAt. The app will later sync to a server with multiple users.
+- Each rule about what a value may be has one owner: a pure function in `src/logic`. The data layer enforces it on every save; screens show its message and never repeat the rule. Doubtful but possible values need an explicit confirmation (see `clockRule.ts` and `repos.clockReadings.record`).
 - All storage access goes through the data-access layer; UI components never call IndexedDB/Dexie directly.
 - Voice input = the iPhone keyboard's dictation in a text field. Don't add the Web Speech API.
 - Red, orange and yellow are not theme colors; use them only for errors and destructive-action warnings.

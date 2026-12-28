@@ -47,24 +47,25 @@ describe('stopScreen', () => {
     expect(ready()).toEqual({
       kind: 'ready', sessionId: 's', game: { gameId: 'g', title: 'Final Fantasy VII', coverArtUrl: null },
       startedAt: at(20, 20), endedAt: at(20, 20, 42), sessionMinutes: 42, estimateMinutes: 547,
-      lastReading: { minutes: 505, takenAt: at(19, 22) }, clockAtStart: { minutes: 505, estimated: true }, canUndo: true,
+      clockAtStart: { minutes: 505, estimated: true }, canUndo: true,
+      clockCheck: { last: { minutes: 505, takenAt: at(19, 22) }, readAt: at(20, 20, 42), playtime: { nowMinutes: 547, atZeroMinutes: 0 } },
     })
   })
 
   it('opened days later, still goes by what was known when the session ended', () => {
     const later = { sessions: [...input().sessions, session('s2', at(21, 20), at(21, 21))], clockReadings: [reading(at(19, 22), 505), reading(at(21, 21), 900)] }
-    expect(ready(later, at(22, 9))).toMatchObject({ estimateMinutes: 547, lastReading: { minutes: 505 } })
+    expect(ready(later, at(22, 9))).toMatchObject({ estimateMinutes: 547, clockCheck: { last: { minutes: 505 }, playtime: null } })
   })
 
   it('has no estimate after an untimed session, so nothing wrong can be confirmed', () => {
     const untimed = session('u', at(20, 10), at(20, 14, 10), { endState: 'untimed' })
     expect(ready({ sessions: [...input().sessions, untimed] })).toMatchObject({
-      estimateMinutes: null, clockAtStart: null, lastReading: { minutes: 505 },
+      estimateMinutes: null, clockAtStart: null, clockCheck: { last: { minutes: 505 } },
     })
   })
 
   it('has no estimate without an earlier clock time', () => {
-    expect(ready({ clockReadings: [] })).toMatchObject({ estimateMinutes: null, lastReading: null, clockAtStart: null })
+    expect(ready({ clockReadings: [] })).toMatchObject({ estimateMinutes: null, clockCheck: { last: null }, clockAtStart: null })
   })
 
   it('offers Undo only while the session could still be running', () => {
@@ -82,7 +83,7 @@ describe('stopScreen', () => {
 })
 
 describe('stopClock', () => {
-  const fine = { valid: true, impossible: false, shorter: null }
+  const fine = { valid: true, warning: null, shorter: null }
 
   it('empty boxes are fine and give no clock time; 75 minutes is not', () => {
     expect(stopClock(ready(), EMPTY)).toEqual({ ...fine, minutes: null })
@@ -100,15 +101,16 @@ describe('stopClock', () => {
 
   it('offers nothing when the clock gained nothing, went back, or gained more than the timer', () => {
     for (const c of [clock('8', '25'), clock('7', '00'), clock('10', '30')]) {
-      expect(stopClock(ready(), c)).toMatchObject({ shorter: null, impossible: false })
+      expect(stopClock(ready(), c).shorter).toBeNull()
     }
   })
 
-  it('is impossible when it gained more than the real time since the last clock time', () => {
+  it('warns about a clock time that looks wrong', () => {
     // 22h42 of real time since 8:25, plus 5 minutes of slack = 31:12.
-    expect(stopClock(ready(), clock('31', '12')).impossible).toBe(false)
-    expect(stopClock(ready(), clock('31', '13')).impossible).toBe(true)
-    expect(stopClock(ready({ clockReadings: [] }), clock('88', '51')).impossible).toBe(false)
+    expect(stopClock(ready(), clock('31', '12')).warning).toBeNull()
+    expect(stopClock(ready(), clock('31', '13')).warning).toContain('Is it a typo?')
+    expect(stopClock(ready(), clock('8', '24')).warning).toContain('Your last clock time was 8:25.')
+    expect(stopClock(ready({ clockReadings: [] }), clock('88', '51')).warning).toBeNull()
   })
 })
 

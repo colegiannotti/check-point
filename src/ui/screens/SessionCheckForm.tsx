@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import {
+  clockDoubtText,
   formatClock,
   formatDayTime,
   formatPlaytime,
@@ -11,6 +12,7 @@ import {
   type NeedsLength,
   type ReviewPrompt,
 } from '../../logic'
+import { useClockWarning } from '../useClockWarning'
 import { useTapGuard } from '../useTapGuard'
 import { ClockCard } from './ClockCard'
 import { EntryGameHeader } from './EntryFields'
@@ -32,9 +34,9 @@ type Props = {
   /** I just answered No to "Are you still playing?", rather than finding this later. */
   justStopped: boolean
   /** Save the end time (none = keep the one it has), and the clock time if one was given. */
-  onSave: (changes: { endedAt?: string; clockMinutes?: number }) => void
+  onSave: (changes: { endedAt?: string; clockMinutes?: number; clockConfirmed?: boolean }) => void
   /** Keep the session with its length unknown, and the clock time if one was given. */
-  onUntimed: (clockMinutes: number | undefined) => void
+  onUntimed: (clock?: { clockMinutes: number; clockConfirmed: boolean }) => void
   onLater: () => void
   busy: boolean
   error: string | null
@@ -57,11 +59,13 @@ export function SessionCheckForm({ prompt, justStopped, onSave, onUntimed, onLat
   const [now, setNow] = useState(isoNow)
 
   // Tapping Save leaves the clock boxes first, which can bring up the length
-  // question. That tap must not also save without an answer to it.
+  // question or a warning. That tap must not also answer it.
   const guard = useTapGuard(false)
 
   const clockMinutes = parseClock(clock)
   const lengthMinutes = parseClock(length)
+  const warning = useClockWarning(clockMinutes, clockMinutes === null ? null : clockDoubtText(prompt.clockCheck, clockMinutes))
+  const clockConfirmed = warning.shown !== null
   const clockOk = isEmpty(clock) || clockMinutes !== null
 
   const fromClock = clockMinutes === null ? null : playedFromClock(prompt, clockMinutes, now)
@@ -101,13 +105,15 @@ export function SessionCheckForm({ prompt, justStopped, onSave, onUntimed, onLat
       key="clock"
       source={start === null ? undefined : `${start.estimated ? 'About ' : ''}${formatClock(start.minutes)} when you started.`}
       fields={clock}
+      warning={warning.shown}
       onChange={(fields) => {
         setClock(fields)
         setNow(isoNow())
         if (!askLength) setClockDone(false)
       }}
       onLeave={() => {
-        if (!askLength && needsLength !== null) guard.arm()
+        if (warning.pending || (!askLength && needsLength !== null)) guard.arm()
+        if (warning.pending) warning.show()
         setClockDone(true)
       }}
       optional
@@ -120,13 +126,17 @@ export function SessionCheckForm({ prompt, justStopped, onSave, onUntimed, onLat
       className="entry-form"
       onSubmit={(e) => {
         e.preventDefault()
-        if (!canSave) return
-        if (clockOnly) {
-          if (!guard.isStray()) onUntimed(clockMinutes)
+        if (!canSave || guard.isStray()) return
+        if (warning.pending) {
+          guard.arm()
+          warning.show()
+          setClockDone(true)
+        } else if (clockOnly) {
+          onUntimed({ clockMinutes, clockConfirmed })
         } else if (played === null) {
           guard.arm()
           setClockDone(true)
-        } else onSave({ endedAt: played.endedAt, clockMinutes: clockMinutes ?? undefined })
+        } else onSave({ endedAt: played.endedAt, clockMinutes: clockMinutes ?? undefined, clockConfirmed })
       }}
     >
       <EntryGameHeader label={justStopped ? 'Session ended' : 'Forgotten session'} game={prompt.game} />
@@ -163,7 +173,7 @@ export function SessionCheckForm({ prompt, justStopped, onSave, onUntimed, onLat
       )}
       <div className="entry-actions">
         <button type="submit" className="btn-primary clock-start" disabled={!canSave}>
-          {busy ? 'Saving…' : 'Save'}
+          {busy ? 'Saving…' : clockConfirmed ? 'Save anyway' : 'Save'}
         </button>
         {justStopped && (
           <button
@@ -180,7 +190,7 @@ export function SessionCheckForm({ prompt, justStopped, onSave, onUntimed, onLat
             type="button"
             className="btn-secondary"
             disabled={busy}
-            onClick={() => onUntimed(undefined)}
+            onClick={() => onUntimed()}
           >
             Not sure
           </button>

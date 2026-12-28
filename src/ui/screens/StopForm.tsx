@@ -19,22 +19,21 @@ type Props = {
   onChange: (changes: Partial<Pick<StopDraft, 'text' | 'clock' | 'useClockLength'>>) => void
   /** Gets the note as it is once dictation has finished. */
   onDone: (text: string) => void
-  /** The impossible clock time that Done has already warned about. */
-  warnedMinutes: number | null
+  /** What Done has said looks wrong about this clock time. */
+  warning: string | null
   busy: boolean
   error: string | null
 }
 
 // The stop screen's form (P2.16). Display and typing only; StopScreen keeps the
 // draft and does the saving. Look: the "Stopping" mockup of the UX review.
-export function StopForm({ stop, draft, onChange, onDone, warnedMinutes, busy, error }: Props) {
+export function StopForm({ stop, draft, onChange, onDone, warning, busy, error }: Props) {
   const textRef = useRef<HTMLTextAreaElement>(null)
   // What's being saved. Shown while busy, because the draft goes first.
   const [saving, setSaving] = useState<StopDraft | null>(null)
   const shown = busy ? (saving ?? draft) : draft
   const fields = shown?.clock ?? { hours: '', minutes: '' }
   const clock = stopClock(stop, fields)
-  const warned = clock.impossible && clock.minutes === warnedMinutes
   const timed = formatPlaytime(Math.floor(stop.sessionMinutes))
 
   return (
@@ -73,7 +72,7 @@ export function StopForm({ stop, draft, onChange, onDone, warnedMinutes, busy, e
         source={stop.estimateMinutes === null ? undefined : `Should be about ${formatClock(stop.estimateMinutes)}.`}
         fields={fields}
         onChange={(next) => onChange({ clock: next })}
-        latestReadingMinutes={stop.lastReading?.minutes ?? null}
+        warning={warning}
         optional
         showOptional
       >
@@ -108,12 +107,6 @@ export function StopForm({ stop, draft, onChange, onDone, warnedMinutes, busy, e
         </div>
       )}
 
-      {warned && stop.lastReading !== null && clock.minutes !== null && (
-        <p className="form-error" role="alert">
-          That’s {formatPlaytime(clock.minutes - stop.lastReading.minutes)} more than your last clock time (
-          {formatClock(stop.lastReading.minutes)}), and less time than that has passed. Is it a typo?
-        </p>
-      )}
       {error !== null && (
         <p className="form-error" role="alert">
           {error}
@@ -122,7 +115,7 @@ export function StopForm({ stop, draft, onChange, onDone, warnedMinutes, busy, e
 
       <div className="entry-actions">
         <button type="submit" className="btn-primary clock-start" disabled={busy || !clock.valid}>
-          {busy ? 'Saving…' : warned ? 'Save anyway' : 'Done'}
+          {busy ? 'Saving…' : warning !== null ? 'Save anyway' : 'Done'}
         </button>
       </div>
     </form>

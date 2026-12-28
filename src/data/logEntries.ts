@@ -51,7 +51,7 @@ interface Deps {
   games: Repo<'games'>
   playthroughs: Repo<'playthroughs'>
   sessions: Repo<'sessions'>
-  clockReadings: Repo<'clockReadings'>
+  clockReadings: Pick<Repo<'clockReadings'>, 'list'>
   logEntries: Repo<'logEntries'>
   settings: SettingsRepo
   now: () => Timestamp

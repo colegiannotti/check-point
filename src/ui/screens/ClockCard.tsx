@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { clockFields, formatClock, parseClock, stepClock, type ClockFields } from '../../logic'
+import { clockFields, parseClock, stepClock, type ClockFields } from '../../logic'
 
 type Props = {
   /** Default: the in-game clock. */
@@ -8,8 +8,8 @@ type Props = {
   onChange: (fields: ClockFields) => void
   /** Line under the heading: where the number comes from. */
   source?: string
-  /** The last clock reading, to point out a lower one. */
-  latestReadingMinutes?: number | null
+  /** Why this clock time looks wrong, once it's to be shown. */
+  warning?: string | null
   /** Empty boxes are fine: no clock time gets saved. */
   optional?: boolean
   /** Say "Optional" next to the heading. */
@@ -28,7 +28,7 @@ export function ClockCard({
   fields,
   onChange,
   source,
-  latestReadingMinutes = null,
+  warning = null,
   optional = false,
   showOptional = false,
   onLeave,
@@ -72,23 +72,23 @@ export function ClockCard({
       </div>
 
       <p className="clock-note" aria-live="polite">
-        {clockNote(fields, latestReadingMinutes, optional)}
+        {clockNote(fields, optional)}
       </p>
+      {warning !== null && (
+        <p className="form-error" role="alert">
+          {warning}
+        </p>
+      )}
       {children}
     </fieldset>
   )
 }
 
-function clockNote(fields: ClockFields, last: number | null, optional: boolean): string {
-  const minutes = parseClock(fields)
-  if (minutes === null) {
-    if (Number(fields.minutes) > 59) return 'Minutes go from 0 to 59.'
-    if (optional && fields.hours === '' && fields.minutes === '') return ''
-    return 'Enter the hours and minutes.'
-  }
-  return last !== null && minutes < last
-    ? `Lower than your last clock time (${formatClock(last)}). That's fine if you loaded an older save.`
-    : ''
+function clockNote(fields: ClockFields, optional: boolean): string {
+  if (parseClock(fields) !== null) return ''
+  if (Number(fields.minutes) > 59) return 'Minutes go from 0 to 59.'
+  if (optional && fields.hours === '' && fields.minutes === '') return ''
+  return 'Enter the hours and minutes.'
 }
 
 type BoxProps = { label: string; value: string; maxLength: number; onChange: (value: string) => void }

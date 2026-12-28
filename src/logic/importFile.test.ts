@@ -193,6 +193,12 @@ describe('parseImport: refuses bad records', () => {
     ])
   })
 
+  it('a clock time that is not whole minutes from 0 up', () => {
+    const [bad] = problemsOf(editedText((f) => { f.tables.clockReadings[0].inGameMinutes = -5 }))
+    expect(bad).toMatch(/inGameMinutes must be whole minutes, 0 or more \(got -5\)/)
+    expect(problemsOf(editedText((f) => { f.tables.clockReadings[0].inGameMinutes = 1.5 }))).toHaveLength(1)
+  })
+
   it('timestamps not in the exact toISOString() shape (times are compared as text)', () => {
     for (const bad of ['2026-12-16T15:00:00Z', '2026-12-16T10:00:00.000-05:00', '2026-02-30T00:00:00.000Z', 1765897200000]) {
       const text = editedText((f) => (f.tables.sessions[0].startedAt = bad))

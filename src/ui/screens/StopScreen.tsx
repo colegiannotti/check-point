@@ -13,6 +13,7 @@ import {
 } from '../../logic'
 import { goBack } from '../navigation'
 import { Shell } from '../Shell'
+import { useClockWarning } from '../useClockWarning'
 import { useDraftWarning, useStopDrafts } from '../useDrafts'
 import { useTapGuard } from '../useTapGuard'
 import { useToast } from '../useToast'
@@ -32,8 +33,8 @@ export function StopScreen({ sessionId }: { sessionId: Id }) {
   const draft = useStopDrafts().find((d) => d.sessionId === sessionId) ?? null
   const draftWarning = useDraftWarning()
   const [stop, setStop] = useState<ReturnType<typeof stopScreen> | undefined>(undefined)
-  // The impossible clock time Done has warned about; a second Done saves it.
-  const [warnedMinutes, setWarnedMinutes] = useState<number | null>(null)
+  const clock = stop?.kind === 'ready' && draft !== null ? stopClock(stop, draft.clock) : null
+  const warning = useClockWarning(clock?.minutes ?? null, clock?.warning ?? null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -55,16 +56,16 @@ export function StopScreen({ sessionId }: { sessionId: Id }) {
   async function done(ready: StopReady, text: string) {
     change({ text }) // the last dictated words may not be in the draft yet
     const typed = drafts.getStop(sessionId)
-    const clock = typed && stopClock(ready, typed.clock)
-    if (clock?.impossible && clock.minutes !== warnedMinutes) {
-      setWarnedMinutes(clock.minutes)
+    if (warning.pending) {
+      warning.show()
+      guard.arm() // Done turns into Save anyway
       return
     }
     setBusy(true)
     setError(null)
     try {
       const changes = stopChanges(ready, typed)
-      const finished = await repos.sessions.finish(sessionId, changes)
+      const finished = await repos.sessions.finish(sessionId, { ...changes, clockConfirmed: warning.shown !== null })
       drafts.setStop(sessionId, null)
       const minutes = (Date.parse(changes.endedAt ?? ready.endedAt) - Date.parse(ready.startedAt)) / 60_000
       showToast({
@@ -134,7 +135,7 @@ export function StopScreen({ sessionId }: { sessionId: Id }) {
         onDone={(text) => {
           if (!guard.isStray()) void done(stop, text)
         }}
-        warnedMinutes={warnedMinutes}
+        warning={warning.shown}
         busy={busy}
         error={error ?? draftWarning}
       />

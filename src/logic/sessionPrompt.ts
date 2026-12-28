@@ -17,6 +17,7 @@
 // - Once I've played on, the clock has moved past that session and can't tell
 //   its length any more, so only the length is asked for.
 
+import { CLOCK_SLACK_MINUTES, clockCheck, type ClockCheck } from './clockRule'
 import type { EntryScreenGame } from './entryForm'
 import { playthroughPlaytime, sessionStartEstimate } from './playtime'
 import { autoCloseEndTime, isOverdue, isPastAutoClose, nextPromptAt, openSessions } from './sessions'
@@ -25,8 +26,6 @@ import type { ClockReading, Game, Id, Playthrough, Session, SessionEndState, Tim
 const MINUTE_MS = 60_000
 /** Longest single wait. Browser timers over about 24.8 days fire at once instead. */
 const MAX_WAIT_MS = 24 * 60 * MINUTE_MS
-/** How far the clock may run ahead of real time: rounding, and a start clock typed a bit late. */
-export const CLOCK_SLACK_MINUTES = 5
 
 export interface SessionPromptInput {
   games: readonly Game[]
@@ -61,6 +60,8 @@ export interface ReviewPrompt {
   clockAtStart: { minutes: number; estimated: boolean } | null
   /** False once the same run has a later session or clock time: the clock now says nothing about this session. */
   clockTells: boolean
+  /** For checking the clock time while it's typed. */
+  clockCheck: ClockCheck
 }
 
 export type SessionPrompt = StillPlayingPrompt | ReviewPrompt
@@ -98,6 +99,7 @@ export function sessionPrompt(input: SessionPromptInput, now: Timestamp, openedI
       endedAt: session.endedAt,
       clockAtStart: clockAtStart(session, input),
       clockTells: !playedSince(session, input),
+      clockCheck: clockCheck(input, session.playthroughId, { readAt: now, takenAt: session.endedAt }, now),
     }
   }
   return null

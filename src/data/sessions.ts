@@ -23,6 +23,7 @@ import {
   type StopChanges,
   type Timestamp,
 } from '../logic'
+import type { ClockOptions, ClockReadingsRepo } from './clockReadings'
 import { DataIntegrityError, RecordNotFoundError } from './errors'
 import type { Repo } from './repo'
 import type { SettingsRepo } from './settings'
@@ -45,13 +46,14 @@ export interface UntimedSession {
   readingId: Id | null
 }
 
+/** Every call that takes a clock time refuses a doubtful one unless clockConfirmed (clockReadings.ts). */
 export interface SessionCommands {
   /**
    * Start a session on a playthrough now; ends any open session first. Returns
    * the new session. With clockMinutes, also saves that in-game clock reading
    * on it, taken at the session's start time; without, there's no reading.
    */
-  start(playthroughId: Id, options?: { clockMinutes?: number }): Promise<Session>
+  start(playthroughId: Id, options?: { clockMinutes?: number } & ClockOptions): Promise<Session>
   /**
    * End an open session (End Session), at `endedAt` or else now. If its
    * auto-close deadline had passed by then, it gets the auto-close end time and
@@ -59,7 +61,7 @@ export interface SessionCommands {
    * it, taken at the session's end time. A future endedAt is refused. With
    * unchecked, the end time still waits to be checked (reviewAutoClose).
    */
-  end(id: Id, options?: { endedAt?: Timestamp; clockMinutes?: number; unchecked?: boolean }): Promise<Session>
+  end(id: Id, options?: { endedAt?: Timestamp; clockMinutes?: number; unchecked?: boolean } & ClockOptions): Promise<Session>
   /** "Yes, still playing": the next prompt comes due one session max from now. */
   confirmStillPlaying(id: Id): Promise<Session>
   /**
@@ -73,7 +75,7 @@ export interface SessionCommands {
    * its end time, or saves `endedAt` instead, and it stops asking. With
    * clockMinutes, also saves that in-game clock reading at the end time.
    */
-  reviewAutoClose(id: Id, options?: { endedAt?: Timestamp; clockMinutes?: number }): Promise<Session>
+  reviewAutoClose(id: Id, options?: { endedAt?: Timestamp; clockMinutes?: number } & ClockOptions): Promise<Session>
   /** Later: no more pop-ups about this session; Home's row asks instead. */
   postpone(id: Id): Promise<Session>
   /**
@@ -81,17 +83,17 @@ export interface SessionCommands {
    * playtime. With clockMinutes, saves that in-game clock reading, taken at the
    * guessed end time, which makes the total right anyway.
    */
-  markUntimed(id: Id, options?: { clockMinutes?: number }): Promise<UntimedSession>
+  markUntimed(id: Id, options?: { clockMinutes?: number } & ClockOptions): Promise<UntimedSession>
   /** Takes markUntimed back: the session waits for an answer as it did before. */
   undoUntimed(untimed: UntimedSession): Promise<void>
   /** The in-game clock when this session started, answered just after Start. */
-  addStartClock(id: Id, clockMinutes: number): Promise<ClockReading>
+  addStartClock(id: Id, clockMinutes: number, options?: ClockOptions): Promise<ClockReading>
   /**
    * The stop screen's Done, on a session that has ended: its next-session note,
    * a clock time at the end time, and a new end time if the clock's length was
    * chosen. All or nothing. Only what's given is written.
    */
-  finish(id: Id, changes: StopChanges): Promise<FinishedStop>
+  finish(id: Id, changes: StopChanges & ClockOptions): Promise<FinishedStop>
   /** Takes back what finish saved. The session stays ended. */
   undoFinish(finished: FinishedStop): Promise<void>
   /** Undo on End: the session runs on. Refused while another one is running. */
@@ -101,7 +103,7 @@ export interface SessionCommands {
 interface Deps {
   sessions: Repo<'sessions'>
   playthroughs: Repo<'playthroughs'>
-  clockReadings: Repo<'clockReadings'>
+  clockReadings: ClockReadingsRepo
   logEntries: Repo<'logEntries'>
   settings: SettingsRepo
   now: () => Timestamp
@@ -114,12 +116,6 @@ function rule<R>(fn: () => R): R {
     return fn()
   } catch (error) {
     throw new DataIntegrityError(`sessions: ${(error as Error).message}`)
-  }
-}
-
-function checkClockMinutes(clockMinutes: number | undefined): void {
-  if (clockMinutes !== undefined && !(Number.isInteger(clockMinutes) && clockMinutes >= 0)) {
-    throw new DataIntegrityError(`sessions: clock reading must be whole minutes, 0 or more, not ${clockMinutes}`)
   }
 }
 
@@ -149,21 +145,22 @@ export function createSessionCommands(deps: Deps): SessionCommands {
   }
 
   /** Same time as the end, so none of this session counts again on top of the reading. */
-  async function addEndReading({ id, playthroughId }: Session, takenAt: Timestamp, clockMinutes: number | undefined) {
+  async function addEndReading(
+    { id, playthroughId }: Session,
+    takenAt: Timestamp,
+    clockMinutes: number | undefined,
+    options: ClockOptions & { readAt: Timestamp },
+  ) {
     if (clockMinutes === undefined) return null
-    return clockReadings.create({
-      playthroughId,
-      sessionId: id,
-      inGameMinutes: clockMinutes,
-      takenAt,
-      source: 'sessionEnd',
-    })
+    return clockReadings.record(
+      { playthroughId, sessionId: id, inGameMinutes: clockMinutes, takenAt, source: 'sessionEnd' },
+      options,
+    )
   }
 
   return {
-    start(playthroughId, { clockMinutes } = {}) {
+    start(playthroughId, { clockMinutes, clockConfirmed } = {}) {
       return inTransaction(async () => {
-        checkClockMinutes(clockMinutes)
         const { sessionMaxMinutes } = await settings.get()
         const all = await sessions.list()
         const plan = rule(() => planSessionStart(all, now(), sessionMaxMinutes))
@@ -172,28 +169,30 @@ export function createSessionCommands(deps: Deps): SessionCommands {
         if (clockMinutes !== undefined) {
           // Same time as the start: playtime adds session time after the reading,
           // so any difference would be counted wrong.
-          await clockReadings.create({
-            playthroughId,
-            sessionId: session.id,
-            inGameMinutes: clockMinutes,
-            takenAt: session.startedAt,
-            source: 'sessionStart',
-          })
+          await clockReadings.record(
+            {
+              playthroughId,
+              sessionId: session.id,
+              inGameMinutes: clockMinutes,
+              takenAt: session.startedAt,
+              source: 'sessionStart',
+            },
+            { clockConfirmed },
+          )
         }
         return session
       })
     },
 
-    end(id, { endedAt, clockMinutes, unchecked = false } = {}) {
+    end(id, { endedAt, clockMinutes, clockConfirmed, unchecked = false } = {}) {
       return inTransaction(async () => {
-        checkClockMinutes(clockMinutes)
         const time = now()
         checkEndTime(endedAt, time)
         const { sessionMaxMinutes } = await settings.get()
         const session = await getLive(id)
         const end = rule(() => endSession(session, endedAt ?? time, sessionMaxMinutes))
         const ended = await sessions.update(id, { ...end, ...(unchecked && { endState: 'unchecked' }) })
-        await addEndReading(session, end.endedAt, clockMinutes)
+        await addEndReading(session, end.endedAt, clockMinutes, { clockConfirmed, readAt: time })
         return ended
       })
     },
@@ -217,14 +216,15 @@ export function createSessionCommands(deps: Deps): SessionCommands {
       })
     },
 
-    reviewAutoClose(id, { endedAt, clockMinutes } = {}) {
+    reviewAutoClose(id, { endedAt, clockMinutes, clockConfirmed } = {}) {
       return inTransaction(async () => {
-        checkClockMinutes(clockMinutes)
-        checkEndTime(endedAt, now())
+        const time = now()
+        checkEndTime(endedAt, time)
         const session = await getWaiting(id)
         const end = endedAt ?? session.endedAt
         const saved = await sessions.update(id, { endedAt: end, endState: 'known' })
-        await addEndReading(session, end, clockMinutes)
+        // I read the clock now, though it counts from the end time.
+        await addEndReading(session, end, clockMinutes, { clockConfirmed, readAt: time })
         return saved
       })
     },
@@ -236,12 +236,11 @@ export function createSessionCommands(deps: Deps): SessionCommands {
       })
     },
 
-    markUntimed(id, { clockMinutes } = {}) {
+    markUntimed(id, { clockMinutes, clockConfirmed } = {}) {
       return inTransaction(async () => {
-        checkClockMinutes(clockMinutes)
         const session = await getWaiting(id)
         await sessions.update(id, { endState: 'untimed' })
-        const reading = await addEndReading(session, session.endedAt, clockMinutes)
+        const reading = await addEndReading(session, session.endedAt, clockMinutes, { clockConfirmed, readAt: now() })
         return { sessionId: id, endState: session.endState, readingId: reading?.id ?? null }
       })
     },
@@ -253,32 +252,28 @@ export function createSessionCommands(deps: Deps): SessionCommands {
       })
     },
 
-    addStartClock(id, clockMinutes) {
+    addStartClock(id, clockMinutes, { clockConfirmed } = {}) {
       return inTransaction(async () => {
-        checkClockMinutes(clockMinutes)
         const { playthroughId, startedAt } = await getLive(id)
         // Same time as the start, as in start().
-        return clockReadings.create({
-          playthroughId,
-          sessionId: id,
-          inGameMinutes: clockMinutes,
-          takenAt: startedAt,
-          source: 'sessionStart',
-        })
+        return clockReadings.record(
+          { playthroughId, sessionId: id, inGameMinutes: clockMinutes, takenAt: startedAt, source: 'sessionStart' },
+          { clockConfirmed, readAt: now() },
+        )
       })
     },
 
-    finish(id, { note, clockMinutes, endedAt }) {
+    finish(id, { note, clockMinutes, endedAt, clockConfirmed }) {
       return inTransaction(async () => {
         const time = now()
-        checkClockMinutes(clockMinutes)
         checkEndTime(endedAt, time)
         const session = await getLive(id)
         if (session.endedAt === null) throw new DataIntegrityError(`sessions: ${id} hasn't ended`)
         const end = endedAt ?? session.endedAt
         // A length I chose is an answer, also for a session still waiting for one.
         if (end !== session.endedAt) await sessions.update(id, { endedAt: end, endState: 'known' })
-        const reading = await addEndReading(session, end, clockMinutes)
+        // Judged as the stop screen did: by the time the session ended.
+        const reading = await addEndReading(session, end, clockMinutes, { clockConfirmed, readAt: session.endedAt })
 
         let entry: LogEntry | null = null
         if (note !== undefined) {

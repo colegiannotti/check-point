@@ -17,13 +17,14 @@
 
 import type { BaseRecord, Id, Timestamp } from '../logic'
 import type { CheckpointDB, TableName, TableRecords } from './db'
-import { DataIntegrityError, RecordNotFoundError } from './errors'
+import { createClockReadingsRepo, type ClockReadingsRepo } from './clockReadings'
+import { ClockDoubtError, DataIntegrityError, RecordNotFoundError } from './errors'
 import { createGameCommands, type GameCommands } from './games'
 import { createLogEntryCommands, type LogEntryCommands } from './logEntries'
 import { createSessionCommands, type SessionCommands } from './sessions'
 import { createSettingsRepo, type SettingsRepo } from './settings'
 
-export { DataIntegrityError, RecordNotFoundError }
+export { ClockDoubtError, DataIntegrityError, RecordNotFoundError }
 
 // ---------------------------------------------------------------------------
 // Types
@@ -84,7 +85,9 @@ export interface Repo<T extends RecordTable> {
   restore(id: Id): Promise<void>
 }
 
-export type Repos = { [T in RecordTable]: Repo<T> } & {
+export type Repos = { [T in Exclude<RecordTable, 'clockReadings'>]: Repo<T> } & {
+  /** No create or update: record (clockReadings.ts) is the one way in, and checks the clock time. */
+  clockReadings: ClockReadingsRepo
   settings: SettingsRepo
   /** The standard calls plus startPlaying (games.ts). */
   games: Repo<'games'> & GameCommands
@@ -409,7 +412,7 @@ export function createRepos(db: CheckpointDB, options: RepoOptions = {}): Repos 
   const games = makeRepo('games')
   const playthroughs = makeRepo('playthroughs')
   const sessions = makeRepo('sessions')
-  const clockReadings = makeRepo('clockReadings')
+  const clockReadings = createClockReadingsRepo({ clockReadings: makeRepo('clockReadings'), inTransaction })
   const logEntries = makeRepo('logEntries')
 
   return {

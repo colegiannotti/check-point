@@ -30,7 +30,7 @@ afterEach(() => {
 /** The clock said 18:07 a day ago. */
 async function clockKnown() {
   const [playthrough] = await repos.playthroughs.list()
-  await repos.clockReadings.create({
+  await repos.clockReadings.record({
     playthroughId: playthrough.id, sessionId: null, inGameMinutes: 1087, takenAt: ago(24 * 60), source: 'manual',
   })
 }
@@ -201,6 +201,49 @@ test('an impossible clock warns on the first Done and saves on the second', asyn
   await screen.findByRole('alert')
   await tap('Save anyway')
   await waitFor(async () => expect(await readings('sessionEnd')).toMatchObject([{ inGameMinutes: 89 * 60 + 51 }]))
+})
+
+test('a clock lower than the last one warns with the numbers, and fixing it clears the warning', async () => {
+  await running()
+  await openStop()
+  type('Hours', '0')
+  type('Minutes', '30')
+  await tap('Done')
+  expect((await screen.findByRole('alert')).textContent).toContain(
+    'Your last clock time was 18:07. Saving this changes your playtime from 18h 49m to 30m.',
+  )
+  expect(await readings('sessionEnd')).toEqual([])
+  type('Hours', '18')
+  type('Minutes', '49')
+  expect(screen.queryByRole('alert')).toBeNull()
+  await tap('Done')
+  await waitFor(async () => expect(await readings('sessionEnd')).toMatchObject([{ inGameMinutes: 1129 }]))
+})
+
+test('a double tap on Done does not also answer the warning', async () => {
+  await running()
+  await openStop()
+  type('Hours', '0')
+  type('Minutes', '30')
+  await tap('Done')
+  fireEvent.click(await screen.findByRole('button', { name: 'Save anyway' }))
+  await settle()
+  expect(await readings('sessionEnd')).toEqual([])
+  expect(screen.getByRole('alert')).toBeTruthy()
+})
+
+test('the question after Start warns too, when a clock time was saved before', async () => {
+  const session = await running()
+  window.location.hash = `#/start/${session.id}`
+  render(<App />)
+  await screen.findByRole('textbox', { name: 'Hours' })
+  type('Hours', '0')
+  type('Minutes', '30')
+  await tap('Save')
+  expect((await screen.findByRole('alert')).textContent).toContain('Your last clock time was 18:07.')
+  expect(await readings('sessionStart')).toEqual([])
+  await tap('Save anyway')
+  await waitFor(async () => expect(await readings('sessionStart')).toMatchObject([{ inGameMinutes: 30 }]))
 })
 
 test('will not save something that is not a clock time', async () => {

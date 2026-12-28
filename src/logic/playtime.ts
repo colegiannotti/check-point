@@ -185,7 +185,7 @@ function msInside(intervals: readonly Interval[], from: number, to: number): num
 }
 
 /** Oldest first; ties by createdAt, then id, so the order never flips at random. */
-function byTakenAt(a: ClockReading, b: ClockReading): number {
+export function byTakenAt(a: ClockReading, b: ClockReading): number {
   return (
     compare(a.takenAt, b.takenAt) || compare(a.createdAt, b.createdAt) || compare(a.id, b.id)
   )
