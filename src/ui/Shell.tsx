@@ -6,12 +6,14 @@ import './Shell.css'
 type Props = {
   /** Sub-screens get a back arrow and their title; Home gets the app name and the gear. */
   title?: string
+  /** A text button opposite the back arrow (Undo). */
+  action?: { label: string; onClick: () => void; disabled?: boolean }
   children: ReactNode
   /** Stays at the bottom of the screen while the content scrolls (Home's quick actions). */
   bottomBar?: ReactNode
 }
 
-export function Shell({ title, children, bottomBar }: Props) {
+export function Shell({ title, action, children, bottomBar }: Props) {
   const isHome = title === undefined
   return (
     <div className="shell">
@@ -28,6 +30,10 @@ export function Shell({ title, children, bottomBar }: Props) {
           <a className="shell-icon-btn" href={routeHash({ screen: 'settings' })} aria-label="Settings">
             <GearIcon />
           </a>
+        ) : action !== undefined ? (
+          <button type="button" className="shell-action" onClick={action.onClick} disabled={action.disabled}>
+            {action.label}
+          </button>
         ) : (
           <span className="shell-icon-spacer" aria-hidden="true" />
         )}

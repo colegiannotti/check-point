@@ -14,14 +14,14 @@ import { useToast } from './useToast'
 
 const isoNow = () => new Date().toISOString()
 
-export function useSessionPrompt(paused: boolean): SessionPrompt | null {
+export function useSessionPrompt(): SessionPrompt | null {
   const { repos } = getAppData()
   const showToast = useToast()
   const data = useLiveData(async () => ({ records: await loadHomeRecords(repos), readAt: isoNow() }), [repos])
   const [checkedAt, setCheckedAt] = useState(isoNow)
 
   useEffect(() => {
-    if (paused || data === undefined) return
+    if (data === undefined) return
     const { sessions, sessionMaxMinutes } = data.records
     let timer: ReturnType<typeof setTimeout>
     const check = () => {
@@ -46,8 +46,8 @@ export function useSessionPrompt(paused: boolean): SessionPrompt | null {
       clearTimeout(timer)
       document.removeEventListener('visibilitychange', onVisibility)
     }
-  }, [data, paused, repos, showToast])
+  }, [data, repos, showToast])
 
-  if (paused || data === undefined) return null
+  if (data === undefined) return null
   return sessionPrompt(data.records, data.readAt > checkedAt ? data.readAt : checkedAt)
 }

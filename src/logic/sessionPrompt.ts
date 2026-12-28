@@ -22,7 +22,7 @@ const MINUTE_MS = 60_000
 /** Longest single wait. Browser timers over about 24.8 days fire at once instead. */
 const MAX_WAIT_MS = 24 * 60 * MINUTE_MS
 /** How far the clock may run ahead of real time: rounding, and a start clock typed a bit late. */
-const CLOCK_SLACK_MINUTES = 5
+export const CLOCK_SLACK_MINUTES = 5
 
 export interface SessionPromptInput {
   games: readonly Game[]
@@ -51,7 +51,7 @@ export interface ReviewPrompt {
   endedAt: Timestamp
   /**
    * The in-game clock when the session started: the reading taken then, or else
-   * (quick start) an estimate from the last one before it. null = none to go by.
+   * an estimate from the last one before it. null = none to go by.
    */
   clockAtStart: { minutes: number; estimated: boolean } | null
 }
@@ -91,7 +91,8 @@ export function sessionPrompt(input: SessionPromptInput, now: Timestamp): Sessio
   return null
 }
 
-function clockAtStart(session: Session, input: SessionPromptInput): ReviewPrompt['clockAtStart'] {
+/** What the in-game clock said when a session started, going by what was known then. */
+export function clockAtStart(session: Session, input: SessionPromptInput): ReviewPrompt['clockAtStart'] {
   const own = input.clockReadings.find(
     (r) => r.deletedAt === null && r.sessionId === session.id && r.source === 'sessionStart',
   )
@@ -108,7 +109,11 @@ function clockAtStart(session: Session, input: SessionPromptInput): ReviewPrompt
   return { minutes: sessionStartEstimate(session.playthroughId, before, session.startedAt), estimated: true }
 }
 
-function sessionGame(session: Session, { games, playthroughs }: SessionPromptInput): EntryScreenGame | null {
+/** The game a session belongs to, through its playthrough. */
+export function sessionGame(
+  session: Session,
+  { games, playthroughs }: Pick<SessionPromptInput, 'games' | 'playthroughs'>,
+): EntryScreenGame | null {
   const playthrough = playthroughs.find((p) => p.id === session.playthroughId)
   const game = games.find((g) => g.id === playthrough?.gameId)
   return game === undefined ? null : { gameId: game.id, title: game.title, coverArtUrl: game.coverArtUrl }

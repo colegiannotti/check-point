@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { getAppData } from '../../data'
-import { currentGameId, homeDashboard, homeEmptyState, liveSession, openSessions, quickActions, routeHash, waitingNote, type Id, type SessionAction } from '../../logic'
+import { asksStartClock, currentGameId, homeDashboard, homeEmptyState, liveSession, openSessions, quickActions, routeHash, waitingNote, waitingStops, type Id, type SessionAction } from '../../logic'
 import { useLiveData } from '../useLiveData'
-import { useNewDraft } from '../useDrafts'
+import { useNewDraft, useStopDrafts } from '../useDrafts'
 import { useMinuteNow } from '../useMinuteNow'
 import { Shell } from '../Shell'
+import { useTapGuard } from '../useTapGuard'
 import { useToast } from '../useToast'
 import { DashboardCard } from './DashboardCard'
 import { EmptyHomeCard } from './EmptyHomeCard'
@@ -30,6 +31,8 @@ export function HomeScreen() {
   // playtime count up without re-reading the database.
   const minuteNow = useMinuteNow(data ? (openSessions(data.records.sessions)[0]?.startedAt ?? null) : null)
   const waiting = waitingNote(useNewDraft(), data?.records.games ?? [])
+  const stopDrafts = useStopDrafts()
+  const stops = data ? waitingStops(stopDrafts, data.records) : []
   const home = data && homeView(data.records, data.readAt > minuteNow ? data.readAt : minuteNow)
 
   // Start playing saves, then the live query above swaps in the dashboard.
@@ -48,59 +51,48 @@ export function HomeScreen() {
   }
 
   const showToast = useToast()
-  // Start and End open their clock prompts (P2.8, P2.9), which do the saving.
+  const guard = useTapGuard()
   const [sessionBusy, setSessionBusy] = useState(false)
   const [sessionError, setSessionError] = useState<string | null>(null)
-  function openSessionPrompt(action: SessionAction) {
-    if (action.kind === 'unavailable') return
-    window.location.hash = routeHash({ screen: action.kind === 'start' ? 'startSession' : 'endSession' })
-  }
 
-  // Holding End: ends now, with no clock reading. Undo reopens the session.
-  async function quickEnd(action: SessionAction) {
-    if (action.kind !== 'end') return
+  // Start and End save on the tap (P2.16), with Undo. The guard drops the second
+  // tap of a double tap, which would hit End right after Start.
+  async function tapSession(action: SessionAction, records: HomeRecords) {
+    if (action.kind === 'unavailable' || guard.isStray()) return
     setSessionBusy(true)
     setSessionError(null)
     try {
-      const session = await repos.sessions.end(action.sessionId)
-      showToast({
-        message: 'Session ended',
-        actionLabel: 'Undo',
-        onAction: () => {
-          repos.sessions.update(session.id, { endedAt: null, autoClosed: false }).catch((undoError: unknown) => {
-            showToast({ message: `Couldn't undo: ${(undoError as Error).message}` })
-          })
-        },
-      })
+      if (action.kind === 'start') await startSession(action.playthroughId, records)
+      else await endSession(action.sessionId)
     } catch (error) {
-      setSessionError(`Couldn't end the session: ${(error as Error).message}`)
+      setSessionError(`Couldn't ${action.kind} the session: ${(error as Error).message}`)
     } finally {
+      guard.arm()
       setSessionBusy(false)
     }
   }
 
-  // Holding Start: starts now, with no clock reading. The estimate isn't saved
-  // as one, because nobody has looked at it. Undo, since a hold can be a slip.
-  async function quickStart(action: SessionAction) {
-    if (action.kind !== 'start') return
-    setSessionBusy(true)
-    setSessionError(null)
-    try {
-      const session = await repos.sessions.start(action.playthroughId)
-      showToast({
-        message: 'Session started',
-        actionLabel: 'Undo',
-        onAction: () => {
-          repos.sessions.softDelete(session.id).catch((undoError: unknown) => {
-            showToast({ message: `Couldn't undo: ${(undoError as Error).message}` })
-          })
-        },
-      })
-    } catch (error) {
-      setSessionError(`Couldn't start the session: ${(error as Error).message}`)
-    } finally {
-      setSessionBusy(false)
+  async function startSession(playthroughId: Id, records: HomeRecords) {
+    const session = await repos.sessions.start(playthroughId)
+    if (asksStartClock(playthroughId, records.clockReadings)) {
+      window.location.hash = routeHash({ screen: 'startClock', sessionId: session.id })
+      return
     }
+    showToast({
+      message: 'Session started',
+      actionLabel: 'Undo',
+      onAction: () => {
+        repos.sessions.softDelete(session.id).catch((undoError: unknown) => {
+          showToast({ message: `Couldn't undo: ${(undoError as Error).message}` })
+        })
+      },
+    })
+  }
+
+  async function endSession(sessionId: Id) {
+    const session = await repos.sessions.end(sessionId)
+    // Tapped too late, it closed by itself first: the pop-up about that comes up instead.
+    if (!session.autoClosed) window.location.hash = routeHash({ screen: 'stop', sessionId })
   }
 
   return (
@@ -111,9 +103,7 @@ export function HomeScreen() {
             {home.live && <SessionStrip live={home.live} />}
             <QuickActionRow
               actions={home.actions}
-              onSession={() => openSessionPrompt(home.actions.session)}
-              onQuickStart={() => void quickStart(home.actions.session)}
-              onQuickEnd={() => void quickEnd(home.actions.session)}
+              onSession={() => void tapSession(home.actions.session, data.records)}
               busy={sessionBusy}
               error={sessionError}
             />
@@ -121,7 +111,18 @@ export function HomeScreen() {
         )
       }
     >
-      {home !== undefined && waiting !== null && <UnsavedNote note={waiting} />}
+      {home !== undefined && waiting !== null && (
+        <UnsavedNote label="Unsaved note" title={waiting.title} text={waiting.text} href={routeHash({ screen: 'entry' })} />
+      )}
+      {stops.map((s) => (
+        <UnsavedNote
+          key={s.sessionId}
+          label={s.kind === 'note' ? 'Unsaved note' : 'Unsaved clock time'}
+          title={s.title}
+          text={s.text}
+          href={routeHash({ screen: 'stop', sessionId: s.sessionId })}
+        />
+      ))}
       {home === undefined ? (
         <p className="muted">Loading…</p>
       ) : home.kind === 'dashboard' ? (

@@ -193,13 +193,18 @@ test('unanswered for 10 minutes in the background, the question becomes the chec
   expect(await theSession()).toMatchObject({ autoClosed: true })
 })
 
-test('stays quiet on the End session screen, then asks after leaving it', async () => {
-  await sessionStarted(241)
-  window.location.hash = '#/end-session'
+test('an older unchecked session stays quiet on the stop screen, then asks after leaving it', async () => {
+  const old = await sessionStarted(600)
+  await repos.sessions.autoCloseOverdue()
+  const [playthrough] = await repos.playthroughs.list()
+  const session = await repos.sessions.start(playthrough.id)
+  await repos.sessions.end(session.id)
+  window.location.hash = `#/stop/${session.id}`
   render(<App />)
-  await screen.findByRole('textbox', { name: 'Hours' })
+  await screen.findByRole('button', { name: 'Done' })
   await new Promise((r) => setTimeout(r, 50))
   expect(screen.queryByRole('dialog')).toBeNull()
+  expect((await repos.sessions.get(old.id))?.autoClosed).toBe(true)
   act(() => void (window.location.hash = '#/'))
   await popup()
 })

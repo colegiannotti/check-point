@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { clockFields, formatClock, parseClock, stepClock, type ClockFields } from '../../logic'
 
 type Props = {
@@ -7,8 +8,6 @@ type Props = {
   onChange: (fields: ClockFields) => void
   /** Line under the heading: where the number comes from. */
   source?: string
-  /** Small label next to the heading (e.g. "Estimated"). */
-  badge?: string
   /** The last clock reading, to point out a lower one. */
   latestReadingMinutes?: number | null
   /** Empty boxes are fine: no clock time gets saved. */
@@ -17,21 +16,23 @@ type Props = {
   showOptional?: boolean
   /** The boxes and buttons were left, so the numbers in them are finished. */
   onLeave?: () => void
+  /** Under the boxes (the stop screen's "It says 9:07"). */
+  children?: ReactNode
 }
 
-// The in-game clock's two number boxes with − / +. Shared by the Start and End
-// session prompts (ClockForm) and the pop-up that checks a session's end, which
-// also uses it for how long I played.
+// The in-game clock's two number boxes with − / +. Shared by the screens after
+// Start and End, and the pop-up that checks a session's end, which also uses it
+// for how long I played.
 export function ClockCard({
   heading = 'In-game clock',
   fields,
   onChange,
   source,
-  badge,
   latestReadingMinutes = null,
   optional = false,
   showOptional = false,
   onLeave,
+  children,
 }: Props) {
   const minutes = parseClock(fields)
   const step = (delta: number) => {
@@ -51,7 +52,6 @@ export function ClockCard({
           {heading}
           {showOptional && <span className="muted"> · Optional</span>}
         </span>
-        {badge !== undefined && <span className="clock-badge">{badge}</span>}
       </div>
       {source !== undefined && <p className="clock-source">{source}</p>}
 
@@ -74,6 +74,7 @@ export function ClockCard({
       <p className="clock-note" aria-live="polite">
         {clockNote(fields, latestReadingMinutes, optional)}
       </p>
+      {children}
     </fieldset>
   )
 }

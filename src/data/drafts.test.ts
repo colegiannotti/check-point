@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { NewEntryDraft } from '../logic'
+import type { NewEntryDraft, StopDraft } from '../logic'
 import { createDraftStore, type DraftStorage } from './drafts'
 
 function memoryStorage(): DraftStorage & { data: Map<string, string> } {
@@ -62,5 +62,24 @@ describe('draft store', () => {
     blocked.setNew(note)
     expect(blocked.getNew()).toEqual(note)
     expect(blocked.isSafe()).toBe(false)
+  })
+
+  it('keeps one stop draft per session, across a reload', () => {
+    const storage = memoryStorage()
+    const store = createDraftStore(() => storage)
+    const stop = (sessionId: string, text: string): StopDraft => ({
+      sessionId, text, startedAt: '2026-12-22T20:00:00.000Z', clock: { hours: '', minutes: '' }, useClockLength: false,
+    })
+    store.setStop('s1', stop('s1', 'a'))
+    store.setStop('s2', stop('s2', 'b'))
+    store.setStop('s1', stop('s1', 'ab'))
+    expect(store.getStops()).toBe(store.getStops())
+    const reloaded = createDraftStore(() => storage)
+    expect(reloaded.getStop('s1')?.text).toBe('ab')
+    expect(reloaded.getStops()).toHaveLength(2)
+    reloaded.setStop('s1', null)
+    reloaded.setStop('s2', null)
+    expect(reloaded.getStop('s1')).toBeNull()
+    expect(storage.data.size).toBe(0)
   })
 })

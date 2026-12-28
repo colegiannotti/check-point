@@ -381,3 +381,89 @@ describe('end with a clock reading and a set end time', () => {
     expect(await repos.clockReadings.list()).toHaveLength(0)
   })
 })
+
+describe('addStartClock', () => {
+  it('saves the clock time at the session start, so none of the session is counted twice', async () => {
+    const { playthrough } = await seedPlaythrough()
+    const s = await repos.sessions.start(playthrough.id)
+    clock.time = at(19, 2)
+    const reading = await repos.sessions.addStartClock(s.id, 505)
+    expect(reading).toMatchObject({
+      playthroughId: playthrough.id, sessionId: s.id, inGameMinutes: 505, takenAt: at(19), source: 'sessionStart',
+    })
+    await expect(repos.sessions.addStartClock(s.id, 1.5)).rejects.toThrow(DataIntegrityError)
+    await expect(repos.sessions.addStartClock('nope', 5)).rejects.toThrow(RecordNotFoundError)
+  })
+})
+
+describe('finish and undoFinish (the stop screen)', () => {
+  /** A session 19:00 to 20:00, and the stop screen answered at 20:05. */
+  async function ended() {
+    const { game, playthrough } = await seedPlaythrough()
+    const s = await repos.sessions.start(playthrough.id)
+    clock.time = at(20)
+    await repos.sessions.end(s.id)
+    clock.time = at(20, 5)
+    return { game, playthrough, s }
+  }
+
+  it('puts the note and clock time on that session, though it has ended', async () => {
+    const { game, playthrough, s } = await ended()
+    await repos.sessions.finish(s.id, { note: { text: ' Mythril Mine ', startedAt: at(20, 1) }, clockMinutes: 565 })
+    expect(await repos.logEntries.list()).toMatchObject([
+      { gameId: game.id, playthroughId: playthrough.id, sessionId: s.id, text: 'Mythril Mine', type: 'nextSessionNote', loggedAt: at(20, 1) },
+    ])
+    expect(await repos.clockReadings.list()).toMatchObject([
+      { sessionId: s.id, inGameMinutes: 565, takenAt: at(20), source: 'sessionEnd' },
+    ])
+    expect(await repos.sessions.get(s.id)).toMatchObject({ endedAt: at(20) })
+  })
+
+  it('with nothing entered, writes nothing', async () => {
+    const { s } = await ended()
+    await repos.sessions.finish(s.id, {})
+    expect(await repos.logEntries.list()).toEqual([])
+    expect(await repos.clockReadings.list()).toEqual([])
+    expect((await repos.sessions.get(s.id))?.updatedAt).toBe(at(20))
+  })
+
+  it('a chosen length moves the end, and the clock time goes with it', async () => {
+    const { s } = await ended()
+    await repos.sessions.finish(s.id, { clockMinutes: 535, endedAt: at(19, 30) })
+    expect(await repos.sessions.get(s.id)).toMatchObject({ endedAt: at(19, 30) })
+    expect(await repos.clockReadings.list()).toMatchObject([{ takenAt: at(19, 30) }])
+  })
+
+  it('undoFinish takes it all back and keeps the session ended', async () => {
+    const { s } = await ended()
+    const finished = await repos.sessions.finish(s.id, {
+      note: { text: 'Mythril Mine', startedAt: at(20, 1) }, clockMinutes: 535, endedAt: at(19, 30),
+    })
+    await repos.sessions.undoFinish(finished)
+    expect(await repos.logEntries.list()).toEqual([])
+    expect(await repos.clockReadings.list()).toEqual([])
+    expect(await repos.sessions.get(s.id)).toMatchObject({ endedAt: at(20) })
+  })
+
+  it('refuses a running session and a bad clock, and then saves none of it', async () => {
+    const { playthrough, s } = await ended()
+    const note = { text: 'Mythril Mine', startedAt: at(20, 1) }
+    await expect(repos.sessions.finish(s.id, { note, clockMinutes: -1 })).rejects.toThrow(DataIntegrityError)
+    await expect(repos.sessions.finish(s.id, { note, endedAt: at(18) })).rejects.toThrow(DataIntegrityError)
+    const running = await repos.sessions.start(playthrough.id)
+    await expect(repos.sessions.finish(running.id, { note })).rejects.toThrow(/hasn't ended/)
+    expect(await repos.logEntries.list()).toEqual([])
+  })
+})
+
+describe('reopen (Undo on End)', () => {
+  it('makes the session run again, unless another one is running', async () => {
+    const { playthrough } = await seedPlaythrough()
+    const s = await repos.sessions.start(playthrough.id)
+    await repos.sessions.end(s.id)
+    expect(await repos.sessions.reopen(s.id)).toMatchObject({ endedAt: null, autoClosed: false })
+    await repos.sessions.end(s.id)
+    await repos.sessions.start(playthrough.id)
+    await expect(repos.sessions.reopen(s.id)).rejects.toThrow(DataIntegrityError)
+  })
+})

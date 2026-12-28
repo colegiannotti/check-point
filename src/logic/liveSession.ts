@@ -5,15 +5,16 @@
 // strip and the button can't disagree. It counts whole minutes, so it redraws
 // once a minute, when the count changes, rather than every second.
 
-import { currentGameId } from './currentGame'
-import type { StartSessionInput } from './clockPrompt'
+import { currentGameId, type CurrentGameInput } from './currentGame'
 import { sessionDurationMinutes, sessionStartEstimate } from './playtime'
 import { quickActions } from './quickActions'
 import type { Timestamp } from './types'
 
 const MINUTE_MS = 60_000
 
-export type LiveSessionInput = StartSessionInput
+export interface LiveSessionInput extends CurrentGameInput {
+  sessionMaxMinutes: number
+}
 
 export interface LiveSession {
   /** The session's game, only when it isn't the current game (another one is pinned). */

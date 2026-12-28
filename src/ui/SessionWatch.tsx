@@ -6,9 +6,7 @@ import { useSessionPrompt } from './useSessionPrompt'
 import './SessionWatch.css'
 
 type Props = {
-  /** True while a pop-up would get in the way (the End session screen). */
-  paused: boolean
-  /** True while I'm writing a note: old sessions still close, but the questions wait until I leave (P2.15). */
+  /** True while I'm typing (a note, or the screens after Start and End): old sessions still close, but the questions wait until I leave (P2.15). */
   quiet: boolean
   /** The current screen. It stays mounted under a pop-up, so nothing on it is lost. */
   children: ReactNode
@@ -17,9 +15,9 @@ type Props = {
 // The session pop-ups, over whatever screen is showing (P2.10): "Are you still
 // playing?", and checking when a session ended, after No or an auto-close.
 // They have no close button: every one can be answered with a single tap.
-export function SessionWatch({ paused, quiet, children }: Props) {
+export function SessionWatch({ quiet, children }: Props) {
   const { repos } = getAppData()
-  const due = useSessionPrompt(paused)
+  const due = useSessionPrompt()
   const prompt = quiet ? null : due
   // The session I just answered No for: "I just stopped" is a likely answer there.
   const [justStoppedId, setJustStoppedId] = useState<string | null>(null)

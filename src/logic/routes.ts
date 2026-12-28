@@ -5,16 +5,20 @@
 // every path" rule, and a refresh or the home-screen app can't land on a 404.
 // Unknown addresses fall back to Home rather than an error page.
 //
-// One address carries a record: '#/entry/<entry id>' edits that entry, so a
-// reload stays on it. Plain '#/entry' is New Entry.
+// Some addresses carry a record, so a reload stays on it: '#/entry/<entry id>'
+// edits that entry (plain '#/entry' is New Entry), and '#/start/<session id>'
+// and '#/stop/<session id>' are the screens after Start and End.
 
 import type { Id } from './types'
 
-export const SCREENS = ['home', 'entry', 'settings', 'addGame', 'achievements', 'startSession', 'endSession'] as const
+export const SCREENS = ['home', 'entry', 'settings', 'addGame', 'achievements'] as const
 export type Screen = (typeof SCREENS)[number]
 
-/** The screens above need nothing but their name; Edit Entry also needs the entry's id. */
-export type Route = { screen: Screen } | { screen: 'editEntry'; entryId: Id }
+/** The screens above need nothing but their name; the others also need a record's id. */
+export type Route =
+  | { screen: Screen }
+  | { screen: 'editEntry'; entryId: Id }
+  | { screen: 'startClock' | 'stop'; sessionId: Id }
 
 const PATHS: Record<Screen, string> = {
   home: '',
@@ -22,15 +26,16 @@ const PATHS: Record<Screen, string> = {
   settings: 'settings',
   addGame: 'add-game',
   achievements: 'achievements',
-  startSession: 'start-session',
-  endSession: 'end-session',
 }
 
 /** Reads a location hash ('', '#', '#/entry', ...) into a route. */
 export function parseRoute(hash: string): Route {
   const path = hash.replace(/^#/, '').replace(/^\/+|\/+$/g, '')
-  const entryId = /^entry\/([^/]+)$/i.exec(path)?.[1]
-  if (entryId !== undefined) return { screen: 'editEntry', entryId }
+  const [, kind, id] = /^(entry|start|stop)\/([^/]+)$/i.exec(path) ?? []
+  if (id !== undefined) {
+    if (kind.toLowerCase() === 'entry') return { screen: 'editEntry', entryId: id }
+    return { screen: kind.toLowerCase() === 'stop' ? 'stop' : 'startClock', sessionId: id }
+  }
   const screen = SCREENS.find((s) => PATHS[s] === path.toLowerCase())
   return { screen: screen ?? 'home' }
 }
@@ -38,5 +43,7 @@ export function parseRoute(hash: string): Route {
 /** Writes a route as a location hash, for links and navigation. */
 export function routeHash(route: Route): string {
   if (route.screen === 'editEntry') return `#/${PATHS.entry}/${route.entryId}`
+  if (route.screen === 'startClock') return `#/start/${route.sessionId}`
+  if (route.screen === 'stop') return `#/stop/${route.sessionId}`
   return `#/${PATHS[route.screen]}`
 }
