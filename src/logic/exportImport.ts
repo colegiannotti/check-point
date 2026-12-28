@@ -28,8 +28,9 @@ import type {
  * (CLAUDE.md, Gotchas). A test in src/data fails if the two drift apart.
  * 2 = sessions have stillPlayingAt (P1.6).
  * 3 = sessions have endState instead of autoClosed (P2.17).
+ * 4 = notes have doneAt (P2.18).
  */
-export const EXPORT_SCHEMA_VERSION = 3
+export const EXPORT_SCHEMA_VERSION = 4
 
 /** Marks the file as a Checkpoint export, so import can reject any other JSON. */
 export const EXPORT_FORMAT = 'checkpoint-export'

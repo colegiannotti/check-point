@@ -287,6 +287,7 @@ export function createSessionCommands(deps: Deps): SessionCommands {
             loggedAt: note.startedAt < time ? note.startedAt : time,
             text: rule(() => cleanEntryText(note.text)),
             type: 'nextSessionNote',
+            doneAt: null,
           })
         }
         return {

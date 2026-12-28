@@ -27,6 +27,7 @@ const entry: LogEntry = {
   loggedAt: T,
   text: 'Beat the Scorpion',
   type: 'thought',
+  doneAt: null,
 }
 
 type FormProps = Parameters<typeof EditEntryForm>[0]

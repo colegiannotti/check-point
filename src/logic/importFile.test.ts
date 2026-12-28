@@ -64,6 +64,7 @@ const entry = (id: string, extra: Partial<LogEntry> = {}): LogEntry => ({
   loggedAt: T,
   text: 'Aerith!',
   type: 'thought',
+  doneAt: null,
   ...extra,
 })
 const score = (id: string, extra: Partial<RubricScore> = {}): RubricScore => ({
@@ -296,6 +297,7 @@ describe('migrations', () => {
         delete s.endState
         s.autoClosed = false
       }
+      for (const e of f.tables.logEntries) delete e.doneAt
     })
     const file = parseImport(text)
     expect(file.schemaVersion).toBe(EXPORT_SCHEMA_VERSION)
@@ -310,11 +312,26 @@ describe('migrations', () => {
           delete s.endState
           s.autoClosed = autoClosed
         }
+        for (const e of f.tables.logEntries) delete e.doneAt
       })
       const { sessions } = parseImport(text).tables
       expect(sessions.map((s) => s.endState)).toEqual(sessions.map(() => endState))
       expect(sessions.some((s) => 'autoClosed' in s)).toBe(false)
     }
+  })
+
+  it('v3 → v4: notes gain doneAt = null (not done), other fields untouched', () => {
+    const text = editedText((f) => {
+      f.schemaVersion = 3
+      for (const e of f.tables.logEntries) delete e.doneAt
+    })
+    expect(parseImport(text).tables).toEqual(goodTables())
+  })
+
+  it('keeps when a note was done, and refuses a doneAt that is not a time', () => {
+    const done = (value: unknown) => editedText((f) => void (f.tables.logEntries[0].doneAt = value))
+    expect(parseImport(done(T)).tables.logEntries[0].doneAt).toBe(T)
+    expect(problemsOf(done('yes'))).toEqual([expect.stringMatching(/doneAt must be a UTC time/)])
   })
 
   it('a v2 file with a damaged autoClosed is refused, not guessed at', () => {

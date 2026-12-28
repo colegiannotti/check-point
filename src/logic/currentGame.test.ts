@@ -33,7 +33,7 @@ function session(id: string, playthroughId: string, startedAt: string, endedAt: 
 }
 
 function entry(id: string, gameId: string, loggedAt: string, extra: Partial<LogEntry> = {}): LogEntry {
-  return { ...base(id), gameId, playthroughId: null, sessionId: null, loggedAt, text: '', type: null, ...extra }
+  return { ...base(id), gameId, playthroughId: null, sessionId: null, loggedAt, text: '', type: null, doneAt: null, ...extra }
 }
 
 function reading(id: string, playthroughId: string, takenAt: string, extra: Partial<ClockReading> = {}): ClockReading {

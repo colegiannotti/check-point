@@ -169,6 +169,34 @@ describe('edit', () => {
   })
 })
 
+describe('setDone', () => {
+  it('marks a next-session note done now, and takes it back', async () => {
+    await seedGame('Final Fantasy VII')
+    const e = await repos.logEntries.add({ text: 'Mythril Mine', type: 'nextSessionNote' })
+    expect(e.doneAt).toBeNull()
+    clock.time = at(21)
+    expect(await repos.logEntries.setDone(e.id, true)).toMatchObject({ ...e, doneAt: at(21), updatedAt: at(21) })
+    expect(await repos.logEntries.setDone(e.id, false)).toMatchObject({ doneAt: null })
+  })
+
+  it('refuses a note that is not a next-session note, and a deleted one', async () => {
+    await seedGame('Final Fantasy VII')
+    const thought = await repos.logEntries.add({ text: 'Hm', type: 'thought' })
+    await expect(repos.logEntries.setDone(thought.id, true)).rejects.toThrow(DataIntegrityError)
+    const next = await repos.logEntries.add({ text: 'Mythril Mine', type: 'nextSessionNote' })
+    await repos.logEntries.softDelete(next.id)
+    await expect(repos.logEntries.setDone(next.id, true)).rejects.toThrow(RecordNotFoundError)
+  })
+
+  it('an edit that changes the type clears the mark; other edits keep it', async () => {
+    await seedGame('Final Fantasy VII')
+    const e = await repos.logEntries.add({ text: 'Mythril Mine', type: 'nextSessionNote' })
+    await repos.logEntries.setDone(e.id, true)
+    expect(await repos.logEntries.edit(e.id, { text: 'The Mythril Mine', type: 'nextSessionNote' })).toMatchObject({ doneAt: at(19) })
+    expect(await repos.logEntries.edit(e.id, { type: 'thought' })).toMatchObject({ doneAt: null })
+  })
+})
+
 describe('delete + undo', () => {
   it('soft-deletes the entry and restore brings it back unchanged', async () => {
     const ff7 = await seedGame('Final Fantasy VII')

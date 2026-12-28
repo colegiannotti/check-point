@@ -4,6 +4,7 @@ import { AddGameScreen } from './screens/AddGameScreen'
 import { EditEntryScreen } from './screens/EditEntryScreen'
 import { EntryScreen } from './screens/EntryScreen'
 import { HomeScreen } from './screens/HomeScreen'
+import { NotesScreen } from './screens/NotesScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
 import { StartClockScreen } from './screens/StartClockScreen'
 import { StopScreen } from './screens/StopScreen'
@@ -28,6 +29,7 @@ function renderScreen(route: Route) {
   if (route.screen === 'editEntry') return <EditEntryScreen key={route.entryId} entryId={route.entryId} />
   if (route.screen === 'startClock') return <StartClockScreen key={route.sessionId} sessionId={route.sessionId} />
   if (route.screen === 'stop') return <StopScreen key={route.sessionId} sessionId={route.sessionId} />
+  if (route.screen === 'notes') return <NotesScreen gameId={route.gameId} />
   const ScreenComponent = SCREEN_COMPONENTS[route.screen]
   return <ScreenComponent />
 }

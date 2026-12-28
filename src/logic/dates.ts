@@ -1,0 +1,64 @@
+// How dates and ages read on screen. timeZone defaults to the device's own;
+// tests pass one so they give the same answer everywhere.
+
+import type { Timestamp } from './types'
+
+const DAY_MS = 24 * 60 * 60_000
+
+/** The day for display, e.g. "Sun, Dec 20"; the year only when it isn't the current one. */
+export function formatDay(time: Timestamp, now: Timestamp, timeZone?: string): string {
+  return formatDate(time, now, {}, timeZone)
+}
+
+/** Day and time for display, e.g. "Sun, Dec 20, 8:30 PM"; the year only when it isn't the current one. */
+export function formatDayTime(time: Timestamp, now: Timestamp, timeZone?: string): string {
+  return formatDate(time, now, { hour: 'numeric', minute: '2-digit' }, timeZone)
+}
+
+function formatDate(time: Timestamp, now: Timestamp, clock: Intl.DateTimeFormatOptions, timeZone?: string): string {
+  const date = new Date(time)
+  const year = new Intl.DateTimeFormat('en-US', { year: 'numeric', timeZone })
+  const sameYear = year.format(date) === year.format(new Date(now))
+  return new Intl.DateTimeFormat('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    ...(sameYear ? {} : { year: 'numeric' }),
+    ...clock,
+    timeZone,
+  })
+    .format(date)
+    // Some engines put a narrow no-break space before AM/PM.
+    .replace(/\u202f/g, ' ')
+}
+
+/**
+ * Calendar days from `time` to `now`: last night is 1 even if it's only 8 hours
+ * ago. A time in the future (the phone's clock was changed) counts as today.
+ */
+export function daysAgo(time: Timestamp, now: Timestamp, timeZone?: string): number {
+  return Math.max(0, dayNumber(now, timeZone) - dayNumber(time, timeZone))
+}
+
+/** The local calendar day as a count of days, so subtracting two is safe across clock changes. */
+function dayNumber(time: Timestamp, timeZone?: string): number {
+  const parts = new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'numeric', day: 'numeric', timeZone })
+    .formatToParts(new Date(time))
+  const part = (type: string) => Number(parts.find((p) => p.type === type)?.value)
+  return Date.UTC(part('year'), part('month') - 1, part('day')) / DAY_MS
+}
+
+/** An age for display, rounded down: 0 → "today", 1 → "yesterday", 21 → "3 weeks ago". */
+export function formatAgo(days: number): string {
+  if (days <= 0) return 'today'
+  if (days === 1) return 'yesterday'
+  if (days < 7) return `${days} days ago`
+  if (days < 61) return count(days / 7, 'week')
+  if (days < 365) return count(days / 30.44, 'month')
+  return count(days / 365, 'year')
+}
+
+function count(amount: number, unit: string): string {
+  const whole = Math.floor(amount)
+  return `${whole} ${unit}${whole === 1 ? '' : 's'} ago`
+}

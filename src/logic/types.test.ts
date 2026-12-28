@@ -88,6 +88,7 @@ const logEntry = {
   loggedAt: '2026-12-15T15:30:00.000Z',
   text: 'Trailer looks great',
   type: null,
+  doneAt: null,
 } satisfies LogEntry
 
 const category = { ...base, name: 'Combat', displayOrder: 1 } satisfies RubricCategory

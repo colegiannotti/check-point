@@ -17,13 +17,15 @@
 //   blank text is refused.
 // - Editing the session also sets the playthrough to that session's, so the
 //   two links always agree. A session from another game is refused.
+// - Only a next-session note can be marked done. Changing a note's type clears
+//   the mark, since it was about the next step the note no longer is.
 // - A note whose session was deleted reads as "no session" (entrySessionId).
 //
 // Functions take records and the current time as parameters and return the
 // values to store; src/data reads and writes the database.
 
 import { isPastAutoClose } from './sessions'
-import type { Id, LogEntry, Playthrough, Session, Timestamp } from './types'
+import type { Id, LogEntry, LogEntryType, Playthrough, Session, Timestamp } from './types'
 
 /** Where a new entry attaches. Exactly the link fields of a LogEntry. */
 export interface EntryTarget {
@@ -110,6 +112,17 @@ export function planEntrySessionChange(
     throw new Error(`session ${sessionId} belongs to game ${playthrough.gameId}, not ${entry.gameId}`)
   }
   return { playthroughId: session.playthroughId, sessionId }
+}
+
+/** The doneAt to store for marking a note done at `now`, or not done. Throws unless it's a next-session note. */
+export function planEntryDone(entry: LogEntry, done: boolean, now: Timestamp): Pick<LogEntry, 'doneAt'> {
+  if (entry.type !== 'nextSessionNote') throw new Error(`entry ${entry.id} isn't a next-session note`)
+  return { doneAt: done ? now : null }
+}
+
+/** The changes for giving a note this type: a different type also clears the done mark. */
+export function planEntryTypeChange(entry: LogEntry, type: LogEntryType | null): Partial<Pick<LogEntry, 'type' | 'doneAt'>> {
+  return type === entry.type ? {} : { type, doneAt: null }
 }
 
 /**

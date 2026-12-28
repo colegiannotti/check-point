@@ -25,3 +25,10 @@ test('runs no timer with nothing to count', () => {
   renderHook(() => useMinuteNow(null))
   expect(vi.getTimerCount()).toBe(0)
 })
+
+test('with nothing to count, still moves on when the app comes back from the background', () => {
+  const { result } = renderHook(() => useMinuteNow(null))
+  advance(3 * 24 * 60 * 60_000)
+  act(() => void document.dispatchEvent(new Event('visibilitychange')))
+  expect(result.current).toBe('2026-12-23T11:05:00.000Z')
+})

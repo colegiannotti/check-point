@@ -14,6 +14,7 @@ const entry = (extra: Partial<LogEntry> = {}): LogEntry => ({
   loggedAt: T0,
   text: 'Beat the Scorpion',
   type: 'thought',
+  doneAt: null,
   ...extra,
 })
 

@@ -29,7 +29,6 @@ I currently track games in a phone spreadsheet, which is too slow for capturing 
 ## Core features
 
 ### 1. Quick capture (top priority)
-*Changes approved, not built yet: see Approved UX changes (P2.18).*
 - Create a typed or spoken log entry for the current game in a couple of taps.
 - Entries attach to the current game, and to the open session if there is one. **An entry can have no session**; saving one never starts a session on its own.
   - Attaching rules: the note goes to the current game's open session (and that session's playthrough) if there is one; otherwise to the game's open playthrough if it has one; otherwise to the game alone. An open session on a *different* game (another game is pinned) is not attached. A session past its auto-close deadline counts as closed. Text is trimmed at both ends; blank text is refused.
@@ -37,7 +36,8 @@ I currently track games in a phone spreadsheet, which is too slow for capturing 
   - Editing the session also sets the playthrough to that session's; only sessions of the same game can be picked. A note whose session was deleted shows as "no session".
 - Optional entry type: thought, plan note, next-session note.
 - **Edit and delete entries.** Any entry's text, type and session can be edited later. Delete is a soft delete with an Undo toast, since the record isn't erased anyway.
-- **Save feedback:** saving shows a toast, "Saved to [game]", with **Undo** for a few seconds, and the Home dashboard updates immediately (most recent entry, next-session note). Undo soft-deletes the entry and reopens the note with its text; if I've started a newer note, that one stays and the toast offers to put the old entry back. *Possible later polish:* a purple pulse on the dashboard.
+- **Save feedback:** saving shows a toast, "Saved to [game]", with **Undo** for a few seconds, and the Home dashboard updates immediately (last notes, next step). Undo soft-deletes the entry and reopens the note with its text; if I've started a newer note, that one stays and the toast offers to put the old entry back. *Possible later polish:* a purple pulse on the dashboard.
+- **Next step done:** a next-session note can be marked done, with Undo. It stays a note; it only leaves the top of Home. Changing a note's type clears the mark.
 - **Text is never lost.** Every keystroke on New Entry and Edit Entry is kept as a draft on the phone, so Back, a reload or iOS closing the app doesn't lose it.
   - One New Entry draft at a time. It remembers its game and start time. Opening New Entry brings it back, and Home shows an **"Unsaved note"** line that opens it.
   - An unfinished edit is kept per entry, apart from the saved entry until Save. When it's brought back, **Use saved version** drops it (with Undo).
@@ -140,13 +140,7 @@ The pin is **provisional**: I may replace it after real use. Keep it isolated so
 
 ### 7. Approved UX changes (2026-12-22, partly built)
 
-From the UX review. Sections 1 and 2, Screens and Home screen detail describe the app as built today. Each task below moves its part into them when it's built. Built and moved so far: P2.15 (protect the note), P2.16 (start and stop), P2.17 (forgotten sessions; still provisional, revisit in P3.6).
-
-**My notes on Home (P2.18)**
-- A **"Your notes"** card: the last two notes and a link to a list of all of the game's notes. Every note shows its date.
-- The next-session note is at the top of the dashboard as **"Where you left off"**, with its age and a **Done** button. Done keeps the note but takes it off the top.
-- After a week without playing, Home shows "Last played 3 weeks ago".
-- The cover art gets shorter to make room.
+From the UX review. Sections 1 and 2, Screens and Home screen detail describe the app as built today. Each task below moves its part into them when it's built. Built and moved so far: P2.15 (protect the note), P2.16 (start and stop), P2.17 (forgotten sessions; still provisional, revisit in P3.6), P2.18 (notes on Home).
 
 **Two ways to log (P2.19; the picker on a game comes with P4a.5)**
 - **Start and End** (default): the timer, as above.
@@ -161,6 +155,7 @@ From the UX review. Sections 1 and 2, Screens and Home screen detail describe th
 | Log Entry | Text box (keyboard dictation works here) with Clear and Save in its bottom row, optional type. |
 | Start clock | Asks for the in-game clock right after Start, only while the playthrough has no clock time. Skip or Undo. |
 | Stop screen | The session just ended (game, length, end time), "What were you about to do?", the in-game clock, Done and Undo. Opened by End session. |
+| Your notes | All of one game's notes, newest first, each with its day, type and whether its step is done. Tapping one opens Edit Entry; going back returns to the same place in the list. Opened from Home. |
 | Edit Entry | One entry's text, type and session; delete with Undo. Opened by tapping an entry. |
 | Library | All games, filterable by lifecycle stage. Long-press a game to pin it as current. Move games between stages, reorder up next, Add Game (search a game database). |
 | Game Detail | One game's full history: stage, pin toggle, "No tier yet" badge, cover art, playtime (incl. estimated untracked), sessions, clock readings (add/edit), entries timeline grouped by session (entries with no session shown on their own), plan notes, review, rubric scoring, tier, trophy progress. |
@@ -174,10 +169,11 @@ From the UX review. Sections 1 and 2, Screens and Home screen detail describe th
 **Top half — dashboard for the current game:**
 - Above it, only while a new note is typed but not saved: the **"Unsaved note"** line with its game and text
 - Also above it, only while a session was put off with Later: the **"Forgotten session"** row
-- Cover art
+- Cover art, fading out towards the bottom with the title on the faded part
 - Total playtime (and how many untimed sessions it is missing) and session count
-- Most recent entry
-- Latest next-session note, if any (what I meant to do when I picked the game back up)
+- **"Last played 3 weeks ago"**, from a week after I last played. Playing means a session or a clock time, not a note. Hidden while a session runs.
+- **"Where you left off"**: the newest next-session note with its age and a **Done** button, until it's done. An older one doesn't take its place.
+- **"Your notes"**: the last two other notes with their day, and a link to all of them
 - Trophy progress %
 - *Once the AI integration exists:* AI summary of my opinions so far, and rubric categories I haven't written about yet (so I know where to add detail)
 
@@ -244,7 +240,7 @@ The row stays fixed at the bottom of the screen while the dashboard scrolls behi
 - Editable and deletable like any record. A reading can exist with no session.
 
 **Log entry** — belongs to a game; optionally belongs to a playthrough and to a session
-- timestamp, text, optional type (thought | plan note | next-session note)
+- timestamp, text, optional type (thought | plan note | next-session note), when it was marked done (empty = not done; next-session notes only; added in schema version 4)
 - Keeps its own game ID because a note can have no playthrough (e.g. on a watchlist game). When it has one, the playthrough's game must match.
 
 **Rubric category**
@@ -378,6 +374,7 @@ From the Figma mockup (2026-12-17); decide each when its task comes up:
   - *Drafts (2026-12-23, P2.15):* kept in `localStorage`, not the database. Its writes finish before the next line of code runs, so iOS closing the app can't cut one off, and drafts need no schema or export change. The cost: a backup doesn't include an unfinished note. If the phone's storage is full or blocked, the form says so. Dating a note by its start keeps a late save out of the wrong session. After Save or Clear, the app closes the keyboard and waits 50 ms before reading the box, because dictation can deliver its last words after the tap.
   - *One-tap Start and End (2026-12-23, P2.16):* the tap saves, and Undo covers a slip, so nothing needs a hold or a confirmation. A second tap within 0.4 s is ignored, because End appears where Start was. The screens after them carry the session's id in their address (`#/start/<id>`, `#/stop/<id>`), so a reload stays on them. What's typed on the stop screen is a draft like a new note's, one per session. Undo after Done exists because a clock time can't be edited until P4a.6. Reopened later, the stop screen still goes by what was known when the session ended. Cole OK'd.
   - *Forgotten sessions can wait (2026-12-28, P2.17, provisional):* one end-state field replaces the auto-closed flag, because a yes/no flag can't hold four states, and more flags would allow combinations that make no sense (put off and untimed at once). A 0-minute session was ruled out: it stores something untrue. A guess adds no playtime even before I answer, so the total never jumps down when I tap Not sure. Schema and export version 3: an unchecked session still waits after the upgrade. After an answer, taps are ignored for 0.4 s, because the next question can come up in the same place. Cole OK'd.
+- *Notes on Home (2026-12-28, P2.18):* replaces "Next time" and "Last entry" (P2.3). Done stores when, in its own field, rather than changing the note's type: it really was a next step, and that would be lost. Schema and export version 4. The same field could serve plan-note checkboxes (Open questions). Done hides older next steps too, because they are older still. Ages count calendar days, so last night is "yesterday". The cover keeps its size but fades under the title, so it takes about half the room (Cole's idea); the fade is strong enough to read the text on a white cover. Cole OK'd.
 - *Clock times are checked (2026-12-28, P2.20):* typing 0:30 after 8:25 in the forgotten-session pop-up was saved and dropped the playtime to 30m. Each screen had its own version of the check, and none was enforced. Now one rule and one way in, like a C# property with a private setter. Not a clock class with a validating setter: the check needs the earlier clock times, and the database stores plain records. The confirmation isn't stored, because nothing reads it.
   - *Both logging styles:* some games suit a timer and some don't. No separate "sessions off", since "Only when I stop" never nags.
   - *Not taken for now:* moving Add Game earlier, replacing the pin with a game switcher, and replacing Home's Achievements button. I'm only testing PRs so far, not using the app for real.

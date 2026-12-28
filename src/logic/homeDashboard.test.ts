@@ -10,7 +10,6 @@ const base = (id: string) => ({ id, createdAt: T0, updatedAt: T0, deletedAt: nul
 const at = (d: number, h: number, m = 0) =>
   `2026-12-${String(d).padStart(2, '0')}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00.000Z`
 const NOW = at(20, 12)
-const DELETED = { deletedAt: at(19, 0) }
 
 function game(id: string, stage: LifecycleStage = 'playing', extra: Partial<Game> = {}): Game {
   return {
@@ -43,7 +42,7 @@ function reading(id: string, playthroughId: string, takenAt: string, inGameMinut
 }
 
 function entry(id: string, gameId: string, loggedAt: string, extra: Partial<LogEntry> = {}): LogEntry {
-  return { ...base(id), gameId, playthroughId: null, sessionId: null, loggedAt, text: `text ${id}`, type: null, ...extra }
+  return { ...base(id), gameId, playthroughId: null, sessionId: null, loggedAt, text: `text ${id}`, type: null, doneAt: null, ...extra }
 }
 
 function input(parts: Partial<HomeDashboardInput>): HomeDashboardInput {
@@ -58,7 +57,7 @@ function input(parts: Partial<HomeDashboardInput>): HomeDashboardInput {
   }
 }
 
-const dash = (parts: Partial<HomeDashboardInput>) => homeDashboard(input(parts), NOW)
+const dash = (parts: Partial<HomeDashboardInput>) => homeDashboard(input(parts), NOW, 'UTC')
 
 describe('homeDashboard: which game', () => {
   it('is null when there is no current game (empty state)', () => {
@@ -106,65 +105,35 @@ describe('homeDashboard: playtime', () => {
   })
 })
 
-describe('homeDashboard: entries', () => {
-  it('has no entry and no note when the game has none', () => {
-    const d = dash({})
-    expect(d?.latestEntry).toBeNull()
-    expect(d?.nextSessionNote).toBeNull()
-  })
-
-  it('shows the newest entry of the current game only', () => {
-    const d = dash({
-      games: [game('g'), game('h', 'backlog')],
-      entries: [entry('e1', 'g', at(10, 0)), entry('e2', 'g', at(11, 0)), entry('e3', 'h', at(12, 0))],
-    })
-    expect(d?.latestEntry?.id).toBe('e2')
-  })
-
-  it('skips deleted entries', () => {
-    const d = dash({ entries: [entry('e1', 'g', at(10, 0)), entry('e2', 'g', at(11, 0), DELETED)] })
-    expect(d?.latestEntry?.id).toBe('e1')
-  })
-
-  it('shows the latest next-session note, even when a newer thought exists', () => {
+describe('homeDashboard: notes', () => {
+  it('puts the next step on top with its age, and dates the other notes', () => {
     const d = dash({
       entries: [
-        entry('n1', 'g', at(9, 0), { type: 'nextSessionNote' }),
-        entry('n2', 'g', at(10, 0), { type: 'nextSessionNote' }),
-        entry('t', 'g', at(11, 0), { type: 'thought' }),
+        entry('n', 'g', at(10, 9), { type: 'nextSessionNote' }),
+        entry('t', 'g', at(19, 9), { type: 'thought' }),
+        entry('other', 'h', at(19, 9)),
       ],
     })
-    expect(d?.nextSessionNote?.id).toBe('n2')
-    expect(d?.latestEntry?.id).toBe('t')
+    expect(d?.leftOff).toEqual({ id: 'n', text: 'text n', ago: '1 week ago' })
+    expect(d?.recentNotes).toEqual([{ id: 't', text: 'text t', day: 'Sat, Dec 19' }])
+    expect(d?.noteCount).toBe(2)
   })
 
-  it('shows the newest entry once: if it is the next-session note, latest entry is the newest other one', () => {
-    const d = dash({
-      entries: [entry('t', 'g', at(10, 0)), entry('n', 'g', at(11, 0), { type: 'nextSessionNote' })],
-    })
-    expect(d?.nextSessionNote?.id).toBe('n')
-    expect(d?.latestEntry?.id).toBe('t')
+  it('has nothing on top and no notes when the game has none', () => {
+    expect(dash({})).toMatchObject({ leftOff: null, recentNotes: [], noteCount: 0 })
+  })
+})
+
+describe('homeDashboard: last played', () => {
+  const played = (d: number) => dash({ sessions: [session('s', 'p', at(d, 8), at(d, 9))] })?.lastPlayed
+
+  it('shows after a week without playing', () => {
+    expect(played(13)).toBe('1 week ago')
+    expect(played(14)).toBeNull()
   })
 
-  it('has no latest entry when the only entry is the next-session note', () => {
-    const d = dash({ entries: [entry('n', 'g', at(11, 0), { type: 'nextSessionNote' })] })
-    expect(d?.nextSessionNote?.id).toBe('n')
-    expect(d?.latestEntry).toBeNull()
-  })
-
-  it('skips a deleted next-session note', () => {
-    const d = dash({
-      entries: [
-        entry('n1', 'g', at(9, 0), { type: 'nextSessionNote' }),
-        entry('n2', 'g', at(10, 0), { type: 'nextSessionNote', ...DELETED }),
-      ],
-    })
-    expect(d?.nextSessionNote?.id).toBe('n1')
-  })
-
-  it('breaks a loggedAt tie by the lower id so the answer never flips', () => {
-    const d = dash({ entries: [entry('e2', 'g', at(10, 0)), entry('e1', 'g', at(10, 0))] })
-    expect(d?.latestEntry?.id).toBe('e1')
+  it('stays hidden for a game that was never played', () => {
+    expect(dash({ entries: [entry('t', 'g', at(2, 0))] })?.lastPlayed).toBeNull()
   })
 })
 

@@ -143,14 +143,14 @@ test('the note and the confirmed estimate go to the session just ended; Undo bri
   fireEvent.click(screen.getByRole('button', { name: 'It says 18:49' }))
   expect([field('Hours').value, field('Minutes').value]).toEqual(['18', '49'])
   await tap('Done')
-  expect(await screen.findByText('Next time')).toBeTruthy()
+  expect(await screen.findByText(/Where you left off/)).toBeTruthy()
   const [session] = await sessions()
   expect(await notes()).toMatchObject([{ sessionId: id, type: 'nextSessionNote', text: 'Mythril Mine' }])
   expect(await readings('sessionEnd')).toMatchObject([{ sessionId: id, inGameMinutes: 1129, takenAt: session.endedAt }])
   expect(drafts.getStops()).toEqual([])
 
   await tap('Undo')
-  await screen.findByRole('button', { name: 'Done' })
+  await screen.findByRole('textbox', { name: NOTE }) // Home has a Done button too
   expect([field(NOTE).value, field('Hours').value]).toEqual(['Mythril Mine', '18'])
   expect(await notes()).toEqual([])
   expect(await readings('sessionEnd')).toEqual([])

@@ -5,6 +5,10 @@
 //
 // history.length can't tell the two apart: it counts other sites too. So each
 // step carries its number in history.state, which also survives a reload.
+//
+// A step can keep its scroll position there too. The browser restores it by
+// itself, but at once, before a list has been read from the database and is
+// long enough to scroll.
 
 import { routeHash } from '../logic'
 
@@ -13,10 +17,16 @@ export interface NavigatorWindow {
   history: { readonly state: unknown; replaceState(state: unknown, unused: string, url?: string): void; back(): void }
   addEventListener(type: 'hashchange', listener: () => void): void
   dispatchEvent(event: Event): boolean
+  readonly scrollY: number
+  scrollTo(x: number, y: number): void
 }
 
 export interface Navigator {
   goBack(): void
+  /** Keep how far this screen is scrolled, for when I come back to it. */
+  keepScroll(): void
+  /** Scroll back to where I left this screen. A screen opened anew stays at the top. */
+  restoreScroll(): void
 }
 
 export function createNavigator(win: NavigatorWindow): Navigator {
@@ -50,6 +60,13 @@ export function createNavigator(win: NavigatorWindow): Navigator {
         win.history.replaceState({ step: 0 }, '', routeHash({ screen: 'home' }))
         win.dispatchEvent(new Event('hashchange')) // replaceState doesn't send one
       }
+    },
+    keepScroll() {
+      win.history.replaceState({ step, scrollY: win.scrollY }, '')
+    },
+    restoreScroll() {
+      const kept = (win.history.state as { scrollY?: unknown } | null)?.scrollY
+      if (typeof kept === 'number') win.scrollTo(0, kept)
     },
   }
 }

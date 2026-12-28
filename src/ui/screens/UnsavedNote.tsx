@@ -1,3 +1,5 @@
+import { ChevronIcon } from './ChevronIcon'
+
 type Props = {
   /** What it is, e.g. "Unsaved note". */
   label: string
@@ -16,9 +18,7 @@ export function UnsavedNote({ label, title, text, href }: Props) {
       <span className="dash-label">
         {label}
         {title !== null && ` · ${title}`}
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M9 5l7 7-7 7" />
-        </svg>
+        <ChevronIcon />
       </span>
       <span className="unsaved-note-text">{text}</span>
     </a>

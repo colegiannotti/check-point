@@ -353,7 +353,20 @@ describe('schema migrations', () => {
       { id: 'checked', ...stored, stillPlayingAt: null, endState: 'known' },
       { id: 'waiting', ...stored, stillPlayingAt: at(19, 30), endState: 'unchecked' },
     ])
-    expect(current.verno).toBe(3)
+    expect(current.verno).toBe(4)
+    await current.delete()
+  })
+
+  it('version 3: notes get a null doneAt and keep everything else', async () => {
+    const name = `checkpoint-migration-test-${++dbCount}`
+    const note = { id: 'e1', gameId: 'g1', loggedAt: at(20), text: 'Mythril Mine', type: 'nextSessionNote', updatedAt: at(20) }
+    const v3 = new Dexie(name)
+    v3.version(3).stores(SCHEMA_V1)
+    await v3.table('logEntries').add(note)
+    v3.close()
+
+    const current = new CheckpointDB(name)
+    expect(await current.logEntries.get('e1')).toEqual({ ...note, doneAt: null })
     await current.delete()
   })
 })

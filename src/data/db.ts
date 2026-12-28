@@ -23,7 +23,7 @@ import type {
 } from '../logic'
 
 /** Current schema version. Bump EXPORT_SCHEMA_VERSION (src/logic/exportImport.ts) with it; a test checks they match. */
-export const DB_VERSION = 3
+export const DB_VERSION = 4
 
 /** Default database name. Tests pass a unique name so each gets an empty database. */
 export const DB_NAME = 'checkpoint'
@@ -104,6 +104,17 @@ export class CheckpointDB extends Dexie {
           .modify((session: Record<string, unknown>) => {
             session.endState = session.autoClosed === true ? 'unchecked' : 'known'
             delete session.autoClosed
+          }),
+      )
+    // v4 (P2.18): notes gain doneAt. Nothing was marked done before. No index changes.
+    this.version(4)
+      .stores(SCHEMA_V1)
+      .upgrade((tx) =>
+        tx
+          .table('logEntries')
+          .toCollection()
+          .modify((entry: Record<string, unknown>) => {
+            if (entry.doneAt === undefined) entry.doneAt = null
           }),
       )
   }

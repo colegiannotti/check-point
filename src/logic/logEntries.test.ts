@@ -56,6 +56,7 @@ function entry(extra: Partial<LogEntry> = {}): LogEntry {
     loggedAt: at(20),
     text: 'Cloud is weird',
     type: null,
+  doneAt: null,
     ...extra,
   }
 }

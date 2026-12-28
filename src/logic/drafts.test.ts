@@ -57,6 +57,7 @@ const entry: LogEntry = {
   loggedAt: at(20),
   text: 'Beat the Scorpion',
   type: 'thought',
+  doneAt: null,
 }
 
 describe('nextNewDraft', () => {

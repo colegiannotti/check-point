@@ -126,6 +126,7 @@ describe('importJson', () => {
       delete s.endState
       s.autoClosed = true
     }
+    for (const e of v1.tables.logEntries) delete e.doneAt
 
     const target = freshDb()
     await importJson(target, JSON.stringify(v1))

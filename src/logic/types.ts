@@ -196,6 +196,11 @@ export interface LogEntry extends BaseRecord {
   loggedAt: Timestamp
   text: string
   type: LogEntryType | null
+  /**
+   * When I marked a next-session note done; null = not done. Only takes it off
+   * the top of Home: the note itself stays. Added in schema v4 (P2.18).
+   */
+  doneAt: Timestamp | null
 }
 
 export interface RubricCategory extends BaseRecord {
