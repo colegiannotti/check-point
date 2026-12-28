@@ -11,6 +11,7 @@ import {
   type NeedsLength,
   type ReviewPrompt,
 } from '../../logic'
+import { useTapGuard } from '../useTapGuard'
 import { ClockCard } from './ClockCard'
 import { EntryGameHeader } from './EntryFields'
 
@@ -30,10 +31,10 @@ type Props = {
   prompt: ReviewPrompt
   /** I just answered No to "Are you still playing?", rather than finding this later. */
   justStopped: boolean
-  /** Save the end time (none = keep the one it has), and the clock time if one was entered. */
+  /** Save the end time (none = keep the one it has), and the clock time if one was given. */
   onSave: (changes: { endedAt?: string; clockMinutes?: number }) => void
-  /** Keep the session with its length unknown, and the clock time if one was entered. */
-  onNotSure: (clockMinutes: number | undefined) => void
+  /** Keep the session with its length unknown, and the clock time if one was given. */
+  onUntimed: (clockMinutes: number | undefined) => void
   onLater: () => void
   busy: boolean
   error: string | null
@@ -44,7 +45,8 @@ type Props = {
 // clock can't tell or isn't at hand. The boxes start empty: an estimate would
 // include hours that may not have been played. Not sure keeps the session
 // without a length, and Later moves the question to a row on Home (P2.17).
-export function SessionCheckForm({ prompt, justStopped, onSave, onNotSure, onLater, busy, error }: Props) {
+// Only Save uses what's typed; the other buttons are answers of their own.
+export function SessionCheckForm({ prompt, justStopped, onSave, onUntimed, onLater, busy, error }: Props) {
   const start = prompt.clockAtStart
   const [clock, setClock] = useState(EMPTY)
   const [length, setLength] = useState(EMPTY)
@@ -53,6 +55,10 @@ export function SessionCheckForm({ prompt, justStopped, onSave, onNotSure, onLat
   const [lengthOnly, setLengthOnly] = useState(false)
   // Refreshed on every change, so this can sit open for hours.
   const [now, setNow] = useState(isoNow)
+
+  // Tapping Save leaves the clock boxes first, which can bring up the length
+  // question. That tap must not also save without an answer to it.
+  const guard = useTapGuard(false)
 
   const clockMinutes = parseClock(clock)
   const lengthMinutes = parseClock(length)
@@ -66,7 +72,9 @@ export function SessionCheckForm({ prompt, justStopped, onSave, onNotSure, onLat
   const about = !askLength && start?.estimated === true
 
   // With an unfinished "lower" clock, Save asks the follow-up instead of saving.
-  const canSave = clockOk && !busy && (played !== null || (needsLength !== null && !askLength))
+  // Asked for the length too, but only the clock is filled in: that alone still makes the total right.
+  const clockOnly = askLength && clockMinutes !== null && isEmpty(length)
+  const canSave = clockOk && !busy && (played !== null || clockOnly || (needsLength !== null && !askLength))
 
   function switchQuestion() {
     setLengthOnly(!lengthOnly)
@@ -98,7 +106,10 @@ export function SessionCheckForm({ prompt, justStopped, onSave, onNotSure, onLat
         setNow(isoNow())
         if (!askLength) setClockDone(false)
       }}
-      onLeave={() => setClockDone(true)}
+      onLeave={() => {
+        if (!askLength && needsLength !== null) guard.arm()
+        setClockDone(true)
+      }}
       optional
       showOptional={start === null}
     />
@@ -110,8 +121,12 @@ export function SessionCheckForm({ prompt, justStopped, onSave, onNotSure, onLat
       onSubmit={(e) => {
         e.preventDefault()
         if (!canSave) return
-        if (played === null) setClockDone(true)
-        else onSave({ endedAt: played.endedAt, clockMinutes: clockMinutes ?? undefined })
+        if (clockOnly) {
+          if (!guard.isStray()) onUntimed(clockMinutes)
+        } else if (played === null) {
+          guard.arm()
+          setClockDone(true)
+        } else onSave({ endedAt: played.endedAt, clockMinutes: clockMinutes ?? undefined })
       }}
     >
       <EntryGameHeader label={justStopped ? 'Session ended' : 'Forgotten session'} game={prompt.game} />
@@ -123,6 +138,11 @@ export function SessionCheckForm({ prompt, justStopped, onSave, onNotSure, onLat
         <p className="sheet-result" aria-live="polite">
           You played {about && 'about '}
           {formatPlaytime(played.playedMinutes)}, until {formatTimeOfDay(played.endedAt)}.
+        </p>
+      )}
+      {clockOnly && (
+        <p className="sheet-result" aria-live="polite">
+          Saves the clock time. This session’s length stays unknown.
         </p>
       )}
       {askLength && lengthMinutes !== null && fromLength === null && (
@@ -149,8 +169,8 @@ export function SessionCheckForm({ prompt, justStopped, onSave, onNotSure, onLat
           <button
             type="button"
             className="btn-secondary"
-            disabled={busy || !clockOk}
-            onClick={() => onSave({ clockMinutes: clockMinutes ?? undefined })}
+            disabled={busy}
+            onClick={() => onSave({})}
           >
             I just stopped
           </button>
@@ -159,8 +179,8 @@ export function SessionCheckForm({ prompt, justStopped, onSave, onNotSure, onLat
           <button
             type="button"
             className="btn-secondary"
-            disabled={busy || !clockOk}
-            onClick={() => onNotSure(clockMinutes ?? undefined)}
+            disabled={busy}
+            onClick={() => onUntimed(undefined)}
           >
             Not sure
           </button>

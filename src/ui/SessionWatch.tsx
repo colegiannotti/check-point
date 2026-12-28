@@ -74,15 +74,16 @@ export function SessionWatch({ quiet, children }: Props) {
       setJustStoppedId(null) // by the time I come back, "I just stopped" isn't true
     })
 
-  const notSure = (sessionId: string, clockMinutes: number | undefined) =>
+  // Not sure, or Save with only a clock time that can't tell the length.
+  const untimed = (sessionId: string, clockMinutes: number | undefined) =>
     save('save the session', async () => {
-      const untimed = await repos.sessions.markUntimed(sessionId, { clockMinutes })
+      const saved = await repos.sessions.markUntimed(sessionId, { clockMinutes })
       setOpenedId(null)
       showToast({
-        message: 'Saved as an untimed session',
+        message: clockMinutes === undefined ? 'Saved as an untimed session' : 'Clock time saved',
         actionLabel: 'Undo',
         onAction: () => {
-          repos.sessions.undoUntimed(untimed).catch((undoError: unknown) => {
+          repos.sessions.undoUntimed(saved).catch((undoError: unknown) => {
             showToast({ message: `Couldn't undo: ${(undoError as Error).message}` })
           })
         },
@@ -118,7 +119,7 @@ export function SessionWatch({ quiet, children }: Props) {
               setOpenedId(null)
             })
           }
-          onNotSure={(clockMinutes) => void notSure(prompt.sessionId, clockMinutes)}
+          onUntimed={(clockMinutes) => void untimed(prompt.sessionId, clockMinutes)}
           onLater={() => void later(prompt.sessionId)}
           busy={busy}
           error={error}

@@ -89,7 +89,9 @@ The pin is **provisional**: I may replace it after real use. Keep it isolated so
     - The clock at the start is the reading taken then, or without one an estimate (last reading + sessions since), shown as "about".
     - **How long did you play?** is the other way to answer, saving no clock reading. It is asked first, with the clock optional, when there is no earlier reading. It is also asked when the clock can't tell: lower than at the start (an older save), or more than 5 minutes ahead of the time that has passed.
     - **If I've played that run since** (a later session or clock time), the clock has moved on and can't tell, so it only asks how long.
-    - **Not sure** saves the session as untimed: it is kept, but adds no playtime. A clock time I typed is still saved. The toast has Undo.
+    - **Not sure** saves the session as untimed: it is kept, but adds no playtime. The toast has Undo.
+    - **Only Save uses what I typed.** Not sure, Later and "I just stopped" are answers of their own, so they ignore numbers left in the boxes (Cole, 2026-12-28).
+    - **Save with only a clock time** that can't give the length (no earlier clock time, or one that doesn't fit) saves the clock time, which makes the total right, and leaves the session untimed. The pop-up says so.
     - **Later** (provisional) stops the pop-ups about that session. Home shows one row, "Forgotten session", and tapping it asks again. Several share the row ("2 forgotten sessions"), newest first. "Are you still playing?" has no Later, because it closes by itself.
     - An end time is never in the future.
     - The pop-up comes back until I answer it or tap Later. Several unchecked sessions are asked about one at a time, newest first.

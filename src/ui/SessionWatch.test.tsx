@@ -245,16 +245,87 @@ test('with no earlier clock time, asks how long first, with the clock optional',
   expect(await endReadings()).toMatchObject([{ inGameMinutes: 300, takenAt: endedAt }])
 })
 
-test('Not sure still saves a clock time I typed, which makes the total right', async () => {
+test('Not sure never saves what I typed: not a clock time, a length, both, or half of one', async () => {
+  const fills: [string, () => void][] = [
+    ['clock', () => type(CLOCK, '19', '42')],
+    ['length', () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Enter how long I played' }))
+      type(LENGTH, '1', '30')
+    }],
+    ['both', () => {
+      type(CLOCK, '17', '50')
+      type(LENGTH, '1', '15')
+    }],
+    ['not a clock time', () => type(CLOCK, '19', '75')],
+  ]
+  for (const [what, fill] of fills) {
+    const { id } = await sessionStarted(600)
+    const view = render(<App />)
+    await popup()
+    fill()
+    await tap('Not sure')
+    await noPopup()
+    expect((await repos.sessions.get(id))?.endState, what).toBe('untimed')
+    expect(await endReadings(), what).toEqual([])
+    view.unmount()
+    await repos.sessions.softDelete(id)
+    for (const r of await repos.clockReadings.list()) await repos.clockReadings.softDelete(r.id)
+  }
+})
+
+test('Later and "I just stopped" save nothing I typed either', async () => {
+  const { id } = await sessionStarted(242)
+  render(<App />)
+  await tap('No, I stopped')
+  await screen.findByRole('button', { name: 'I just stopped' })
+  const { endedAt } = await theSession()
+  await pause()
+  type(CLOCK, '19', '37')
+  await tap('I just stopped')
+  await noPopup()
+  expect(await theSession()).toMatchObject({ endedAt, endState: 'known' })
+  expect(await endReadings()).toEqual([])
+
+  await repos.sessions.update(id, { endState: 'unchecked' })
+  await popup()
+  await pause()
+  type(CLOCK, '19', '37')
+  await tap('Later')
+  await noPopup()
+  expect(await theSession()).toMatchObject({ endedAt, endState: 'later' })
+  expect(await endReadings()).toEqual([])
+})
+
+test('the Save tap that brings up the length question does not also skip it', async () => {
+  await sessionStarted(600)
+  render(<App />)
+  await popup()
+  type(CLOCK, '17', '50') // lower than at the start; leaving the box asks how long
+  await tap('Save')
+  await new Promise((r) => setTimeout(r, 50))
+  expect(card(LENGTH)).toBeTruthy()
+  expect(await theSession()).toMatchObject({ endState: 'unchecked' })
+  await pause()
+  await tap('Save')
+  await noPopup()
+  expect(await theSession()).toMatchObject({ endState: 'untimed' })
+  expect(await endReadings()).toMatchObject([{ inGameMinutes: 1070 }])
+})
+
+test("Save with only a clock time that can't give the length: total right, session untimed", async () => {
   const { startedAt } = await sessionStarted(600, false)
   render(<App />)
   await popup()
+  expect(saveButton().disabled).toBe(true)
   type(CLOCK, '5', '0')
-  await tap('Not sure')
+  expect(screen.getByText(/length stays unknown/)).toBeTruthy()
+  await tap('Save')
   await noPopup()
+  expect(await theSession()).toMatchObject({ endState: 'untimed' })
   expect(await endReadings()).toMatchObject([{ inGameMinutes: 300, takenAt: plus(startedAt, 250) }])
   expect(await screen.findByText('5h 0m')).toBeTruthy()
   expect(screen.queryByText(/^\+ .*untimed/)).toBeNull()
+  expect(screen.getByText('Clock time saved')).toBeTruthy()
 })
 
 test('unanswered for 10 minutes in the background, the question becomes the check', async () => {
