@@ -30,14 +30,14 @@ export async function seedEverything(repos: Repos, clock: { time: string }, at: 
     outcome: null,
   })
   const session = await repos.sessions.start(playthrough.id)
-  const reading = await repos.clockReadings.create({
+  const reading = await repos.clockReadings.record({
     playthroughId: playthrough.id,
     sessionId: session.id,
     inGameMinutes: 1930,
     takenAt: at(12),
     source: 'sessionStart',
   })
-  const noSessionReading = await repos.clockReadings.create({
+  const noSessionReading = await repos.clockReadings.record({
     playthroughId: playthrough.id,
     sessionId: null,
     inGameMinutes: 1900,

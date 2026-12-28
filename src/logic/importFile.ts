@@ -18,6 +18,7 @@
 // either (e.g. trophy % between 0 and 100). Anything the app itself can save
 // must import again, or a real backup could be refused.
 
+import { isClockMinutes } from './clockRule'
 import {
   EXPORT_FORMAT,
   EXPORT_SCHEMA_VERSION,
@@ -108,6 +109,10 @@ const timestamp: FieldRule = {
   expected: 'a UTC time like 2026-12-16T15:00:00.000Z',
 }
 const number: FieldRule = { ok: (v) => typeof v === 'number' && Number.isFinite(v), expected: 'a number' }
+const clockMinutes: FieldRule = {
+  ok: (v) => typeof v === 'number' && isClockMinutes(v),
+  expected: 'whole minutes, 0 or more',
+}
 const boolean: FieldRule = { ok: (v) => typeof v === 'boolean', expected: 'true or false' }
 const calendarDate: FieldRule = {
   ok: (v) => typeof v === 'string' && CALENDAR_DATE.test(v),
@@ -165,7 +170,7 @@ const FIELD_RULES = {
     ...BASE_FIELDS,
     playthroughId: id,
     sessionId: orNull(id),
-    inGameMinutes: number,
+    inGameMinutes: clockMinutes,
     takenAt: timestamp,
     source: oneOf(CLOCK_READING_SOURCES),
   },

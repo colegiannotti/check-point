@@ -1,8 +1,19 @@
 import { useEffect, useState } from 'react'
 import { getAppData } from '../../data'
-import { parseClock, routeHash, sessionGame, type ClockFields, type EntryScreenGame, type Id } from '../../logic'
+import {
+  clockCheck,
+  clockDoubtText,
+  parseClock,
+  routeHash,
+  sessionGame,
+  type ClockCheck,
+  type ClockFields,
+  type EntryScreenGame,
+  type Id,
+} from '../../logic'
 import { goBack } from '../navigation'
 import { Shell } from '../Shell'
+import { useClockWarning } from '../useClockWarning'
 import { useTapGuard } from '../useTapGuard'
 import { useToast } from '../useToast'
 import { ClockCard } from './ClockCard'
@@ -18,17 +29,23 @@ export function StartClockScreen({ sessionId }: { sessionId: Id }) {
   const guard = useTapGuard()
   // undefined = still reading; null = no such running session.
   const [game, setGame] = useState<EntryScreenGame | null | undefined>(undefined)
+  const [check, setCheck] = useState<ClockCheck | null>(null)
   const [fields, setFields] = useState<ClockFields>({ hours: '', minutes: '' })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const minutes = parseClock(fields)
+  const warning = useClockWarning(minutes, minutes === null || check === null ? null : clockDoubtText(check, minutes))
 
   useEffect(() => {
     let cancelled = false
     void (async () => {
       const records = await loadHomeRecords(repos)
       const session = records.sessions.find((s) => s.id === sessionId && s.endedAt === null)
-      if (!cancelled) setGame(session ? sessionGame(session, records) : null)
+      if (cancelled) return
+      setGame(session ? sessionGame(session, records) : null)
+      if (!session) return
+      const now = new Date().toISOString()
+      setCheck(clockCheck(records, session.playthroughId, { readAt: now, takenAt: session.startedAt }, now))
     })()
     return () => {
       cancelled = true
@@ -55,7 +72,7 @@ export function StartClockScreen({ sessionId }: { sessionId: Id }) {
 
   const save = (clockMinutes: number) =>
     void run('save the clock time', async () => {
-      const reading = await repos.sessions.addStartClock(sessionId, clockMinutes)
+      const reading = await repos.sessions.addStartClock(sessionId, clockMinutes, { clockConfirmed: warning.shown !== null })
       showToast({
         message: 'Clock time saved',
         actionLabel: 'Undo',
@@ -91,13 +108,18 @@ export function StartClockScreen({ sessionId }: { sessionId: Id }) {
         className="entry-form"
         onSubmit={(e) => {
           e.preventDefault()
-          if (minutes !== null && !busy) save(minutes)
+          if (minutes === null || busy) return
+          if (warning.pending) {
+            warning.show()
+            guard.arm() // Save turns into Save anyway
+          } else save(minutes)
         }}
       >
         <EntryGameHeader label="Now playing" game={game} />
         <ClockCard
           source="What does the game say now? Later sessions count on from here."
           fields={fields}
+          warning={warning.shown}
           onChange={setFields}
           optional
           showOptional
@@ -109,7 +131,7 @@ export function StartClockScreen({ sessionId }: { sessionId: Id }) {
         )}
         <div className="entry-actions">
           <button type="submit" className="btn-primary clock-start" disabled={minutes === null || busy}>
-            {busy ? 'Saving…' : 'Save'}
+            {busy ? 'Saving…' : warning.shown !== null ? 'Save anyway' : 'Save'}
           </button>
           <button type="button" className="btn-secondary" disabled={busy} onClick={() => void run('go back', async () => {})}>
             Skip

@@ -111,7 +111,7 @@ export async function seedSampleData(db: CheckpointDB, { now, newId }: SampleDat
     ) => {
       setTime(start)
       const session = await repos.sessions.start(playthroughId)
-      await repos.clockReadings.create({
+      await repos.clockReadings.record({
         playthroughId,
         sessionId: session.id,
         inGameMinutes: clockAtStart,
@@ -126,7 +126,7 @@ export async function seedSampleData(db: CheckpointDB, { now, newId }: SampleDat
       const endTime = new Date(startMs + minutes * MINUTE).toISOString()
       setTime(endTime)
       await repos.sessions.end(session.id)
-      await repos.clockReadings.create({
+      await repos.clockReadings.record({
         playthroughId,
         sessionId: session.id,
         inGameMinutes: clockAtEnd,
@@ -231,7 +231,7 @@ export async function seedSampleData(db: CheckpointDB, { now, newId }: SampleDat
     ])
     // Played without starting a session; clock entered later from Game Detail.
     setTime(at(4))
-    await repos.clockReadings.create({
+    await repos.clockReadings.record({
       playthroughId: ff7Run.id,
       sessionId: null,
       inGameMinutes: 360,

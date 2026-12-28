@@ -7,7 +7,7 @@
 // Other folders import from this file ('../data'), not from the files behind it.
 export { CheckpointDB, DB_NAME, DB_VERSION } from './db'
 export type { TableName, TableRecords } from './db'
-export { createRepos, DataIntegrityError, RecordNotFoundError } from './repo'
+export { ClockDoubtError, createRepos, DataIntegrityError, RecordNotFoundError } from './repo'
 export type {
   LinkField,
   NewRecord,
@@ -18,6 +18,7 @@ export type {
   RepoOptions,
   Repos,
 } from './repo'
+export type { ClockOptions, ClockReadingCommands, ClockReadingsRepo } from './clockReadings'
 export type { GameCommands } from './games'
 export type { EntryEdit, LogEntryCommands, NewEntryInput } from './logEntries'
 export type { FinishedStop, SessionCommands, UntimedSession } from './sessions'

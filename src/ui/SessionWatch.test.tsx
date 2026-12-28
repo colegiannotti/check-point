@@ -17,7 +17,7 @@ async function sessionStarted(minutesAgo: number, withClock = true) {
   const session = await repos.sessions.create({
     playthroughId: playthrough.id, startedAt, endedAt: null, endState: 'known', stillPlayingAt: null,
   })
-  if (withClock) await repos.clockReadings.create({
+  if (withClock) await repos.clockReadings.record({
     playthroughId: playthrough.id, sessionId: session.id, inGameMinutes: 1087, takenAt: startedAt, source: 'sessionStart',
   })
   return session
@@ -224,7 +224,8 @@ test('a clock lower than at the start also asks how long, and saves both', async
   await popup()
   type(CLOCK, '17', '50')
   type(LENGTH, '1', '15')
-  await tap('Save')
+  await pause()
+  await tap('Save anyway')
   await noPopup()
   const endedAt = plus(startedAt, 75)
   expect(await theSession()).toMatchObject({ endedAt })
@@ -300,16 +301,55 @@ test('the Save tap that brings up the length question does not also skip it', as
   await sessionStarted(600)
   render(<App />)
   await popup()
-  type(CLOCK, '17', '50') // lower than at the start; leaving the box asks how long
-  await tap('Save')
+  type(CLOCK, '17', '50') // lower than at the start; leaving the box asks how long, and warns
+  await tap('Save anyway')
   await new Promise((r) => setTimeout(r, 50))
   expect(card(LENGTH)).toBeTruthy()
   expect(await theSession()).toMatchObject({ endState: 'unchecked' })
   await pause()
-  await tap('Save')
+  await tap('Save anyway')
   await noPopup()
   expect(await theSession()).toMatchObject({ endState: 'untimed' })
   expect(await endReadings()).toMatchObject([{ inGameMinutes: 1070 }])
+})
+
+test('0:30 after 18:07 is never saved without a warning first, however Save is reached', async () => {
+  await sessionStarted(600)
+  render(<App />)
+  await popup()
+  // Return on the keyboard: the boxes are never left.
+  const boxes = within(screen.getByRole('group', { name: CLOCK }))
+  fireEvent.change(boxes.getByRole('textbox', { name: 'Hours' }), { target: { value: '0' } })
+  fireEvent.change(boxes.getByRole('textbox', { name: 'Minutes' }), { target: { value: '30' } })
+  expect(screen.queryByRole('alert')).toBeNull() // not while typing
+  await tap('Save')
+  expect(screen.getByRole('alert').textContent).toContain(
+    'Your last clock time was 18:07. Saving this changes your playtime from 18h 7m to 30m.',
+  )
+  expect(await endReadings()).toEqual([])
+  // Another wrong time is a new question; a right one ends it.
+  type(CLOCK, '88', '51')
+  expect(screen.getByRole('alert').textContent).toContain('Is it a typo?')
+  type(CLOCK, '19', '7')
+  expect(screen.queryByRole('alert')).toBeNull()
+  await pause()
+  await tap('Save')
+  await noPopup()
+  expect(await endReadings()).toMatchObject([{ inGameMinutes: 1147 }])
+})
+
+test('warns after an untimed session too, when the length was asked for first', async () => {
+  const { id } = await sessionStarted(1200)
+  await repos.sessions.autoCloseOverdue()
+  await repos.sessions.markUntimed(id)
+  const [playthrough] = await repos.playthroughs.list()
+  await repos.sessions.create({ playthroughId: playthrough.id, startedAt: ago(600), endedAt: null, endState: 'known', stillPlayingAt: null })
+  render(<App />)
+  await popup()
+  type(CLOCK, '0', '30')
+  await tap('Save anyway') // the same tap that left the box
+  expect(screen.getByRole('alert')).toBeTruthy()
+  expect(await endReadings()).toEqual([])
 })
 
 test("Save with only a clock time that can't give the length: total right, session untimed", async () => {

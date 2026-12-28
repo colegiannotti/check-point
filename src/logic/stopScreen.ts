@@ -8,16 +8,15 @@
 //   the session. It never changes it by itself: some clocks pause in menus.
 //   One that gained more offers nothing: that's play I didn't record, which
 //   playtime already counts as untracked.
-// - A clock that gained more than the real time since the last clock time can't
-//   be right, so it gets a warning (not a refusal: the earlier one may be the
-//   wrong one).
+// - A clock time that looks wrong gets a warning first (clockRule.ts).
 // - Everything goes by what was known when the session ended, because the
 //   screen can be reopened later from Home's "Unsaved note" line.
 
 import { formatClock, parseClock, type ClockFields } from './clockPrompt'
+import { CLOCK_SLACK_MINUTES, clockCheck, clockDoubtText, type ClockCheck } from './clockRule'
 import { canSaveEntry, type EntryScreenGame } from './entryForm'
 import { playthroughPlaytime } from './playtime'
-import { CLOCK_SLACK_MINUTES, clockAtStart, playedFromLength, sessionGame, type ReviewPrompt, type SessionPromptInput } from './sessionPrompt'
+import { clockAtStart, playedFromLength, sessionGame, type ReviewPrompt, type SessionPromptInput } from './sessionPrompt'
 import { isPastAutoClose, openSessions } from './sessions'
 import type { ClockReading, Id, Timestamp } from './types'
 
@@ -40,7 +39,8 @@ export interface StopReady {
   sessionMinutes: number
   /** What the clock should say, in whole minutes. null = no earlier clock time to go by, or an untimed session since. */
   estimateMinutes: number | null
-  lastReading: { minutes: number; takenAt: Timestamp } | null
+  /** For checking the clock time while it's typed. */
+  clockCheck: ClockCheck
   clockAtStart: ReviewPrompt['clockAtStart']
   /** False once the session would have closed by itself, or another one is running. */
   canUndo: boolean
@@ -60,9 +60,6 @@ export function stopScreen(input: StopScreenInput, sessionId: Id, now: Timestamp
     clockReadings: input.clockReadings.filter((r) => Date.parse(r.takenAt) <= end),
   }
   const { latestReadingMinutes, minutesSinceLatestReading, untimedCount } = playthroughPlaytime(playthroughId, known, endedAt)
-  const takenAt = known.clockReadings
-    .filter((r) => r.playthroughId === playthroughId && r.deletedAt === null)
-    .reduce((latest, r) => (r.takenAt > latest ? r.takenAt : latest), '')
   return {
     kind: 'ready',
     sessionId,
@@ -72,7 +69,7 @@ export function stopScreen(input: StopScreenInput, sessionId: Id, now: Timestamp
     sessionMinutes: (end - Date.parse(startedAt)) / MINUTE_MS,
     estimateMinutes:
       latestReadingMinutes === null || untimedCount > 0 ? null : Math.round(latestReadingMinutes + minutesSinceLatestReading),
-    lastReading: latestReadingMinutes === null ? null : { minutes: latestReadingMinutes, takenAt },
+    clockCheck: clockCheck(input, playthroughId, { readAt: endedAt }, now),
     clockAtStart: clockAtStart(session, input),
     canUndo:
       openSessions(input.sessions).length === 0 &&
@@ -112,8 +109,8 @@ export interface StopClock {
   valid: boolean
   /** The clock time, or null when there is none. */
   minutes: number | null
-  /** It gained more than the real time since the last clock time. */
-  impossible: boolean
+  /** Why it looks wrong (clockRule.ts), or null. */
+  warning: string | null
   /** The session length to offer instead of the timer's, or null. */
   shorter: { minutes: number; estimated: boolean } | null
 }
@@ -121,15 +118,13 @@ export interface StopClock {
 /** What the clock boxes mean for this session. */
 export function stopClock(stop: StopReady, fields: ClockFields): StopClock {
   const minutes = parseClock(fields)
-  if (minutes === null) return { valid: clockEmpty(fields), minutes, impossible: false, shorter: null }
+  if (minutes === null) return { valid: clockEmpty(fields), minutes, warning: null, shorter: null }
 
-  const { lastReading: last, clockAtStart: start } = stop
-  const possible = last === null ? Infinity : (Date.parse(stop.endedAt) - Date.parse(last.takenAt)) / MINUTE_MS
-  const impossible = last !== null && minutes - last.minutes > possible + CLOCK_SLACK_MINUTES
-
+  const { clockAtStart: start } = stop
   const gained = start === null ? 0 : minutes - start.minutes
   const less = gained > 0 && Math.floor(stop.sessionMinutes) - gained > CLOCK_SLACK_MINUTES
-  return { valid: true, minutes, impossible, shorter: less && start ? { minutes: gained, estimated: start.estimated } : null }
+  const warning = clockDoubtText(stop.clockCheck, minutes)
+  return { valid: true, minutes, warning, shorter: less && start ? { minutes: gained, estimated: start.estimated } : null }
 }
 
 /** What Done saves on top of the ended session. Nothing entered = {}. */
