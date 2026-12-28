@@ -11,6 +11,7 @@ import {
   type NeedsLength,
   type ReviewPrompt,
 } from '../../logic'
+import { useTapGuard } from '../useTapGuard'
 import { ClockCard } from './ClockCard'
 import { EntryGameHeader } from './EntryFields'
 
@@ -19,7 +20,8 @@ const isEmpty = (f: ClockFields) => f.hours.trim() === '' && f.minutes.trim() ==
 const isoNow = () => new Date().toISOString()
 
 /** Line on the length card: why it's asking. */
-const WHY_LENGTH: Record<NeedsLength, string> = {
+const WHY_LENGTH: Record<NeedsLength | 'playedOn', string> = {
+  playedOn: 'You’ve played since, so the clock can’t tell. A rough guess is fine.',
   noStart: 'A rough guess is fine.',
   lower: 'The clock is lower than when you started.',
   tooLong: 'The clock gained more time than has passed.',
@@ -29,8 +31,11 @@ type Props = {
   prompt: ReviewPrompt
   /** I just answered No to "Are you still playing?", rather than finding this later. */
   justStopped: boolean
-  /** Save the end time (none = keep the one it has), and the clock time if one was entered. */
+  /** Save the end time (none = keep the one it has), and the clock time if one was given. */
   onSave: (changes: { endedAt?: string; clockMinutes?: number }) => void
+  /** Keep the session with its length unknown, and the clock time if one was given. */
+  onUntimed: (clockMinutes: number | undefined) => void
+  onLater: () => void
   busy: boolean
   error: string | null
 }
@@ -38,8 +43,10 @@ type Props = {
 // Checking when a session ended (P2.10). It asks for the in-game clock, which
 // can be looked up, and works out the end time; or how long I played, when the
 // clock can't tell or isn't at hand. The boxes start empty: an estimate would
-// include hours that may not have been played.
-export function SessionCheckForm({ prompt, justStopped, onSave, busy, error }: Props) {
+// include hours that may not have been played. Not sure keeps the session
+// without a length, and Later moves the question to a row on Home (P2.17).
+// Only Save uses what's typed; the other buttons are answers of their own.
+export function SessionCheckForm({ prompt, justStopped, onSave, onUntimed, onLater, busy, error }: Props) {
   const start = prompt.clockAtStart
   const [clock, setClock] = useState(EMPTY)
   const [length, setLength] = useState(EMPTY)
@@ -49,19 +56,25 @@ export function SessionCheckForm({ prompt, justStopped, onSave, busy, error }: P
   // Refreshed on every change, so this can sit open for hours.
   const [now, setNow] = useState(isoNow)
 
+  // Tapping Save leaves the clock boxes first, which can bring up the length
+  // question. That tap must not also save without an answer to it.
+  const guard = useTapGuard(false)
+
   const clockMinutes = parseClock(clock)
   const lengthMinutes = parseClock(length)
   const clockOk = isEmpty(clock) || clockMinutes !== null
 
   const fromClock = clockMinutes === null ? null : playedFromClock(prompt, clockMinutes, now)
   const needsLength = fromClock !== null && 'needsLength' in fromClock ? fromClock.needsLength : null
-  const askLength = start === null || lengthOnly || (needsLength !== null && clockDone)
+  const askLength = start === null || !prompt.clockTells || lengthOnly || (needsLength !== null && clockDone)
   const fromLength = lengthMinutes === null ? null : playedFromLength(prompt, lengthMinutes, now)
   const played = askLength ? fromLength : fromClock !== null && 'endedAt' in fromClock ? fromClock : null
   const about = !askLength && start?.estimated === true
 
   // With an unfinished "lower" clock, Save asks the follow-up instead of saving.
-  const canSave = clockOk && !busy && (played !== null || (needsLength !== null && !askLength))
+  // Asked for the length too, but only the clock is filled in: that alone still makes the total right.
+  const clockOnly = askLength && clockMinutes !== null && isEmpty(length)
+  const canSave = clockOk && !busy && (played !== null || clockOnly || (needsLength !== null && !askLength))
 
   function switchQuestion() {
     setLengthOnly(!lengthOnly)
@@ -74,7 +87,7 @@ export function SessionCheckForm({ prompt, justStopped, onSave, busy, error }: P
     <ClockCard
       key="length"
       heading="How long did you play?"
-      source={WHY_LENGTH[needsLength ?? 'noStart']}
+      source={WHY_LENGTH[prompt.clockTells ? (needsLength ?? 'noStart') : 'playedOn']}
       fields={length}
       onChange={(fields) => {
         setLength(fields)
@@ -83,7 +96,7 @@ export function SessionCheckForm({ prompt, justStopped, onSave, busy, error }: P
       optional
     />
   )
-  const clockCard = !lengthOnly && (
+  const clockCard = prompt.clockTells && !lengthOnly && (
     <ClockCard
       key="clock"
       source={start === null ? undefined : `${start.estimated ? 'About ' : ''}${formatClock(start.minutes)} when you started.`}
@@ -93,7 +106,10 @@ export function SessionCheckForm({ prompt, justStopped, onSave, busy, error }: P
         setNow(isoNow())
         if (!askLength) setClockDone(false)
       }}
-      onLeave={() => setClockDone(true)}
+      onLeave={() => {
+        if (!askLength && needsLength !== null) guard.arm()
+        setClockDone(true)
+      }}
       optional
       showOptional={start === null}
     />
@@ -105,8 +121,12 @@ export function SessionCheckForm({ prompt, justStopped, onSave, busy, error }: P
       onSubmit={(e) => {
         e.preventDefault()
         if (!canSave) return
-        if (played === null) setClockDone(true)
-        else onSave({ endedAt: played.endedAt, clockMinutes: clockMinutes ?? undefined })
+        if (clockOnly) {
+          if (!guard.isStray()) onUntimed(clockMinutes)
+        } else if (played === null) {
+          guard.arm()
+          setClockDone(true)
+        } else onSave({ endedAt: played.endedAt, clockMinutes: clockMinutes ?? undefined })
       }}
     >
       <EntryGameHeader label={justStopped ? 'Session ended' : 'Forgotten session'} game={prompt.game} />
@@ -120,12 +140,17 @@ export function SessionCheckForm({ prompt, justStopped, onSave, busy, error }: P
           {formatPlaytime(played.playedMinutes)}, until {formatTimeOfDay(played.endedAt)}.
         </p>
       )}
+      {clockOnly && (
+        <p className="sheet-result" aria-live="polite">
+          Saves the clock time. This session’s length stays unknown.
+        </p>
+      )}
       {askLength && lengthMinutes !== null && fromLength === null && (
         <p className="sheet-problem" role="alert">
           That’s longer than the time since you started.
         </p>
       )}
-      {start !== null && needsLength === null && (
+      {start !== null && prompt.clockTells && needsLength === null && (
         <button type="button" className="sheet-link" onClick={switchQuestion}>
           {lengthOnly ? 'Use the in-game clock' : 'Enter how long I played'}
         </button>
@@ -140,16 +165,29 @@ export function SessionCheckForm({ prompt, justStopped, onSave, busy, error }: P
         <button type="submit" className="btn-primary clock-start" disabled={!canSave}>
           {busy ? 'Saving…' : 'Save'}
         </button>
-        <button
-          type="button"
-          className="btn-secondary"
-          disabled={busy || !clockOk}
-          onClick={() => onSave({ clockMinutes: clockMinutes ?? undefined })}
-        >
-          {justStopped
-            ? 'I just stopped'
-            : `Not sure, keep ${formatPlaytime(Math.floor((Date.parse(prompt.endedAt) - Date.parse(prompt.startedAt)) / 60_000))}`}
-        </button>
+        {justStopped && (
+          <button
+            type="button"
+            className="btn-secondary"
+            disabled={busy}
+            onClick={() => onSave({})}
+          >
+            I just stopped
+          </button>
+        )}
+        <div className="sheet-choices">
+          <button
+            type="button"
+            className="btn-secondary"
+            disabled={busy}
+            onClick={() => onUntimed(undefined)}
+          >
+            Not sure
+          </button>
+          <button type="button" className="btn-secondary" disabled={busy} onClick={onLater}>
+            Later
+          </button>
+        </div>
       </div>
     </form>
   )

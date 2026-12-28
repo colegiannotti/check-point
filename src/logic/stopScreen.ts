@@ -38,7 +38,7 @@ export interface StopReady {
   endedAt: Timestamp
   /** The session's length (decimal minutes). */
   sessionMinutes: number
-  /** What the clock should say, in whole minutes. null = no earlier clock time to go by. */
+  /** What the clock should say, in whole minutes. null = no earlier clock time to go by, or an untimed session since. */
   estimateMinutes: number | null
   lastReading: { minutes: number; takenAt: Timestamp } | null
   clockAtStart: ReviewPrompt['clockAtStart']
@@ -59,7 +59,7 @@ export function stopScreen(input: StopScreenInput, sessionId: Id, now: Timestamp
     sessions: input.sessions.filter((s) => Date.parse(s.startedAt) <= end),
     clockReadings: input.clockReadings.filter((r) => Date.parse(r.takenAt) <= end),
   }
-  const { latestReadingMinutes, minutesSinceLatestReading } = playthroughPlaytime(playthroughId, known, endedAt)
+  const { latestReadingMinutes, minutesSinceLatestReading, untimedCount } = playthroughPlaytime(playthroughId, known, endedAt)
   const takenAt = known.clockReadings
     .filter((r) => r.playthroughId === playthroughId && r.deletedAt === null)
     .reduce((latest, r) => (r.takenAt > latest ? r.takenAt : latest), '')
@@ -70,7 +70,8 @@ export function stopScreen(input: StopScreenInput, sessionId: Id, now: Timestamp
     startedAt,
     endedAt,
     sessionMinutes: (end - Date.parse(startedAt)) / MINUTE_MS,
-    estimateMinutes: latestReadingMinutes === null ? null : Math.round(latestReadingMinutes + minutesSinceLatestReading),
+    estimateMinutes:
+      latestReadingMinutes === null || untimedCount > 0 ? null : Math.round(latestReadingMinutes + minutesSinceLatestReading),
     lastReading: latestReadingMinutes === null ? null : { minutes: latestReadingMinutes, takenAt },
     clockAtStart: clockAtStart(session, input),
     canUndo:

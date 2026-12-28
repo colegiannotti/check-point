@@ -10,7 +10,9 @@ export function SessionStrip({ live }: { live: LiveSession }) {
       <span className="session-strip-label">Session live</span>
       <span className="session-strip-game">{live.otherGameTitle}</span>
       <span className="session-strip-time">{formatPlaytime(live.elapsedMinutes)}</span>
-      <span className="session-strip-clock">In-game ~{formatClock(live.estimateMinutes)}</span>
+      {live.estimateMinutes !== null && (
+        <span className="session-strip-clock">In-game ~{formatClock(live.estimateMinutes)}</span>
+      )}
     </section>
   )
 }

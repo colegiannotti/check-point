@@ -45,7 +45,7 @@ const session = (id: string, deletedAt: string | null = null): Session => ({
   playthroughId: 'p',
   startedAt: at(19),
   endedAt: at(21),
-  autoClosed: false,
+  endState: 'known',
   stillPlayingAt: null,
 })
 const entry: LogEntry = {

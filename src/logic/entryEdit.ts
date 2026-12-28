@@ -27,7 +27,8 @@ export function entrySessionOptions(
 }
 
 /**
- * A session in the picker, e.g. "Sun, Dec 20, 8:30 PM · 1h 20m". The year shows
+ * A session in the picker, e.g. "Sun, Dec 20, 8:30 PM · 1h 20m", or "untimed"
+ * when its length is only a guess. The year shows
  * only when it isn't the current one. timeZone defaults to the device's own;
  * tests pass one so they give the same answer everywhere.
  */
@@ -36,7 +37,9 @@ export function sessionLabel(session: Session, now: Timestamp, timeZone?: string
   const length =
     session.endedAt === null
       ? 'in progress'
-      : formatPlaytime((Date.parse(session.endedAt) - start.getTime()) / 60_000)
+      : session.endState !== 'known'
+        ? 'untimed'
+        : formatPlaytime((Date.parse(session.endedAt) - start.getTime()) / 60_000)
   return `${formatDayTime(session.startedAt, now, timeZone)} · ${length}`
 }
 

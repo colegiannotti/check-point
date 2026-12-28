@@ -29,7 +29,7 @@ function playthrough(id: string, gameId: string, startedAt: string, extra: Parti
 }
 
 function session(id: string, playthroughId: string, startedAt: string, endedAt: string | null, extra: Partial<Session> = {}): Session {
-  return { ...base(id), playthroughId, startedAt, endedAt, autoClosed: false, stillPlayingAt: null, ...extra }
+  return { ...base(id), playthroughId, startedAt, endedAt, endState: 'known', stillPlayingAt: null, ...extra }
 }
 
 function entry(id: string, gameId: string, loggedAt: string, extra: Partial<LogEntry> = {}): LogEntry {

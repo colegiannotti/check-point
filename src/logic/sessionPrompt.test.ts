@@ -4,6 +4,7 @@ import {
   playedFromClock,
   playedFromLength,
   sessionPrompt,
+  waitingSessions,
   type ReviewPrompt,
   type SessionPromptInput,
 } from './sessionPrompt'
@@ -21,7 +22,7 @@ const run = (id: string, gameId: string): Playthrough => ({
   ...base(id), gameId, platform: null, label: '', startedAt: at(0), endedAt: null, outcome: null,
 })
 const session = (id: string, startedAt: string, extra: Partial<Session> = {}): Session => ({
-  ...base(id), playthroughId: 'p1', startedAt, endedAt: null, autoClosed: false, stillPlayingAt: null, ...extra,
+  ...base(id), playthroughId: 'p1', startedAt, endedAt: null, endState: 'known', stillPlayingAt: null, ...extra,
 })
 const reading = (inGameMinutes: number, takenAt: string): ClockReading => ({
   ...base(`r${takenAt}`), playthroughId: 'p1', sessionId: null, inGameMinutes, takenAt, source: 'manual',
@@ -61,12 +62,12 @@ describe('sessionPrompt', () => {
     expect(sessionPrompt(data, at(27, 5))).toMatchObject({ kind: 'stillPlaying', closesAt: at(27, 15) })
   })
 
-  const closed = session('a', at(19), { endedAt: at(23, 10), autoClosed: true })
+  const closed = session('a', at(19), { endedAt: at(23, 10), endState: 'unchecked' })
   const startReading = { ...reading(505, at(19)), sessionId: 'a', source: 'sessionStart' as const }
 
   it('asks to check an auto-closed session, with its clock time at the start', () => {
-    // The older reading and the one after the session don't matter.
-    const data = input([closed], [reading(100, at(12)), startReading, reading(900, at(30))])
+    // The older reading doesn't matter.
+    const data = input([closed], [reading(100, at(12)), startReading])
     expect(sessionPrompt(data, at(33))).toEqual({
       kind: 'review',
       sessionId: 'a',
@@ -74,7 +75,32 @@ describe('sessionPrompt', () => {
       startedAt: at(19),
       endedAt: at(23, 10),
       clockAtStart: { minutes: 505, estimated: false },
+      clockTells: true,
     })
+  })
+
+  it("the clock can't tell once I've played on: a later session or clock time in that run", () => {
+    const tells = (sessions: Session[], readings: ClockReading[] = []) =>
+      sessionPrompt(input([closed, ...sessions], [startReading, ...readings]), at(40))
+    const next = session('n', at(30), { endedAt: at(31) })
+    expect(tells([next])).toMatchObject({ sessionId: 'a', clockTells: false })
+    expect(tells([], [reading(900, at(30))])).toMatchObject({ clockTells: false })
+    // Another run has its own clock, and a deleted session wasn't played.
+    expect(tells([{ ...next, playthroughId: 'p2' }, { ...next, id: 'd', deletedAt: at(32) }])).toMatchObject({ clockTells: true })
+  })
+
+  it('leaves a session put off with Later, or untimed, alone', () => {
+    for (const endState of ['later', 'untimed'] as const) {
+      expect(sessionPrompt(input([{ ...closed, endState }]), at(33))).toBeNull()
+    }
+  })
+
+  it('asks about a session put off with Later when I open it, but the live question goes first', () => {
+    const later = { ...closed, endState: 'later' as const }
+    expect(sessionPrompt(input([later]), at(33), 'a')).toMatchObject({ kind: 'review', sessionId: 'a' })
+    expect(sessionPrompt(input([later, session('b', at(29))]), at(33), 'a')).toMatchObject({ kind: 'stillPlaying', sessionId: 'b' })
+    // Answered meanwhile.
+    expect(sessionPrompt(input([{ ...closed, endState: 'untimed' }]), at(33), 'a')).toBeNull()
   })
 
   it('after a quick start, estimates it: last clock time plus the sessions since', () => {
@@ -90,21 +116,36 @@ describe('sessionPrompt', () => {
   })
 
   it('checks several one at a time, newest first', () => {
-    const older = session('a', at(1), { endedAt: at(5, 10), autoClosed: true })
-    const newer = session('b', at(10), { endedAt: at(14, 10), autoClosed: true, playthroughId: 'p2' })
+    const older = session('a', at(1), { endedAt: at(5, 10), endState: 'unchecked' })
+    const newer = session('b', at(10), { endedAt: at(14, 10), endState: 'unchecked', playthroughId: 'p2' })
     expect(sessionPrompt(input([older, newer]), at(33))).toMatchObject({ sessionId: 'b', game: { title: 'Nine Sols' } })
   })
 
   it('puts the live question before an unchecked session, since only that one runs out', () => {
-    const closed = session('a', at(1), { endedAt: at(5, 10), autoClosed: true })
+    const closed = session('a', at(1), { endedAt: at(5, 10), endState: 'unchecked' })
     const open = session('b', at(19))
     expect(sessionPrompt(input([closed, open]), at(23))).toMatchObject({ kind: 'stillPlaying', sessionId: 'b' })
   })
 
   it('ignores deleted sessions', () => {
     const deleted = { deletedAt: at(24) }
-    const closed = session('a', at(1), { endedAt: at(5, 10), autoClosed: true, ...deleted })
+    const closed = session('a', at(1), { endedAt: at(5, 10), endState: 'unchecked', ...deleted })
     expect(sessionPrompt(input([closed, session('b', at(19), deleted)]), at(23))).toBeNull()
+  })
+})
+
+describe('waitingSessions', () => {
+  it("lists the sessions put off with Later, newest first, with their game", () => {
+    const put = (id: string, startedAt: string, extra: Partial<Session> = {}) =>
+      session(id, startedAt, { endedAt: at(20), endState: 'later', ...extra })
+    const data = input([
+      put('old', at(1)), put('new', at(10), { playthroughId: 'p2' }), put('gone', at(11), { deletedAt: at(12) }),
+      put('asks', at(12), { endState: 'unchecked' }), put('untimed', at(13), { endState: 'untimed' }),
+    ])
+    expect(waitingSessions(data)).toEqual([
+      { sessionId: 'new', title: 'Nine Sols', startedAt: at(10) },
+      { sessionId: 'old', title: 'Final Fantasy VII', startedAt: at(1) },
+    ])
   })
 })
 
@@ -134,6 +175,7 @@ const review = (clockAtStart: ReviewPrompt['clockAtStart']): ReviewPrompt => ({
   startedAt: at(19),
   endedAt: at(23, 10),
   clockAtStart,
+  clockTells: true,
 })
 
 describe('playedFromClock', () => {

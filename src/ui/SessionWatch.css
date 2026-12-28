@@ -89,3 +89,10 @@
   font-weight: var(--weight-semibold);
   cursor: pointer;
 }
+
+/* Not sure and Later, side by side. */
+.sheet-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}

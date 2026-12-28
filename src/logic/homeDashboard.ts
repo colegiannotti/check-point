@@ -28,6 +28,8 @@ export interface HomeDashboard {
   trophyProgressPercent: number | null
   /** Total playtime in minutes (decimal; format with formatPlaytime). */
   totalMinutes: number
+  /** Sessions of unknown length that totalMinutes is missing. */
+  untimedCount: number
   sessionCount: number
   latestEntry: LogEntry | null
   nextSessionNote: LogEntry | null
@@ -52,6 +54,7 @@ export function homeDashboard(input: HomeDashboardInput, now: Timestamp): HomeDa
     coverArtUrl: game.coverArtUrl,
     trophyProgressPercent: game.trophyProgressPercent,
     totalMinutes: playtime.totalMinutes,
+    untimedCount: playtime.untimedCount,
     sessionCount: playtime.sessionCount,
     latestEntry,
     nextSessionNote,

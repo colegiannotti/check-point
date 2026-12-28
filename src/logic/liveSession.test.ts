@@ -16,7 +16,7 @@ const playthrough = (id: string, gameId: string): Playthrough => ({
   ...base(id), gameId, platform: null, label: '', startedAt: at(0), endedAt: null, outcome: null,
 })
 const session = (startedAt: string, endedAt: string | null = null): Session => ({
-  ...base('s'), playthroughId: 'p', startedAt, endedAt, autoClosed: false, stillPlayingAt: null,
+  ...base('s'), playthroughId: 'p', startedAt, endedAt, endState: 'known', stillPlayingAt: null,
 })
 const reading: ClockReading = {
   ...base('r'), playthroughId: 'p', sessionId: null, inGameMinutes: 600, takenAt: at(11), source: 'manual',
@@ -33,6 +33,11 @@ describe('liveSession', () => {
     expect(liveSession(input(), at(11, 42, 20))).toEqual({ otherGameTitle: null, elapsedMinutes: 42, estimateMinutes: 642 })
     // The estimate rounds like Home's playtime and the stop screen's estimate, so the three agree.
     expect(liveSession(input(), at(11, 42, 50))).toMatchObject({ elapsedMinutes: 42, estimateMinutes: 643 })
+  })
+
+  it('gives no estimated clock after an untimed session', () => {
+    const untimed: Session = { ...session(at(11, 5), at(11, 10)), id: 'u', endState: 'untimed' }
+    expect(liveSession(input({ sessions: [untimed, session(at(11, 30))] }), at(11, 42))).toMatchObject({ elapsedMinutes: 12, estimateMinutes: null })
   })
 
   it('names the game only when it is not the one Home shows', () => {

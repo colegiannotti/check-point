@@ -288,7 +288,7 @@ export async function resetSampleData(db: CheckpointDB, { now, newId, variant }:
         playthroughId: run.id,
         startedAt: new Date(Date.parse(now) - minutesAgo * MINUTE).toISOString(),
         endedAt: null,
-        autoClosed: false,
+        endState: 'known',
         stillPlayingAt: null,
       })
       return

@@ -66,7 +66,7 @@ describe('start', () => {
       playthroughId: playthrough.id,
       startedAt: at(19),
       endedAt: null,
-      autoClosed: false,
+      endState: 'known',
       stillPlayingAt: null,
     })
   })
@@ -77,7 +77,7 @@ describe('start', () => {
     const first = await repos.sessions.start(ff7.playthrough.id)
     clock.time = at(20, 30)
     const second = await repos.sessions.start(nineSols.playthrough.id)
-    expect(await repos.sessions.get(first.id)).toMatchObject({ endedAt: at(20, 30), autoClosed: false })
+    expect(await repos.sessions.get(first.id)).toMatchObject({ endedAt: at(20, 30), endState: 'known' })
     expect(second.startedAt).toBe(at(20, 30))
     expect(await openCount()).toBe(1)
   })
@@ -87,7 +87,7 @@ describe('start', () => {
     const forgotten = await repos.sessions.start(playthrough.id)
     clock.time = at(40) // next day
     await repos.sessions.start(playthrough.id)
-    expect(await repos.sessions.get(forgotten.id)).toMatchObject({ endedAt: at(23, 10), autoClosed: true })
+    expect(await repos.sessions.get(forgotten.id)).toMatchObject({ endedAt: at(23, 10), endState: 'unchecked' })
   })
 
   it('changes nothing if the new session is refused', async () => {
@@ -103,7 +103,7 @@ describe('end', () => {
     const { playthrough } = await seedPlaythrough()
     const s = await repos.sessions.start(playthrough.id)
     clock.time = at(21, 15)
-    expect(await repos.sessions.end(s.id)).toMatchObject({ endedAt: at(21, 15), autoClosed: false })
+    expect(await repos.sessions.end(s.id)).toMatchObject({ endedAt: at(21, 15), endState: 'known' })
   })
 
   it('uses the session max from settings', async () => {
@@ -111,7 +111,7 @@ describe('end', () => {
     const { playthrough } = await seedPlaythrough()
     const s = await repos.sessions.start(playthrough.id)
     clock.time = at(21)
-    expect(await repos.sessions.end(s.id)).toMatchObject({ endedAt: at(20, 10), autoClosed: true })
+    expect(await repos.sessions.end(s.id)).toMatchObject({ endedAt: at(20, 10), endState: 'unchecked' })
   })
 
   it('refuses an ended or unknown session', async () => {
@@ -131,7 +131,7 @@ describe('confirmStillPlaying', () => {
     expect(await repos.sessions.confirmStillPlaying(s.id)).toMatchObject({ stillPlayingAt: at(23, 5) })
     // Without the Yes, ending at 23:30 would auto-close at 23:10.
     clock.time = at(23, 30)
-    expect(await repos.sessions.end(s.id)).toMatchObject({ endedAt: at(23, 30), autoClosed: false })
+    expect(await repos.sessions.end(s.id)).toMatchObject({ endedAt: at(23, 30), endState: 'known' })
   })
 
   it('is refused after the auto-close deadline', async () => {
@@ -153,7 +153,7 @@ describe('autoCloseOverdue (the app-open check)', () => {
     const s = await repos.sessions.start(playthrough.id) // 19:00, deadline 23:10
     clock.time = at(23, 9)
     expect(await repos.sessions.autoCloseOverdue()).toEqual([])
-    expect(await repos.sessions.get(s.id)).toMatchObject({ endedAt: null, autoClosed: false })
+    expect(await repos.sessions.get(s.id)).toMatchObject({ endedAt: null, endState: 'known' })
   })
 
   it('after the deadline, closes it with the auto-close end time and returns it', async () => {
@@ -161,8 +161,8 @@ describe('autoCloseOverdue (the app-open check)', () => {
     const s = await repos.sessions.start(playthrough.id)
     clock.time = at(24 + 9) // next morning
     const closed = await repos.sessions.autoCloseOverdue()
-    expect(closed).toEqual([expect.objectContaining({ id: s.id, endedAt: at(23, 10), autoClosed: true })])
-    expect(await repos.sessions.get(s.id)).toMatchObject({ endedAt: at(23, 10), autoClosed: true })
+    expect(closed).toEqual([expect.objectContaining({ id: s.id, endedAt: at(23, 10), endState: 'unchecked' })])
+    expect(await repos.sessions.get(s.id)).toMatchObject({ endedAt: at(23, 10), endState: 'unchecked' })
     expect(await openCount()).toBe(0)
   })
 
@@ -174,7 +174,7 @@ describe('autoCloseOverdue (the app-open check)', () => {
     await repos.sessions.confirmStillPlaying(s.id) // next prompt 21:05, deadline 21:15
     clock.time = at(22)
     const [closed] = await repos.sessions.autoCloseOverdue()
-    expect(closed).toMatchObject({ id: s.id, endedAt: at(21, 15), autoClosed: true })
+    expect(closed).toMatchObject({ id: s.id, endedAt: at(21, 15), endState: 'unchecked' })
   })
 
   it('a second run closes nothing more', async () => {
@@ -198,7 +198,7 @@ describe('reviewAutoClose (checking an auto-closed session)', () => {
   it('accepting it as is keeps the end time, clears the flag and adds no reading', async () => {
     const id = await forgotten()
     await repos.sessions.reviewAutoClose(id)
-    expect(await repos.sessions.get(id)).toMatchObject({ endedAt: at(23, 10), autoClosed: false })
+    expect(await repos.sessions.get(id)).toMatchObject({ endedAt: at(23, 10), endState: 'known' })
     expect(await repos.clockReadings.list()).toEqual([])
   })
 
@@ -206,7 +206,7 @@ describe('reviewAutoClose (checking an auto-closed session)', () => {
     const id = await forgotten()
     await repos.sessions.reviewAutoClose(id, { endedAt: at(21), clockMinutes: 500 })
     const saved = await repos.sessions.get(id)
-    expect(saved).toMatchObject({ endedAt: at(21), autoClosed: false })
+    expect(saved).toMatchObject({ endedAt: at(21), endState: 'known' })
     expect(await repos.clockReadings.list()).toMatchObject([
       { playthroughId: saved!.playthroughId, sessionId: id, inGameMinutes: 500, takenAt: at(21), source: 'sessionEnd' },
     ])
@@ -217,7 +217,7 @@ describe('reviewAutoClose (checking an auto-closed session)', () => {
     await expect(repos.sessions.reviewAutoClose(id, { endedAt: at(34) })).rejects.toThrow(/up to now/)
     await expect(repos.sessions.reviewAutoClose(id, { endedAt: at(18) })).rejects.toThrow(/before startedAt/)
     await expect(repos.sessions.reviewAutoClose(id, { clockMinutes: 1.5 })).rejects.toThrow(/whole minutes/)
-    expect(await repos.sessions.get(id)).toMatchObject({ endedAt: at(23, 10), autoClosed: true })
+    expect(await repos.sessions.get(id)).toMatchObject({ endedAt: at(23, 10), endState: 'unchecked' })
     expect(await repos.clockReadings.list()).toEqual([])
   })
 
@@ -225,15 +225,61 @@ describe('reviewAutoClose (checking an auto-closed session)', () => {
     const { playthrough } = await seedPlaythrough()
     const { id } = await repos.sessions.start(playthrough.id)
     clock.time = at(23, 2)
-    expect(await repos.sessions.end(id, { unchecked: true })).toMatchObject({ endedAt: at(23, 2), autoClosed: true })
+    expect(await repos.sessions.end(id, { unchecked: true })).toMatchObject({ endedAt: at(23, 2), endState: 'unchecked' })
     await repos.sessions.reviewAutoClose(id, { endedAt: at(21) })
-    expect(await repos.sessions.get(id)).toMatchObject({ endedAt: at(21), autoClosed: false })
+    expect(await repos.sessions.get(id)).toMatchObject({ endedAt: at(21), endState: 'known' })
   })
 
   it('refuses a session that is not waiting to be checked', async () => {
     const id = await forgotten()
     await repos.sessions.reviewAutoClose(id)
-    await expect(repos.sessions.reviewAutoClose(id, { endedAt: at(20) })).rejects.toThrow(/auto-closed/)
+    await expect(repos.sessions.reviewAutoClose(id, { endedAt: at(20) })).rejects.toThrow(/waiting to be checked/)
+  })
+})
+
+describe('postpone and markUntimed (Later and Not sure)', () => {
+  async function forgotten() {
+    const { playthrough } = await seedPlaythrough()
+    const { id } = await repos.sessions.start(playthrough.id) // 19:00, auto-closes 23:10
+    clock.time = at(33)
+    await repos.sessions.autoCloseOverdue()
+    return id
+  }
+
+  it('Later keeps the session waiting, and it can still be answered', async () => {
+    const id = await forgotten()
+    await repos.sessions.postpone(id)
+    expect(await repos.sessions.get(id)).toMatchObject({ endedAt: at(23, 10), endState: 'later' })
+    await repos.sessions.reviewAutoClose(id, { endedAt: at(21) })
+    expect(await repos.sessions.get(id)).toMatchObject({ endedAt: at(21), endState: 'known' })
+  })
+
+  it('Not sure marks it untimed, keeping a clock time that was typed', async () => {
+    const id = await forgotten()
+    await repos.sessions.markUntimed(id, { clockMinutes: 300 })
+    expect(await repos.sessions.get(id)).toMatchObject({ endState: 'untimed' })
+    expect(await repos.clockReadings.list()).toMatchObject([{ sessionId: id, inGameMinutes: 300, takenAt: at(23, 10) }])
+  })
+
+  it('undo puts back the state it had, and takes the clock time back', async () => {
+    const id = await forgotten()
+    const first = await repos.sessions.markUntimed(id, { clockMinutes: 300 })
+    await repos.sessions.undoUntimed(first)
+    expect(await repos.sessions.get(id)).toMatchObject({ endState: 'unchecked' })
+    expect(await repos.clockReadings.list()).toEqual([])
+
+    await repos.sessions.postpone(id)
+    await repos.sessions.undoUntimed(await repos.sessions.markUntimed(id))
+    expect(await repos.sessions.get(id)).toMatchObject({ endState: 'later' })
+  })
+
+  it('refuses a session that is not waiting, and a bad clock, saving nothing', async () => {
+    const id = await forgotten()
+    await expect(repos.sessions.markUntimed(id, { clockMinutes: -1 })).rejects.toThrow(/whole minutes/)
+    expect(await repos.sessions.get(id)).toMatchObject({ endState: 'unchecked' })
+    await repos.sessions.reviewAutoClose(id)
+    await expect(repos.sessions.postpone(id)).rejects.toThrow(/waiting to be checked/)
+    await expect(repos.sessions.markUntimed(id)).rejects.toThrow(/waiting to be checked/)
   })
 })
 
@@ -246,7 +292,7 @@ describe('session rules on the standard calls', () => {
         playthroughId: playthrough.id,
         startedAt: at(19),
         endedAt: null,
-        autoClosed: false,
+        endState: 'known',
         stillPlayingAt: null,
       }),
     ).rejects.toThrow(/already open/)
@@ -277,18 +323,38 @@ describe('session rules on the standard calls', () => {
   })
 })
 
-describe('schema v2 migration', () => {
-  it('gives sessions stored by version 1 a null stillPlayingAt', async () => {
+describe('schema migrations', () => {
+  const stored = { playthroughId: 'p1', startedAt: at(19), endedAt: at(20) }
+
+  it('version 1: sessions get a null stillPlayingAt and an endState', async () => {
     const name = `checkpoint-migration-test-${++dbCount}`
     const v1 = new Dexie(name)
     v1.version(1).stores(SCHEMA_V1)
-    await v1.table('sessions').add({ id: 's1', playthroughId: 'p1', startedAt: at(19), endedAt: null, autoClosed: false })
+    await v1.table('sessions').add({ id: 's1', ...stored, autoClosed: false })
     v1.close()
 
-    const v2 = new CheckpointDB(name)
-    expect(await v2.sessions.get('s1')).toMatchObject({ id: 's1', stillPlayingAt: null })
-    expect(v2.verno).toBe(2)
-    await v2.delete()
+    const current = new CheckpointDB(name)
+    expect(await current.sessions.get('s1')).toEqual({ id: 's1', ...stored, stillPlayingAt: null, endState: 'known' })
+    await current.delete()
+  })
+
+  it('version 2: autoClosed becomes endState, and an unchecked session still waits', async () => {
+    const name = `checkpoint-migration-test-${++dbCount}`
+    const v2 = new Dexie(name)
+    v2.version(2).stores(SCHEMA_V1)
+    await v2.table('sessions').bulkAdd([
+      { id: 'checked', ...stored, stillPlayingAt: null, autoClosed: false },
+      { id: 'waiting', ...stored, stillPlayingAt: at(19, 30), autoClosed: true },
+    ])
+    v2.close()
+
+    const current = new CheckpointDB(name)
+    expect(await current.sessions.toArray()).toEqual([
+      { id: 'checked', ...stored, stillPlayingAt: null, endState: 'known' },
+      { id: 'waiting', ...stored, stillPlayingAt: at(19, 30), endState: 'unchecked' },
+    ])
+    expect(current.verno).toBe(3)
+    await current.delete()
   })
 })
 
@@ -345,7 +411,7 @@ describe('end with a clock reading and a set end time', () => {
     const s = await repos.sessions.start(playthrough.id)
     clock.time = at(20, 5) // confirmed 5 minutes after opening the End screen
     const ended = await repos.sessions.end(s.id, { endedAt: at(20), clockMinutes: 1189 })
-    expect(ended).toMatchObject({ endedAt: at(20), autoClosed: false })
+    expect(ended).toMatchObject({ endedAt: at(20), endState: 'known' })
     expect(await repos.clockReadings.list()).toMatchObject([
       { playthroughId: playthrough.id, sessionId: s.id, inGameMinutes: 1189, takenAt: at(20), source: 'sessionEnd' },
     ])
@@ -363,7 +429,7 @@ describe('end with a clock reading and a set end time', () => {
     const { playthrough } = await seedPlaythrough()
     const s = await repos.sessions.start(playthrough.id)
     clock.time = at(30) // screen left open overnight
-    expect(await repos.sessions.end(s.id, { endedAt: at(21) })).toMatchObject({ endedAt: at(21), autoClosed: false })
+    expect(await repos.sessions.end(s.id, { endedAt: at(21) })).toMatchObject({ endedAt: at(21), endState: 'known' })
   })
 
   it.each([
@@ -434,6 +500,17 @@ describe('finish and undoFinish (the stop screen)', () => {
     expect(await repos.clockReadings.list()).toMatchObject([{ takenAt: at(19, 30) }])
   })
 
+  it('a chosen length answers an unchecked session, and undo makes it wait again', async () => {
+    const { s } = await ended()
+    await repos.sessions.update(s.id, { endState: 'unchecked' })
+    await repos.sessions.finish(s.id, { clockMinutes: 535 })
+    expect(await repos.sessions.get(s.id)).toMatchObject({ endState: 'unchecked' })
+    const finished = await repos.sessions.finish(s.id, { endedAt: at(19, 30) })
+    expect(await repos.sessions.get(s.id)).toMatchObject({ endState: 'known' })
+    await repos.sessions.undoFinish(finished)
+    expect(await repos.sessions.get(s.id)).toMatchObject({ endedAt: at(20), endState: 'unchecked' })
+  })
+
   it('undoFinish takes it all back and keeps the session ended', async () => {
     const { s } = await ended()
     const finished = await repos.sessions.finish(s.id, {
@@ -461,7 +538,7 @@ describe('reopen (Undo on End)', () => {
     const { playthrough } = await seedPlaythrough()
     const s = await repos.sessions.start(playthrough.id)
     await repos.sessions.end(s.id)
-    expect(await repos.sessions.reopen(s.id)).toMatchObject({ endedAt: null, autoClosed: false })
+    expect(await repos.sessions.reopen(s.id)).toMatchObject({ endedAt: null, endState: 'known' })
     await repos.sessions.end(s.id)
     await repos.sessions.start(playthrough.id)
     await expect(repos.sessions.reopen(s.id)).rejects.toThrow(DataIntegrityError)

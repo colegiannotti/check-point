@@ -25,6 +25,7 @@ const full: HomeDashboard = {
   trophyProgressPercent: 18,
   totalMinutes: 505,
   sessionCount: 3,
+  untimedCount: 0,
   latestEntry: entry('e', 'Chocobo racing is great'),
   nextSessionNote: entry('n', 'Finish the Junon chapter', 'nextSessionNote'),
 }
@@ -32,6 +33,15 @@ const full: HomeDashboard = {
 afterEach(cleanup)
 
 describe('DashboardCard', () => {
+  it('says when the playtime is missing untimed sessions', () => {
+    const { rerender } = render(<DashboardCard dashboard={{ ...full, untimedCount: 1 }} />)
+    expect(screen.getByText('+ 1 untimed session')).toBeTruthy()
+    rerender(<DashboardCard dashboard={{ ...full, untimedCount: 2 }} />)
+    expect(screen.getByText('+ 2 untimed sessions')).toBeTruthy()
+    rerender(<DashboardCard dashboard={full} />)
+    expect(screen.queryByText(/untimed/)).toBeNull()
+  })
+
   it('shows title, cover, playtime, sessions, entry, next-session note and trophy %', () => {
     render(<DashboardCard dashboard={full} />)
     expect(screen.getByRole('heading', { name: 'Final Fantasy VII Rebirth' })).toBeTruthy()
