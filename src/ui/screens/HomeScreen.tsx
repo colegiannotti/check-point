@@ -1,14 +1,16 @@
 import { useState } from 'react'
 import { getAppData } from '../../data'
-import { asksStartClock, currentGameId, homeDashboard, homeEmptyState, liveSession, openSessions, quickActions, routeHash, waitingNote, waitingStops, type Id, type SessionAction } from '../../logic'
+import { asksStartClock, currentGameId, homeDashboard, homeEmptyState, liveSession, openSessions, quickActions, routeHash, waitingNote, waitingSessions, waitingStops, type Id, type SessionAction } from '../../logic'
 import { useLiveData } from '../useLiveData'
 import { useNewDraft, useStopDrafts } from '../useDrafts'
 import { useMinuteNow } from '../useMinuteNow'
 import { Shell } from '../Shell'
 import { useTapGuard } from '../useTapGuard'
 import { useToast } from '../useToast'
+import { useOpenWaitingSession } from '../useWaitingSession'
 import { DashboardCard } from './DashboardCard'
 import { EmptyHomeCard } from './EmptyHomeCard'
+import { ForgottenRow } from './ForgottenRow'
 import { loadHomeRecords, type HomeRecords } from './loadHomeRecords'
 import { QuickActionRow } from './QuickActionRow'
 import { SessionStrip } from './SessionStrip'
@@ -33,6 +35,8 @@ export function HomeScreen() {
   const waiting = waitingNote(useNewDraft(), data?.records.games ?? [])
   const stopDrafts = useStopDrafts()
   const stops = data ? waitingStops(stopDrafts, data.records) : []
+  const forgotten = data ? waitingSessions(data.records) : []
+  const openWaiting = useOpenWaitingSession()
   const home = data && homeView(data.records, data.readAt > minuteNow ? data.readAt : minuteNow)
 
   // Start playing saves, then the live query above swaps in the dashboard.
@@ -92,7 +96,7 @@ export function HomeScreen() {
   async function endSession(sessionId: Id) {
     const session = await repos.sessions.end(sessionId)
     // Tapped too late, it closed by itself first: the pop-up about that comes up instead.
-    if (!session.autoClosed) window.location.hash = routeHash({ screen: 'stop', sessionId })
+    if (session.endState === 'known') window.location.hash = routeHash({ screen: 'stop', sessionId })
   }
 
   return (
@@ -123,6 +127,9 @@ export function HomeScreen() {
           href={routeHash({ screen: 'stop', sessionId: s.sessionId })}
         />
       ))}
+      {data !== undefined && forgotten.length > 0 && (
+        <ForgottenRow waiting={forgotten} now={data.readAt} onOpen={openWaiting} />
+      )}
       {home === undefined ? (
         <p className="muted">Loading…</p>
       ) : home.kind === 'dashboard' ? (

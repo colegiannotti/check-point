@@ -19,7 +19,8 @@ const isEmpty = (f: ClockFields) => f.hours.trim() === '' && f.minutes.trim() ==
 const isoNow = () => new Date().toISOString()
 
 /** Line on the length card: why it's asking. */
-const WHY_LENGTH: Record<NeedsLength, string> = {
+const WHY_LENGTH: Record<NeedsLength | 'playedOn', string> = {
+  playedOn: 'You’ve played since, so the clock can’t tell. A rough guess is fine.',
   noStart: 'A rough guess is fine.',
   lower: 'The clock is lower than when you started.',
   tooLong: 'The clock gained more time than has passed.',
@@ -31,6 +32,9 @@ type Props = {
   justStopped: boolean
   /** Save the end time (none = keep the one it has), and the clock time if one was entered. */
   onSave: (changes: { endedAt?: string; clockMinutes?: number }) => void
+  /** Keep the session with its length unknown, and the clock time if one was entered. */
+  onNotSure: (clockMinutes: number | undefined) => void
+  onLater: () => void
   busy: boolean
   error: string | null
 }
@@ -38,8 +42,9 @@ type Props = {
 // Checking when a session ended (P2.10). It asks for the in-game clock, which
 // can be looked up, and works out the end time; or how long I played, when the
 // clock can't tell or isn't at hand. The boxes start empty: an estimate would
-// include hours that may not have been played.
-export function SessionCheckForm({ prompt, justStopped, onSave, busy, error }: Props) {
+// include hours that may not have been played. Not sure keeps the session
+// without a length, and Later moves the question to a row on Home (P2.17).
+export function SessionCheckForm({ prompt, justStopped, onSave, onNotSure, onLater, busy, error }: Props) {
   const start = prompt.clockAtStart
   const [clock, setClock] = useState(EMPTY)
   const [length, setLength] = useState(EMPTY)
@@ -55,7 +60,7 @@ export function SessionCheckForm({ prompt, justStopped, onSave, busy, error }: P
 
   const fromClock = clockMinutes === null ? null : playedFromClock(prompt, clockMinutes, now)
   const needsLength = fromClock !== null && 'needsLength' in fromClock ? fromClock.needsLength : null
-  const askLength = start === null || lengthOnly || (needsLength !== null && clockDone)
+  const askLength = start === null || !prompt.clockTells || lengthOnly || (needsLength !== null && clockDone)
   const fromLength = lengthMinutes === null ? null : playedFromLength(prompt, lengthMinutes, now)
   const played = askLength ? fromLength : fromClock !== null && 'endedAt' in fromClock ? fromClock : null
   const about = !askLength && start?.estimated === true
@@ -74,7 +79,7 @@ export function SessionCheckForm({ prompt, justStopped, onSave, busy, error }: P
     <ClockCard
       key="length"
       heading="How long did you play?"
-      source={WHY_LENGTH[needsLength ?? 'noStart']}
+      source={WHY_LENGTH[prompt.clockTells ? (needsLength ?? 'noStart') : 'playedOn']}
       fields={length}
       onChange={(fields) => {
         setLength(fields)
@@ -83,7 +88,7 @@ export function SessionCheckForm({ prompt, justStopped, onSave, busy, error }: P
       optional
     />
   )
-  const clockCard = !lengthOnly && (
+  const clockCard = prompt.clockTells && !lengthOnly && (
     <ClockCard
       key="clock"
       source={start === null ? undefined : `${start.estimated ? 'About ' : ''}${formatClock(start.minutes)} when you started.`}
@@ -125,7 +130,7 @@ export function SessionCheckForm({ prompt, justStopped, onSave, busy, error }: P
           That’s longer than the time since you started.
         </p>
       )}
-      {start !== null && needsLength === null && (
+      {start !== null && prompt.clockTells && needsLength === null && (
         <button type="button" className="sheet-link" onClick={switchQuestion}>
           {lengthOnly ? 'Use the in-game clock' : 'Enter how long I played'}
         </button>
@@ -140,16 +145,29 @@ export function SessionCheckForm({ prompt, justStopped, onSave, busy, error }: P
         <button type="submit" className="btn-primary clock-start" disabled={!canSave}>
           {busy ? 'Saving…' : 'Save'}
         </button>
-        <button
-          type="button"
-          className="btn-secondary"
-          disabled={busy || !clockOk}
-          onClick={() => onSave({ clockMinutes: clockMinutes ?? undefined })}
-        >
-          {justStopped
-            ? 'I just stopped'
-            : `Not sure, keep ${formatPlaytime(Math.floor((Date.parse(prompt.endedAt) - Date.parse(prompt.startedAt)) / 60_000))}`}
-        </button>
+        {justStopped && (
+          <button
+            type="button"
+            className="btn-secondary"
+            disabled={busy || !clockOk}
+            onClick={() => onSave({ clockMinutes: clockMinutes ?? undefined })}
+          >
+            I just stopped
+          </button>
+        )}
+        <div className="sheet-choices">
+          <button
+            type="button"
+            className="btn-secondary"
+            disabled={busy || !clockOk}
+            onClick={() => onNotSure(clockMinutes ?? undefined)}
+          >
+            Not sure
+          </button>
+          <button type="button" className="btn-secondary" disabled={busy} onClick={onLater}>
+            Later
+          </button>
+        </div>
       </div>
     </form>
   )

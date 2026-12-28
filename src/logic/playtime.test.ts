@@ -23,7 +23,7 @@ function playthrough(id: string, gameId = 'g', extra: Partial<Playthrough> = {})
 }
 
 function session(id: string, startedAt: string, endedAt: string | null, extra: Partial<Session> = {}): Session {
-  return { ...base(id), playthroughId: 'p', startedAt, endedAt, autoClosed: false, stillPlayingAt: null, ...extra }
+  return { ...base(id), playthroughId: 'p', startedAt, endedAt, endState: 'known', stillPlayingAt: null, ...extra }
 }
 
 function reading(id: string, takenAt: string, inGameMinutes: number, extra: Partial<ClockReading> = {}): ClockReading {
@@ -57,6 +57,7 @@ describe('playthroughPlaytime: readings only', () => {
       minutesSinceLatestReading: 0,
       totalMinutes: 0,
       untrackedMinutes: 0,
+      untimedCount: 0,
       sessionCount: 0,
       sessionMinutes: 0,
     })
@@ -265,6 +266,7 @@ describe('gamePlaytime', () => {
     expect(gamePlaytime('none', twoRuns, NOW)).toEqual({
       totalMinutes: 0,
       untrackedMinutes: 0,
+      untimedCount: 0,
       sessionCount: 0,
       sessionMinutes: 0,
     })
@@ -293,5 +295,45 @@ describe('sessionStartEstimate', () => {
 
   it('is 0 for a brand-new playthrough', () => {
     expect(sessionStartEstimate('p', input({}), NOW)).toBe(0)
+  })
+})
+
+describe('sessions whose length nobody confirmed', () => {
+  // Clock 10:00 at the end of day 10, then a session that closed by itself after 4h 10m.
+  const last = reading('r', at(10, 22), 600)
+  const guessed = (endState: Session['endState']) => session('s', at(11, 18), at(11, 22, 10), { endState })
+
+  it('add no playtime while waiting or untimed, but still count as sessions', () => {
+    for (const endState of ['unchecked', 'later', 'untimed'] as const) {
+      expect(of({ sessions: [guessed(endState)], clockReadings: [last] })).toMatchObject({
+        totalMinutes: 600, sessionMinutes: 0, sessionCount: 1, untimedCount: 1,
+      })
+    }
+    expect(of({ sessions: [guessed('known')], clockReadings: [last] })).toMatchObject({ totalMinutes: 850, untimedCount: 0 })
+  })
+
+  it('stop being missing from the total at the next clock time, which counts the gap as untracked', () => {
+    const next = reading('r2', at(12, 20), 700)
+    expect(of({ sessions: [guessed('untimed')], clockReadings: [last, next] })).toMatchObject({
+      totalMinutes: 700, untrackedMinutes: 100, sessionCount: 1, untimedCount: 0,
+    })
+  })
+
+  it('are still missing with only the clock time taken at their start', () => {
+    expect(of({ sessions: [guessed('untimed')], clockReadings: [reading('r', at(11, 18), 600)] }).untimedCount).toBe(1)
+  })
+
+  it('count in the total of the game, over all its runs', () => {
+    const parts = input({
+      playthroughs: [playthrough('p'), playthrough('p2')],
+      sessions: [guessed('untimed'), { ...guessed('later'), id: 's2', playthroughId: 'p2' }],
+    })
+    expect(gamePlaytime('g', parts, NOW).untimedCount).toBe(2)
+  })
+
+  it('leave no estimate of the clock, since it moved by an unknown amount', () => {
+    const parts = { sessions: [guessed('untimed')], clockReadings: [last] }
+    expect(sessionStartEstimate('p', input(parts), NOW)).toBeNull()
+    expect(sessionStartEstimate('p', input({ ...parts, clockReadings: [last, reading('r2', at(12, 20), 700)] }), NOW)).toBe(700)
   })
 })

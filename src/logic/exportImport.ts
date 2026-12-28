@@ -27,8 +27,9 @@ import type {
  * DB_VERSION (src/data/db.ts) and add an import migration from the old version
  * (CLAUDE.md, Gotchas). A test in src/data fails if the two drift apart.
  * 2 = sessions have stillPlayingAt (P1.6).
+ * 3 = sessions have endState instead of autoClosed (P2.17).
  */
-export const EXPORT_SCHEMA_VERSION = 2
+export const EXPORT_SCHEMA_VERSION = 3
 
 /** Marks the file as a Checkpoint export, so import can reject any other JSON. */
 export const EXPORT_FORMAT = 'checkpoint-export'

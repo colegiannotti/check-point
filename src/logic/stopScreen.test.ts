@@ -16,7 +16,7 @@ const playthrough: Playthrough = {
   ...base('p'), gameId: 'g', platform: null, label: '', startedAt: at(1, 0), endedAt: null, outcome: null,
 }
 const session = (id: string, startedAt: string, endedAt: string | null, extra: Partial<Session> = {}): Session => ({
-  ...base(id), playthroughId: 'p', startedAt, endedAt, autoClosed: false, stillPlayingAt: null, ...extra,
+  ...base(id), playthroughId: 'p', startedAt, endedAt, endState: 'known', stillPlayingAt: null, ...extra,
 })
 const reading = (takenAt: string, inGameMinutes: number, extra: Partial<ClockReading> = {}): ClockReading => ({
   ...base(`r-${takenAt}`), playthroughId: 'p', sessionId: null, inGameMinutes, takenAt, source: 'manual', ...extra,
@@ -54,6 +54,13 @@ describe('stopScreen', () => {
   it('opened days later, still goes by what was known when the session ended', () => {
     const later = { sessions: [...input().sessions, session('s2', at(21, 20), at(21, 21))], clockReadings: [reading(at(19, 22), 505), reading(at(21, 21), 900)] }
     expect(ready(later, at(22, 9))).toMatchObject({ estimateMinutes: 547, lastReading: { minutes: 505 } })
+  })
+
+  it('has no estimate after an untimed session, so nothing wrong can be confirmed', () => {
+    const untimed = session('u', at(20, 10), at(20, 14, 10), { endState: 'untimed' })
+    expect(ready({ sessions: [...input().sessions, untimed] })).toMatchObject({
+      estimateMinutes: null, clockAtStart: null, lastReading: { minutes: 505 },
+    })
   })
 
   it('has no estimate without an earlier clock time', () => {

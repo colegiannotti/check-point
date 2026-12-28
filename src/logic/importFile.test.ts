@@ -44,7 +44,7 @@ const session = (id: string, playthroughId: string, extra: Partial<Session> = {}
   playthroughId,
   startedAt: T,
   endedAt: T2,
-  autoClosed: false,
+  endState: 'known',
   stillPlayingAt: null,
   ...extra,
 })
@@ -182,13 +182,13 @@ describe('parseImport: refuses bad records', () => {
     const text = editedText((f) => {
       f.tables.games[0].stage = 'beaten'
       f.tables.games[0].dayOne = 'yes'
-      delete f.tables.sessions[0].autoClosed
+      delete f.tables.sessions[0].endState
       f.tables.logEntries[0].mood = 'happy'
     })
     expect(problemsOf(text)).toEqual([
       expect.stringMatching(/^games g1: stage must be one of .*playing.* \(got "beaten"\)$/),
       'games g1: dayOne must be true or false (got "yes")',
-      'sessions s1: autoClosed is missing',
+      'sessions s1: endState is missing',
       'logEntries e1: unknown field "mood"',
     ])
   })
@@ -285,20 +285,50 @@ describe('migrations', () => {
   it('v1 → v2: sessions gain stillPlayingAt = null, other fields untouched', () => {
     const text = editedText((f) => {
       f.schemaVersion = 1
-      for (const s of f.tables.sessions) delete s.stillPlayingAt
+      for (const s of f.tables.sessions) {
+        delete s.stillPlayingAt
+        delete s.endState
+        s.autoClosed = false
+      }
     })
     const file = parseImport(text)
     expect(file.schemaVersion).toBe(EXPORT_SCHEMA_VERSION)
     expect(file.tables).toEqual(goodTables())
   })
 
+  it('v2 → v3: autoClosed becomes endState; a session waiting to be checked still waits', () => {
+    for (const [autoClosed, endState] of [[true, 'unchecked'], [false, 'known']] as const) {
+      const text = editedText((f) => {
+        f.schemaVersion = 2
+        for (const s of f.tables.sessions) {
+          delete s.endState
+          s.autoClosed = autoClosed
+        }
+      })
+      const { sessions } = parseImport(text).tables
+      expect(sessions.map((s) => s.endState)).toEqual(sessions.map(() => endState))
+      expect(sessions.some((s) => 'autoClosed' in s)).toBe(false)
+    }
+  })
+
+  it('a v2 file with a damaged autoClosed is refused, not guessed at', () => {
+    const text = editedText((f) => {
+      f.schemaVersion = 2
+      delete f.tables.sessions[0].endState
+      f.tables.sessions[0].autoClosed = 'no'
+    })
+    expect(problemsOf(text)).toEqual([expect.stringMatching(/^sessions s1: endState must be one of .*untimed.* \(got "no"\)$/)])
+  })
+
   it('a v1 file still gets every check after migrating', () => {
     const text = editedText((f) => {
       f.schemaVersion = 1
       delete f.tables.sessions[0].stillPlayingAt
-      f.tables.sessions[0].autoClosed = 'no'
+      f.tables.sessions[0].startedAt = 'last night'
+      f.tables.sessions[0].autoClosed = false
+      delete f.tables.sessions[0].endState
     })
-    expect(problemsOf(text)).toEqual(['sessions s1: autoClosed must be true or false (got "no")'])
+    expect(problemsOf(text)).toEqual([expect.stringMatching(/^sessions s1: startedAt must be /)])
   })
 
   it('the format marker is the one export writes', () => {

@@ -38,7 +38,7 @@ function session(id: string, playthroughId: string, extra: Partial<Session> = {}
     playthroughId,
     startedAt: at(19),
     endedAt: null,
-    autoClosed: false,
+    endState: 'known',
     stillPlayingAt: null,
     ...extra,
   }

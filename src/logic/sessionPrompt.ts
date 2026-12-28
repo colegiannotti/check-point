@@ -4,19 +4,23 @@
 // - From the session max until the auto-close time, an open session asks
 //   "Are you still playing?". It comes first, because only it runs out.
 // - After that the app closes the session (repos.sessions.autoCloseOverdue)
-//   with a guessed end time and autoClosed = true, which means "nobody has
-//   checked this end time yet". It keeps asking to be checked, even after the
-//   app was killed, until reviewAutoClose clears the flag.
+//   with a guessed end time and endState 'unchecked'. It keeps asking to be
+//   checked, even after the app was killed, until it's answered: how long
+//   ('known'), Not sure ('untimed') or Later ('later').
+// - Later stops the pop-ups about that session. Home shows a row for it instead
+//   (waitingSessions), and tapping the row opens the same question.
 // - Checking asks for the in-game clock, not the end time: I can read the clock
 //   off the save, but I won't remember when I stopped. End time = start + what
 //   the clock gained. If the clock can't tell, it asks how long I played.
 // - No estimate is offered for the clock when checking: it would count hours I
 //   may not have played, and saving it would lock in a wrong playtime.
+// - Once I've played on, the clock has moved past that session and can't tell
+//   its length any more, so only the length is asked for.
 
 import type { EntryScreenGame } from './entryForm'
 import { playthroughPlaytime, sessionStartEstimate } from './playtime'
 import { autoCloseEndTime, isOverdue, isPastAutoClose, nextPromptAt, openSessions } from './sessions'
-import type { ClockReading, Game, Id, Playthrough, Session, Timestamp } from './types'
+import type { ClockReading, Game, Id, Playthrough, Session, SessionEndState, Timestamp } from './types'
 
 const MINUTE_MS = 60_000
 /** Longest single wait. Browser timers over about 24.8 days fire at once instead. */
@@ -51,15 +55,21 @@ export interface ReviewPrompt {
   endedAt: Timestamp
   /**
    * The in-game clock when the session started: the reading taken then, or else
-   * an estimate from the last one before it. null = none to go by.
+   * an estimate from the last one before it. null = none to go by (or an
+   * untimed session since).
    */
   clockAtStart: { minutes: number; estimated: boolean } | null
+  /** False once the same run has a later session or clock time: the clock now says nothing about this session. */
+  clockTells: boolean
 }
 
 export type SessionPrompt = StillPlayingPrompt | ReviewPrompt
 
-/** The pop-up to show at `now`, or null. One at a time; unchecked sessions newest first. */
-export function sessionPrompt(input: SessionPromptInput, now: Timestamp): SessionPrompt | null {
+/**
+ * The pop-up to show at `now`, or null. One at a time; unchecked sessions newest
+ * first. `openedId` is a session put off with Later whose row I tapped.
+ */
+export function sessionPrompt(input: SessionPromptInput, now: Timestamp, openedId: Id | null = null): SessionPrompt | null {
   const { sessions, sessionMaxMinutes: max } = input
   const due = openSessions(sessions).find((s) => isOverdue(s, now, max) && !isPastAutoClose(s, now, max))
   const dueGame = due && sessionGame(due, input)
@@ -73,10 +83,11 @@ export function sessionPrompt(input: SessionPromptInput, now: Timestamp): Sessio
     }
   }
 
-  const unchecked = sessions
-    .filter((s) => s.deletedAt === null && s.autoClosed && s.endedAt !== null)
-    .sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt))
-  for (const session of unchecked) {
+  const asking = [
+    ...endedAs(sessions, 'later').filter((s) => s.id === openedId),
+    ...endedAs(sessions, 'unchecked'),
+  ]
+  for (const session of asking) {
     const game = sessionGame(session, input)
     if (game === null || session.endedAt === null) continue
     return {
@@ -86,9 +97,38 @@ export function sessionPrompt(input: SessionPromptInput, now: Timestamp): Sessio
       startedAt: session.startedAt,
       endedAt: session.endedAt,
       clockAtStart: clockAtStart(session, input),
+      clockTells: !playedSince(session, input),
     }
   }
   return null
+}
+
+export interface WaitingSession {
+  sessionId: Id
+  title: string
+  startedAt: Timestamp
+}
+
+/** The sessions put off with Later, newest first, for Home's row. */
+export function waitingSessions(input: Pick<SessionPromptInput, 'games' | 'playthroughs' | 'sessions'>): WaitingSession[] {
+  return endedAs(input.sessions, 'later').flatMap((session) => {
+    const game = sessionGame(session, input)
+    return game === null ? [] : [{ sessionId: session.id, title: game.title, startedAt: session.startedAt }]
+  })
+}
+
+/** Live, ended sessions in this state, newest first. */
+function endedAs(sessions: readonly Session[], endState: SessionEndState): Session[] {
+  return sessions
+    .filter((s) => s.deletedAt === null && s.endedAt !== null && s.endState === endState)
+    .sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt))
+}
+
+/** Whether the same run has a session or clock time from after this one started. */
+function playedSince({ playthroughId, startedAt }: Session, { sessions, clockReadings }: SessionPromptInput): boolean {
+  const later = (r: { playthroughId: Id; deletedAt: Timestamp | null }, time: Timestamp) =>
+    r.playthroughId === playthroughId && r.deletedAt === null && Date.parse(time) > Date.parse(startedAt)
+  return sessions.some((s) => later(s, s.startedAt)) || clockReadings.some((r) => later(r, r.takenAt))
 }
 
 /** What the in-game clock said when a session started, going by what was known then. */
@@ -106,7 +146,8 @@ export function clockAtStart(session: Session, input: SessionPromptInput): Revie
   }
   const { latestReadingMinutes } = playthroughPlaytime(session.playthroughId, before, session.startedAt)
   if (latestReadingMinutes === null) return null
-  return { minutes: sessionStartEstimate(session.playthroughId, before, session.startedAt), estimated: true }
+  const minutes = sessionStartEstimate(session.playthroughId, before, session.startedAt)
+  return minutes === null ? null : { minutes, estimated: true }
 }
 
 /** The game a session belongs to, through its playthrough. */

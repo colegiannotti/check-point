@@ -3,6 +3,9 @@ import { getAppData } from '../data'
 import { SessionCheckForm } from './screens/SessionCheckForm'
 import { StillPlayingCard } from './screens/StillPlayingCard'
 import { useSessionPrompt } from './useSessionPrompt'
+import { useTapGuard } from './useTapGuard'
+import { useToast } from './useToast'
+import { WaitingSessionContext } from './useWaitingSession'
 import './SessionWatch.css'
 
 type Props = {
@@ -14,17 +17,26 @@ type Props = {
 
 // The session pop-ups, over whatever screen is showing (P2.10): "Are you still
 // playing?", and checking when a session ended, after No or an auto-close.
-// They have no close button: every one can be answered with a single tap.
+// They have no close button: every one can be answered with a single tap, and
+// the check can be put off with Later (P2.17).
 export function SessionWatch({ quiet, children }: Props) {
   const { repos } = getAppData()
-  const due = useSessionPrompt()
+  // The session put off with Later whose row on Home I tapped.
+  const [openedId, setOpenedId] = useState<string | null>(null)
+  const due = useSessionPrompt(openedId)
+  const showToast = useToast()
   const prompt = quiet ? null : due
   // The session I just answered No for: "I just stopped" is a likely answer there.
   const [justStoppedId, setJustStoppedId] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  // The next question can come up where this one was, so the second tap of a
+  // double tap would answer that one too.
+  const guard = useTapGuard(false)
+
   async function save(what: string, action: () => Promise<void>) {
+    if (guard.isStray()) return
     setBusy(true)
     setError(null)
     try {
@@ -32,6 +44,7 @@ export function SessionWatch({ quiet, children }: Props) {
     } catch (saveError) {
       setError(`Couldn't ${what}: ${(saveError as Error).message}`)
     } finally {
+      guard.arm()
       setBusy(false)
     }
   }
@@ -51,6 +64,29 @@ export function SessionWatch({ quiet, children }: Props) {
       const session = await repos.sessions.end(sessionId, { endedAt: tappedAt, unchecked: true })
       // Answered too late, it gets the auto-close end time instead.
       if (session.endedAt === tappedAt) setJustStoppedId(sessionId)
+    })
+
+  // Answered either way, the row that opened it (if any) has done its job.
+  const later = (sessionId: string) =>
+    save('put that off', async () => {
+      await repos.sessions.postpone(sessionId)
+      setOpenedId(null)
+      setJustStoppedId(null) // by the time I come back, "I just stopped" isn't true
+    })
+
+  const notSure = (sessionId: string, clockMinutes: number | undefined) =>
+    save('save the session', async () => {
+      const untimed = await repos.sessions.markUntimed(sessionId, { clockMinutes })
+      setOpenedId(null)
+      showToast({
+        message: 'Saved as an untimed session',
+        actionLabel: 'Undo',
+        onAction: () => {
+          repos.sessions.undoUntimed(untimed).catch((undoError: unknown) => {
+            showToast({ message: `Couldn't undo: ${(undoError as Error).message}` })
+          })
+        },
+      })
     })
 
   let sheet: { key: string; label: string; content: ReactNode } | null = null
@@ -79,8 +115,11 @@ export function SessionWatch({ quiet, children }: Props) {
           onSave={(changes) =>
             void save('save the session', async () => {
               await repos.sessions.reviewAutoClose(prompt.sessionId, changes)
+              setOpenedId(null)
             })
           }
+          onNotSure={(clockMinutes) => void notSure(prompt.sessionId, clockMinutes)}
+          onLater={() => void later(prompt.sessionId)}
           busy={busy}
           error={error}
         />
@@ -89,7 +128,7 @@ export function SessionWatch({ quiet, children }: Props) {
   }
 
   return (
-    <>
+    <WaitingSessionContext value={setOpenedId}>
       <div className="screen-layer" inert={sheet !== null}>
         {children}
       </div>
@@ -98,7 +137,7 @@ export function SessionWatch({ quiet, children }: Props) {
           {sheet.content}
         </Sheet>
       )}
-    </>
+    </WaitingSessionContext>
   )
 }
 

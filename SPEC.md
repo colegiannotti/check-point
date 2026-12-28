@@ -57,7 +57,7 @@ I currently track games in a phone spreadsheet, which is too slow for capturing 
 The pin is **provisional**: I may replace it after real use. Keep it isolated so it can be swapped out without touching the rest: one pure function in the current-game module decides the current game, and the pin is a single stored setting (the pinned game's ID), not a field spread across Game records. Removing the pin means deleting that setting and step 1.
 
 ### 2. Sessions and playtime
-*Changes approved, not built yet: see Approved UX changes (P2.17, P2.19).*
+*Changes approved, not built yet: see Approved UX changes (P2.19).*
 - Start/End Session button tracks real-world session time.
 - **Start is one tap**: the session begins at once, with Undo. Only when the playthrough has no clock time yet, it then asks for the **in-game clock**, which can be skipped. The answer counts from the session's start.
 - **End is one tap**: the session is saved at once, ending at that tap. Then the **stop screen** opens, where everything is optional:
@@ -72,6 +72,8 @@ The pin is **provisional**: I may replace it after real use. Keep it isolated so
   - The clock gained more than the real time since the last clock time (over 5 minutes more): the first Done warns, a second one saves it anyway. Not refused, because the earlier clock time may be the wrong one.
 - A clock reading can also be added on its own from Game Detail, with no session (e.g. "I played at a friend's house, it says 32:10 now").
 - **Total playtime follows the latest in-game clock reading**, not the sum of recorded sessions, plus any recorded session time after that reading (a session ended without a reading). A playthrough with no readings shows its session time.
+- **Only a length I confirmed counts as playtime.** A session whose end is the app's guess adds none, while it waits for an answer and also after "Not sure". Home then shows "8h 25m + 1 untimed session". The next clock time makes the total right, so the "+ 1" goes away; that session's own length stays unknown, and the time shows up as estimated untracked.
+  - Until then the app can't know what the clock says, so it shows no estimate: no "It says 9:07" on the stop screen, and no in-game time in the "Session live" strip.
 - Gaps between readings that no recorded session covers show as **estimated untracked playtime**. This covers sessions I forgot to record. Per gap: in-game time gained minus session time recorded in that gap, never below 0; a clock that went backwards adds 0.
 - In-game clocks can pause in menus or roll back on reload, so estimates are approximate and readings are always editable.
 - **One open session at a time.** Starting a session for another game ends the open one first.
@@ -79,17 +81,20 @@ The pin is **provisional**: I may replace it after real use. Keep it isolated so
   - **At the max**, the app asks **"Are you still playing?"**
     - *Yes* keeps the session open and asks again one max period after the tap. The tap time is stored on the session (`stillPlayingAt`), so closing the app after Yes doesn't lose it.
     - *No* ends the session at that tap, then asks when I really stopped, with the pop-up below: I may see the question long after I quit. "I just stopped" keeps the tap.
-    - *No answer within 10 minutes* auto-closes the session with **end time = start + max + 10 minutes** and sets the auto-closed flag. After a Yes, the same rule runs from the tap: end time = last Yes + max + 10 minutes.
+    - *No answer within 10 minutes* auto-closes the session with **end time = start + max + 10 minutes**, marked as not checked. After a Yes, the same rule runs from the tap: end time = last Yes + max + 10 minutes.
   - **Evaluated lazily, no push notifications in v1.** iOS PWA push needs a server, and Checkpoint is local-only. So the check runs whenever the app is open or opened:
     - If the app is open when the max is reached, the prompt appears live and the 10-minute timer runs in the app.
     - If the app is closed, the next time it opens it looks for an open session past start + max + 10 min, closes it with that end time, and shows the auto-close prompt.
   - **Auto-close prompt:** asks for the **in-game clock** and works out the end time: start + what the clock gained since the session started. Reason: I can read the clock off the save, but I won't remember when I stopped.
     - The clock at the start is the reading taken then, or without one an estimate (last reading + sessions since), shown as "about".
     - **How long did you play?** is the other way to answer, saving no clock reading. It is asked first, with the clock optional, when there is no earlier reading. It is also asked when the clock can't tell: lower than at the start (an older save), or more than 5 minutes ahead of the time that has passed.
-    - **Not sure** keeps the end time it has. An end time is never in the future.
-    - It comes back until I answer it. Several unchecked sessions are asked about one at a time, newest first.
+    - **If I've played that run since** (a later session or clock time), the clock has moved on and can't tell, so it only asks how long.
+    - **Not sure** saves the session as untimed: it is kept, but adds no playtime. A clock time I typed is still saved. The toast has Undo.
+    - **Later** (provisional) stops the pop-ups about that session. Home shows one row, "Forgotten session", and tapping it asks again. Several share the row ("2 forgotten sessions"), newest first. "Are you still playing?" has no Later, because it closes by itself.
+    - An end time is never in the future.
+    - The pop-up comes back until I answer it or tap Later. Several unchecked sessions are asked about one at a time, newest first.
   - **End-time rule (which wins):** an auto-closed session always gets start + max + 10 min, never the time of its last entry or clock reading. Reason: entries are sparse, so "last activity" would cut off any playing I did after my last note and systematically under-count. The timeout end time is predictable, and the prompt is where I correct it. The old "later of last entry or clock reading" rule is retired.
-  - Ending a session by hand (End Session, or starting another game) is unaffected: its end time is the moment I tap End session on Home, or the moment I start the other game. Exception: if its auto-close deadline has already passed (e.g. I start a new session the next day and the app never ran the check), it gets the auto-close end time and flag instead, as if the check had run.
+  - Ending a session by hand (End Session, or starting another game) is unaffected: its end time is the moment I tap End session on Home, or the moment I start the other game. Exception: if its auto-close deadline has already passed (e.g. I start a new session the next day and the app never ran the check), it gets the auto-close end time instead and waits to be checked, as if the check had run.
   - An end time can't be before the start time.
 
 ### 3. Planning
@@ -130,11 +135,7 @@ The pin is **provisional**: I may replace it after real use. Keep it isolated so
 
 ### 7. Approved UX changes (2026-12-22, partly built)
 
-From the UX review. Sections 1 and 2, Screens and Home screen detail describe the app as built today. Each task below moves its part into them when it's built. Built and moved so far: P2.15 (protect the note), P2.16 (start and stop).
-
-**Forgotten sessions (P2.17, provisional: I'm unsure about this one, revisit once I use the app for real)**
-- The pop-up keeps both questions (in-game clock, or how long I played) and gains **Later**, which leaves one small row on Home and stops the pop-ups about that session.
-- **"Not sure" adds no playtime.** The session counts as untimed: "8h 25m + 1 untimed session". The next clock time corrects the total; that sitting's length stays unknown.
+From the UX review. Sections 1 and 2, Screens and Home screen detail describe the app as built today. Each task below moves its part into them when it's built. Built and moved so far: P2.15 (protect the note), P2.16 (start and stop), P2.17 (forgotten sessions; still provisional, revisit in P3.6).
 
 **My notes on Home (P2.18)**
 - A **"Your notes"** card: the last two notes and a link to a list of all of the game's notes. Every note shows its date.
@@ -167,8 +168,9 @@ From the UX review. Sections 1 and 2, Screens and Home screen detail describe th
 ### Home screen detail
 **Top half — dashboard for the current game:**
 - Above it, only while a new note is typed but not saved: the **"Unsaved note"** line with its game and text
+- Also above it, only while a session was put off with Later: the **"Forgotten session"** row
 - Cover art
-- Total playtime and session count
+- Total playtime (and how many untimed sessions it is missing) and session count
 - Most recent entry
 - Latest next-session note, if any (what I meant to do when I picked the game back up)
 - Trophy progress %
@@ -183,7 +185,7 @@ Home must be useful **without AI**: everything above the AI line works from loca
 
 **Bottom half — three buttons in a symmetrical row:**
 - Center (largest): **New Entry**
-- Above the buttons, only while a session is open: the **"Session live" strip** with whole minutes played and the estimated in-game clock (and the game's name if it isn't the current game).
+- Above the buttons, only while a session is open: the **"Session live" strip** with whole minutes played and the estimated in-game clock, when there is one (and the game's name if it isn't the current game).
 - Left: **Start/End Session**
 - Right: **Achievements**
 
@@ -217,7 +219,12 @@ The row stays fixed at the bottom of the screen while the dashboard scrolls behi
 - Review, tier, rubric scores, completion goal and trophy progress stay on Game: trophies usually carry across runs, and Rankings use one current opinion per game.
 
 **Session** — belongs to a playthrough
-- start time, end time (empty while open), auto-closed flag (true while the end time hasn't been checked: auto-closed, or ended by No to "Are you still playing?"), last "still playing" time (empty until I answer Yes; added in schema version 2)
+- start time, end time (empty while open), end state, last "still playing" time (empty until I answer Yes; added in schema version 2)
+- **End state** (schema version 3, replaced the auto-closed flag): what is known about the end time.
+  - *known*: I ended it or answered the question. Also the value while a session is open.
+  - *unchecked*: the app closed it, or I answered No to "Are you still playing?". The pop-up asks.
+  - *later*: I tapped Later. Home's row asks.
+  - *untimed*: I answered Not sure.
 - At most one live session is open at a time; the data layer refuses a create, edit or undo that would open a second one.
 - No game ID of its own: the game is reached through the playthrough, so there is no second copy to disagree.
 
@@ -245,9 +252,10 @@ The row stays fixed at the bottom of the screen while the dashboard scrolls behi
 - A subcategory is "opted in" for a game when a (non-deleted) score exists for it. At most one per game and subcategory.
 
 **Computed, never stored**
-- Playtime of a playthrough: its latest clock reading by time taken (0 if none) + recorded session time after it. A game's total across runs: the sum of its playthroughs' playtimes.
+- Playtime of a playthrough: its latest clock reading by time taken (0 if none) + recorded session time after it (sessions with a known end only). A game's total across runs: the sum of its playthroughs' playtimes.
 - Estimated untracked playtime: for each pair of a playthrough's consecutive readings, clock time gained minus session time recorded between them, floored at 0. Overlapping sessions count once; an open session runs until now.
 - A game's finished or dropped date: its playthroughs' end times.
+- Untimed sessions missing from the total: sessions without a known end since the latest clock reading.
 - Session duration and session count.
 - Current game (see the Current game rule).
 - Score: sum of points ÷ sum of max points at scoring.
@@ -363,6 +371,7 @@ From the Figma mockup (2026-12-17); decide each when its task comes up:
   - *Stop screen kept:* I considered staying on Home after End, with the extras behind a strip, and chose the screen.
   - *Drafts (2026-12-23, P2.15):* kept in `localStorage`, not the database. Its writes finish before the next line of code runs, so iOS closing the app can't cut one off, and drafts need no schema or export change. The cost: a backup doesn't include an unfinished note. If the phone's storage is full or blocked, the form says so. Dating a note by its start keeps a late save out of the wrong session. After Save or Clear, the app closes the keyboard and waits 50 ms before reading the box, because dictation can deliver its last words after the tap.
   - *One-tap Start and End (2026-12-23, P2.16):* the tap saves, and Undo covers a slip, so nothing needs a hold or a confirmation. A second tap within 0.4 s is ignored, because End appears where Start was. The screens after them carry the session's id in their address (`#/start/<id>`, `#/stop/<id>`), so a reload stays on them. What's typed on the stop screen is a draft like a new note's, one per session. Undo after Done exists because a clock time can't be edited until P4a.6. Reopened later, the stop screen still goes by what was known when the session ended. Cole OK'd.
+  - *Forgotten sessions can wait (2026-12-28, P2.17, provisional):* one end-state field replaces the auto-closed flag, because a yes/no flag can't hold four states, and more flags would allow combinations that make no sense (put off and untimed at once). A 0-minute session was ruled out: it stores something untrue. A guess adds no playtime even before I answer, so the total never jumps down when I tap Not sure. Schema and export version 3: an unchecked session still waits after the upgrade. After an answer, taps are ignored for 0.4 s, because the next question can come up in the same place. Cole OK'd.
   - *Both logging styles:* some games suit a timer and some don't. No separate "sessions off", since "Only when I stop" never nags.
   - *Not taken for now:* moving Add Game earlier, replacing the pin with a game switcher, and replacing Home's Achievements button. I'm only testing PRs so far, not using the app for real.
 - *Log entry attaching (2026-12-16, P1.8):* an open session on another game is never attached (it would credit the note to the wrong game's session); a session past its auto-close deadline is treated as closed (it's about to end before the note's time). Cole approved.

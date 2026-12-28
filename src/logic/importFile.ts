@@ -32,6 +32,7 @@ import {
   LIFECYCLE_STAGES,
   LOG_ENTRY_TYPES,
   PLAYTHROUGH_OUTCOMES,
+  SESSION_END_STATES,
   SETTINGS_ID,
   TIERS,
 } from './types'
@@ -68,6 +69,15 @@ export const IMPORT_MIGRATIONS: Readonly<Record<number, (tables: RawTables) => R
   1: (tables) => ({
     ...tables,
     sessions: (tables.sessions ?? []).map((s) => ({ stillPlayingAt: null, ...s })),
+  }),
+  // v2 → v3 (P2.17): endState replaces autoClosed. Anything but true or false
+  // is passed on as it is, so the field check below refuses it.
+  2: (tables) => ({
+    ...tables,
+    sessions: (tables.sessions ?? []).map(({ autoClosed, ...s }) => ({
+      ...s,
+      endState: autoClosed === true ? 'unchecked' : autoClosed === false ? 'known' : autoClosed,
+    })),
   }),
 }
 
@@ -148,7 +158,7 @@ const FIELD_RULES = {
     playthroughId: id,
     startedAt: timestamp,
     endedAt: orNull(timestamp),
-    autoClosed: boolean,
+    endState: oneOf(SESSION_END_STATES),
     stillPlayingAt: orNull(timestamp),
   },
   clockReadings: {

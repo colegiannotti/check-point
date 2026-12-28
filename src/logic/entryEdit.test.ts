@@ -35,7 +35,7 @@ const session = (id: string, playthroughId: string, startedAt: string, extra: Pa
   playthroughId,
   startedAt,
   endedAt: startedAt,
-  autoClosed: false,
+  endState: 'known',
   stillPlayingAt: null,
   ...extra,
 })
@@ -68,6 +68,16 @@ describe('entrySessionOptions', () => {
       session('deletedRun', 'gone', at),
     ]
     expect(entrySessionOptions('g1', sessions, runs).map((s) => s.id)).toEqual(['keep'])
+  })
+})
+
+describe('sessionLabel: a length nobody confirmed', () => {
+  it('says so instead of showing the guess', () => {
+    const now = '2026-12-21T22:50:00.000Z'
+    const guessed = (endState: Session['endState']) =>
+      sessionLabel(session('s', 'p1', '2026-12-20T20:30:00.000Z', { endedAt: '2026-12-21T00:40:00.000Z', endState }), now, 'UTC')
+    expect(guessed('known')).toBe('Sun, Dec 20, 8:30 PM · 4h 10m')
+    for (const state of ['unchecked', 'later', 'untimed'] as const) expect(guessed(state)).toBe('Sun, Dec 20, 8:30 PM · untimed')
   })
 })
 

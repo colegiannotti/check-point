@@ -67,7 +67,7 @@ const session = {
   playthroughId,
   startedAt: '2026-12-15T15:00:00.000Z',
   endedAt: null,
-  autoClosed: false,
+  endState: 'known',
   stillPlayingAt: null,
 } satisfies Session
 
@@ -124,7 +124,7 @@ const derivedField: Game = { ...game, totalPlaytime: 2400 }
 const platformOnGame: Game = { ...game, platform: 'PS5' }
 
 // @ts-expect-error: sessions belong to a playthrough, not directly to a game
-const sessionWithGame: Session = { ...base, gameId, startedAt: '', endedAt: null, autoClosed: false, stillPlayingAt: null }
+const sessionWithGame: Session = { ...base, gameId, startedAt: '', endedAt: null, endState: 'known', stillPlayingAt: null }
 
 // @ts-expect-error: unknown clock source
 const badSource: ClockReading = { ...clockReading, source: 'guess' }

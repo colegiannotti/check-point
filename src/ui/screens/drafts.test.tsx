@@ -23,7 +23,7 @@ async function addSession(startedMinutesAgo: number, endedMinutesAgo: number | n
   const [playthrough] = await repos.playthroughs.list()
   return repos.sessions.create({
     playthroughId: playthrough.id, startedAt: ago(startedMinutesAgo),
-    endedAt: endedMinutesAgo === null ? null : ago(endedMinutesAgo), autoClosed: false, stillPlayingAt: null,
+    endedAt: endedMinutesAgo === null ? null : ago(endedMinutesAgo), endState: 'known', stillPlayingAt: null,
   })
 }
 
@@ -175,7 +175,7 @@ test('an old session still closes while I write; the question about it comes aft
   const session = await addSession(300, null)
   go('#/entry')
   render(<App />)
-  await waitFor(async () => expect((await repos.sessions.get(session.id))?.autoClosed).toBe(true))
+  await waitFor(async () => expect((await repos.sessions.get(session.id))?.endState).toBe('unchecked'))
   await box()
   expect(screen.queryByRole('dialog')).toBeNull()
   back()

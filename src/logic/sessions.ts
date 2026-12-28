@@ -9,7 +9,7 @@
 //   another max.
 // - Nobody answers within 10 minutes of the prompt coming due → the session
 //   auto-closes with end time = prompt due + 10 min (with no Yes, that's
-//   start + max + 10 min) and the autoClosed flag.
+//   start + max + 10 min) and endState 'unchecked'.
 // - If the session is ended after that deadline (the app was closed, or I
 //   start another session days later), it gets the auto-close end time
 //   instead of `now`: it was due to close long ago, and `now` would add hours
@@ -22,7 +22,7 @@
 // (no Date.now(), no settings lookup), so tests are deterministic. They return
 // the changes to make; src/data writes them.
 
-import type { Session, Timestamp } from './types'
+import type { Session, SessionEndState, Timestamp } from './types'
 
 /** Minutes the "Are you still playing?" prompt waits for an answer before auto-closing. */
 export const AUTO_CLOSE_GRACE_MINUTES = 10
@@ -63,7 +63,7 @@ export function isPastAutoClose(session: Session, now: Timestamp, maxMinutes: nu
 /** The fields to write when a session ends. */
 export interface SessionEnd {
   endedAt: Timestamp
-  autoClosed: boolean
+  endState: SessionEndState
 }
 
 /**
@@ -74,12 +74,12 @@ export interface SessionEnd {
 export function endSession(session: Session, now: Timestamp, maxMinutes: number): SessionEnd {
   if (!isOpen(session)) throw new Error(`session ${session.id} isn't open`)
   if (isPastAutoClose(session, now, maxMinutes)) {
-    return { endedAt: autoCloseEndTime(session, maxMinutes), autoClosed: true }
+    return { endedAt: autoCloseEndTime(session, maxMinutes), endState: 'unchecked' }
   }
   if (Date.parse(now) < Date.parse(session.startedAt)) {
     throw new Error(`session ${session.id} starts at ${session.startedAt}, after ${now}`)
   }
-  return { endedAt: now, autoClosed: false }
+  return { endedAt: now, endState: 'known' }
 }
 
 /** A session the app-open check closes, with the fields to write. */
@@ -87,7 +87,7 @@ export type AutoClose = SessionEnd & { id: Session['id'] }
 
 /**
  * The app-open check (P1.7): every open session whose auto-close deadline has
- * passed by `now` closes with its auto-close end time and the autoClosed flag.
+ * passed by `now` closes with its auto-close end time and endState 'unchecked'.
  * Sessions still inside their window (even with the prompt due) are left alone;
  * the in-app prompt handles those. Returns [] when there's nothing to close.
  */
@@ -98,13 +98,13 @@ export function planAutoClose(
 ): AutoClose[] {
   return openSessions(sessions)
     .filter((s) => isPastAutoClose(s, now, maxMinutes))
-    .map((s) => ({ id: s.id, endedAt: autoCloseEndTime(s, maxMinutes), autoClosed: true }))
+    .map((s) => ({ id: s.id, endedAt: autoCloseEndTime(s, maxMinutes), endState: 'unchecked' }))
 }
 
 /** What starting a session at `now` does: end these open sessions, then create the new one. */
 export interface SessionStartPlan {
   toEnd: (SessionEnd & { id: Session['id'] })[]
-  newSession: Pick<Session, 'startedAt' | 'endedAt' | 'autoClosed' | 'stillPlayingAt'>
+  newSession: Pick<Session, 'startedAt' | 'endedAt' | 'endState' | 'stillPlayingAt'>
 }
 
 /** Plan a session start at `now`: every open session ends first (one open session at a time). */
@@ -115,7 +115,7 @@ export function planSessionStart(
 ): SessionStartPlan {
   return {
     toEnd: openSessions(sessions).map((s) => ({ id: s.id, ...endSession(s, now, maxMinutes) })),
-    newSession: { startedAt: now, endedAt: null, autoClosed: false, stillPlayingAt: null },
+    newSession: { startedAt: now, endedAt: null, endState: 'known', stillPlayingAt: null },
   }
 }
 

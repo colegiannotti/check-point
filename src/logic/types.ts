@@ -140,6 +140,18 @@ export interface Playthrough extends BaseRecord {
 }
 
 /**
+ * What is known about a session's end time:
+ * - known: I ended it, or answered the question about it.
+ * - unchecked: the app's guess, or I answered No to "Are you still playing?". A pop-up asks.
+ * - later: still a guess, but I tapped Later. A row on Home asks instead.
+ * - untimed: I answered Not sure, so its length stays unknown.
+ * Only a known end counts as playtime. One field, not several flags, so a
+ * session can't be in two of these at once.
+ */
+export const SESSION_END_STATES = ['known', 'unchecked', 'later', 'untimed'] as const
+export type SessionEndState = (typeof SESSION_END_STATES)[number]
+
+/**
  * A real-world play session. Duration is computed, never stored.
  * No gameId: the game is one hop away through the playthrough, and a second
  * copy could disagree with it.
@@ -149,11 +161,8 @@ export interface Session extends BaseRecord {
   startedAt: Timestamp
   /** null while the session is open. */
   endedAt: Timestamp | null
-  /**
-   * True while endedAt hasn't been checked: the app closed the session, or I
-   * answered No to "Are you still playing?". Checking it clears this (P2.10).
-   */
-  autoClosed: boolean
+  /** Whether endedAt is really when I stopped. 'known' while the session is open. Schema v3 (P2.17). */
+  endState: SessionEndState
   /**
    * When I last answered "Yes, still playing"; null = never. The next prompt
    * comes due one session max after this (or after startedAt). Added in schema v2.

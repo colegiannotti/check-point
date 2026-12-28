@@ -18,6 +18,9 @@
 // backwards (reloaded an old save, typo), that gap adds 0.
 //
 // Session time:
+//   - A session whose length nobody confirmed (endState not 'known') adds none:
+//     its end time is a guess. It still counts as a session, and as "untimed"
+//     until the next clock reading, which makes the total right again.
 //   - An open session runs until `now`, which the caller passes in (no
 //     Date.now() here, so tests are deterministic).
 //   - Overlapping sessions (only possible after editing times) are merged
@@ -42,6 +45,8 @@ export interface PlaytimeSummary {
   totalMinutes: number
   /** Estimated play that no recorded session covers, in minutes. */
   untrackedMinutes: number
+  /** Sessions of unknown length since the latest reading: play the total is missing. */
+  untimedCount: number
   /** Number of sessions (an open one included). */
   sessionCount: number
   /** Real time in recorded sessions, in minutes (overlaps counted once). */
@@ -75,7 +80,7 @@ export function playthroughPlaytime(
   const readings = input.clockReadings
     .filter((r) => r.playthroughId === playthroughId && r.deletedAt === null)
     .sort(byTakenAt)
-  const intervals = mergeIntervals(sessions.map((s) => toInterval(s, now)))
+  const intervals = mergeIntervals(sessions.filter((s) => s.endState === 'known').map((s) => toInterval(s, now)))
 
   const latest = readings.at(-1) ?? null
   const minutesSinceLatestReading =
@@ -100,6 +105,9 @@ export function playthroughPlaytime(
     minutesSinceLatestReading,
     totalMinutes: (latestReadingMinutes ?? 0) + minutesSinceLatestReading,
     untrackedMinutes,
+    untimedCount: sessions.filter(
+      (s) => s.endState !== 'known' && (latest === null || Date.parse(s.startedAt) >= Date.parse(latest.takenAt)),
+    ).length,
     sessionCount: sessions.length,
     sessionMinutes: msInside(intervals, -Infinity, Infinity) / MS_PER_MINUTE,
   }
@@ -110,6 +118,7 @@ export function gamePlaytime(gameId: Id, input: PlaytimeInput, now: Timestamp): 
   const total: PlaytimeSummary = {
     totalMinutes: 0,
     untrackedMinutes: 0,
+    untimedCount: 0,
     sessionCount: 0,
     sessionMinutes: 0,
   }
@@ -118,6 +127,7 @@ export function gamePlaytime(gameId: Id, input: PlaytimeInput, now: Timestamp): 
     const one = playthroughPlaytime(p.id, input, now)
     total.totalMinutes += one.totalMinutes
     total.untrackedMinutes += one.untrackedMinutes
+    total.untimedCount += one.untimedCount
     total.sessionCount += one.sessionCount
     total.sessionMinutes += one.sessionMinutes
   }
@@ -128,14 +138,16 @@ export function gamePlaytime(gameId: Id, input: PlaytimeInput, now: Timestamp): 
  * The clock reading to prefill when a session starts on this playthrough, in
  * whole minutes (clock readings are whole minutes). It's the playthrough's
  * playtime: last reading + recorded session time since. Not "+ real time since
- * the reading": that would add days of not playing.
+ * the reading": that would add days of not playing. null after an untimed
+ * session: the clock has moved on by an amount nobody knows.
  */
 export function sessionStartEstimate(
   playthroughId: Id,
   input: PlaytimeInput,
   now: Timestamp,
-): number {
-  return Math.round(playthroughPlaytime(playthroughId, input, now).totalMinutes)
+): number | null {
+  const { totalMinutes, untimedCount } = playthroughPlaytime(playthroughId, input, now)
+  return untimedCount > 0 ? null : Math.round(totalMinutes)
 }
 
 // ---------------------------------------------------------------------------

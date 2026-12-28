@@ -23,7 +23,7 @@ import type {
 } from '../logic'
 
 /** Current schema version. Bump EXPORT_SCHEMA_VERSION (src/logic/exportImport.ts) with it; a test checks they match. */
-export const DB_VERSION = 2
+export const DB_VERSION = 3
 
 /** Default database name. Tests pass a unique name so each gets an empty database. */
 export const DB_NAME = 'checkpoint'
@@ -91,6 +91,19 @@ export class CheckpointDB extends Dexie {
           .toCollection()
           .modify((session: Record<string, unknown>) => {
             if (session.stillPlayingAt === undefined) session.stillPlayingAt = null
+          }),
+      )
+    // v3 (P2.17): endState replaces autoClosed. An end time nobody had checked
+    // still waits to be checked. No index changes.
+    this.version(3)
+      .stores(SCHEMA_V1)
+      .upgrade((tx) =>
+        tx
+          .table('sessions')
+          .toCollection()
+          .modify((session: Record<string, unknown>) => {
+            session.endState = session.autoClosed === true ? 'unchecked' : 'known'
+            delete session.autoClosed
           }),
       )
   }

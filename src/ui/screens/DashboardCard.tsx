@@ -13,8 +13,11 @@ export function DashboardCard({ dashboard: d }: { dashboard: HomeDashboard }) {
         <h2 className="hero-title">{d.title}</h2>
         <p className="dash-stats">
           <span className="dash-stat-strong">{formatPlaytime(d.totalMinutes)}</span>
-          <span className="muted" aria-hidden="true">·</span>
-          <span className="muted">
+          {/* With untimed sessions the count goes on its own line: all three don't fit on one. */}
+          <span className="muted" aria-hidden={d.untimedCount === 0}>
+            {d.untimedCount === 0 ? '·' : `+ ${d.untimedCount} untimed ${d.untimedCount === 1 ? 'session' : 'sessions'}`}
+          </span>
+          <span className={d.untimedCount === 0 ? 'muted' : 'muted dash-stat-line'}>
             {d.sessionCount} {d.sessionCount === 1 ? 'session' : 'sessions'}
           </span>
         </p>

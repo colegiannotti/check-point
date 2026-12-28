@@ -1,6 +1,7 @@
 // Session start/end calls: the session lifecycle rules (src/logic/sessions.ts)
 // applied to the database. Reached as repos.sessions.start / end /
-// confirmStillPlaying / autoCloseOverdue / reviewAutoClose, and for the screens after
+// confirmStillPlaying / autoCloseOverdue, for the question about a forgotten
+// session reviewAutoClose / postpone / markUntimed / undoUntimed, and for the screens after
 // Start and End, addStartClock / finish / undoFinish / reopen.
 //
 // Each call reads the session max from settings and runs in one transaction,
@@ -18,6 +19,7 @@ import {
   type Id,
   type LogEntry,
   type Session,
+  type SessionEndState,
   type StopChanges,
   type Timestamp,
 } from '../logic'
@@ -30,7 +32,16 @@ export interface FinishedStop {
   sessionId: Id
   /** The end time before Done. */
   endedAt: Timestamp
+  /** Whether that end time was known. */
+  endState: SessionEndState
   noteId: Id | null
+  readingId: Id | null
+}
+
+/** What Not sure changed, for its Undo. */
+export interface UntimedSession {
+  sessionId: Id
+  endState: SessionEndState
   readingId: Id | null
 }
 
@@ -44,7 +55,7 @@ export interface SessionCommands {
   /**
    * End an open session (End Session), at `endedAt` or else now. If its
    * auto-close deadline had passed by then, it gets the auto-close end time and
-   * flag instead. With clockMinutes, also saves that in-game clock reading on
+   * endState 'unchecked' instead. With clockMinutes, also saves that in-game clock reading on
    * it, taken at the session's end time. A future endedAt is refused. With
    * unchecked, the end time still waits to be checked (reviewAutoClose).
    */
@@ -53,16 +64,26 @@ export interface SessionCommands {
   confirmStillPlaying(id: Id): Promise<Session>
   /**
    * The app-open check: closes every open session past its auto-close deadline
-   * (end time = auto-close end time, autoClosed flag) and returns the sessions
+   * (end time = auto-close end time, endState 'unchecked') and returns the sessions
    * it closed, so the UI can show the auto-close prompt. [] = nothing to do.
    */
   autoCloseOverdue(): Promise<Session[]>
   /**
-   * I checked an auto-closed (or unchecked) session: keeps its end time, or saves `endedAt`
-   * instead, and clears the autoClosed flag so it stops asking. With
+   * I know when an unchecked session (or one put off with Later) ended: keeps
+   * its end time, or saves `endedAt` instead, and it stops asking. With
    * clockMinutes, also saves that in-game clock reading at the end time.
    */
   reviewAutoClose(id: Id, options?: { endedAt?: Timestamp; clockMinutes?: number }): Promise<Session>
+  /** Later: no more pop-ups about this session; Home's row asks instead. */
+  postpone(id: Id): Promise<Session>
+  /**
+   * Not sure: the session is kept, its length stays unknown and adds no
+   * playtime. With clockMinutes, saves that in-game clock reading, taken at the
+   * guessed end time, which makes the total right anyway.
+   */
+  markUntimed(id: Id, options?: { clockMinutes?: number }): Promise<UntimedSession>
+  /** Takes markUntimed back: the session waits for an answer as it did before. */
+  undoUntimed(untimed: UntimedSession): Promise<void>
   /** The in-game clock when this session started, answered just after Start. */
   addStartClock(id: Id, clockMinutes: number): Promise<ClockReading>
   /**
@@ -109,6 +130,15 @@ export function createSessionCommands(deps: Deps): SessionCommands {
     const session = await sessions.get(id)
     if (!session) throw new RecordNotFoundError('sessions', id)
     return session
+  }
+
+  /** An ended session whose end time still waits to be checked. */
+  async function getWaiting(id: Id): Promise<Session & { endedAt: Timestamp }> {
+    const session = await getLive(id)
+    if (session.endedAt === null || (session.endState !== 'unchecked' && session.endState !== 'later')) {
+      throw new DataIntegrityError(`sessions: ${id} isn't waiting to be checked`)
+    }
+    return { ...session, endedAt: session.endedAt }
   }
 
   /** Refuses an end time in the future. Written this way round so an unreadable time (NaN) is refused too. */
@@ -162,7 +192,7 @@ export function createSessionCommands(deps: Deps): SessionCommands {
         const { sessionMaxMinutes } = await settings.get()
         const session = await getLive(id)
         const end = rule(() => endSession(session, endedAt ?? time, sessionMaxMinutes))
-        const ended = await sessions.update(id, { ...end, autoClosed: end.autoClosed || unchecked })
+        const ended = await sessions.update(id, { ...end, ...(unchecked && { endState: 'unchecked' }) })
         await addEndReading(session, end.endedAt, clockMinutes)
         return ended
       })
@@ -191,14 +221,35 @@ export function createSessionCommands(deps: Deps): SessionCommands {
       return inTransaction(async () => {
         checkClockMinutes(clockMinutes)
         checkEndTime(endedAt, now())
-        const session = await getLive(id)
-        if (!session.autoClosed || session.endedAt === null) {
-          throw new DataIntegrityError(`sessions: ${id} isn't an auto-closed session waiting to be checked`)
-        }
+        const session = await getWaiting(id)
         const end = endedAt ?? session.endedAt
-        const saved = await sessions.update(id, { endedAt: end, autoClosed: false })
+        const saved = await sessions.update(id, { endedAt: end, endState: 'known' })
         await addEndReading(session, end, clockMinutes)
         return saved
+      })
+    },
+
+    postpone(id) {
+      return inTransaction(async () => {
+        await getWaiting(id)
+        return sessions.update(id, { endState: 'later' })
+      })
+    },
+
+    markUntimed(id, { clockMinutes } = {}) {
+      return inTransaction(async () => {
+        checkClockMinutes(clockMinutes)
+        const session = await getWaiting(id)
+        await sessions.update(id, { endState: 'untimed' })
+        const reading = await addEndReading(session, session.endedAt, clockMinutes)
+        return { sessionId: id, endState: session.endState, readingId: reading?.id ?? null }
+      })
+    },
+
+    undoUntimed({ sessionId, endState, readingId }) {
+      return inTransaction(async () => {
+        if (readingId !== null) await clockReadings.softDelete(readingId)
+        await sessions.update(sessionId, { endState })
       })
     },
 
@@ -225,7 +276,8 @@ export function createSessionCommands(deps: Deps): SessionCommands {
         const session = await getLive(id)
         if (session.endedAt === null) throw new DataIntegrityError(`sessions: ${id} hasn't ended`)
         const end = endedAt ?? session.endedAt
-        if (end !== session.endedAt) await sessions.update(id, { endedAt: end })
+        // A length I chose is an answer, also for a session still waiting for one.
+        if (end !== session.endedAt) await sessions.update(id, { endedAt: end, endState: 'known' })
         const reading = await addEndReading(session, end, clockMinutes)
 
         let entry: LogEntry | null = null
@@ -242,18 +294,24 @@ export function createSessionCommands(deps: Deps): SessionCommands {
             type: 'nextSessionNote',
           })
         }
-        return { sessionId: id, endedAt: session.endedAt, noteId: entry?.id ?? null, readingId: reading?.id ?? null }
+        return {
+          sessionId: id,
+          endedAt: session.endedAt,
+          endState: session.endState,
+          noteId: entry?.id ?? null,
+          readingId: reading?.id ?? null,
+        }
       })
     },
 
-    undoFinish({ sessionId, endedAt, noteId, readingId }) {
+    undoFinish({ sessionId, endedAt, endState, noteId, readingId }) {
       return inTransaction(async () => {
         if (noteId !== null) await logEntries.softDelete(noteId)
         if (readingId !== null) await clockReadings.softDelete(readingId)
-        if ((await getLive(sessionId)).endedAt !== endedAt) await sessions.update(sessionId, { endedAt })
+        if ((await getLive(sessionId)).endedAt !== endedAt) await sessions.update(sessionId, { endedAt, endState })
       })
     },
 
-    reopen: (id) => sessions.update(id, { endedAt: null, autoClosed: false }),
+    reopen: (id) => sessions.update(id, { endedAt: null, endState: 'known' }),
   }
 }

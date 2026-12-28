@@ -39,7 +39,7 @@ async function running() {
   await clockKnown()
   const [playthrough] = await repos.playthroughs.list()
   return repos.sessions.create({
-    playthroughId: playthrough.id, startedAt: ago(42), endedAt: null, autoClosed: false, stillPlayingAt: null,
+    playthroughId: playthrough.id, startedAt: ago(42), endedAt: null, endState: 'known', stillPlayingAt: null,
   })
 }
 /** Past the moment in which a second tap counts as a double tap. */

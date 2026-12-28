@@ -117,16 +117,20 @@ describe('importJson', () => {
     expect(await exportText(source)).toBe(before)
   })
 
-  it('imports a schema v1 file (sessions without stillPlayingAt)', async () => {
+  it('imports a schema v1 file (sessions without stillPlayingAt, with autoClosed)', async () => {
     await seedEverything(repos, clock, at)
     const v1 = JSON.parse(await exportText(source))
     v1.schemaVersion = 1
-    for (const s of v1.tables.sessions) delete s.stillPlayingAt
+    for (const s of v1.tables.sessions) {
+      delete s.stillPlayingAt
+      delete s.endState
+      s.autoClosed = true
+    }
 
     const target = freshDb()
     await importJson(target, JSON.stringify(v1))
     const sessions = await target.sessions.toArray()
     expect(sessions.length).toBeGreaterThan(0)
-    for (const s of sessions) expect(s.stillPlayingAt).toBeNull()
+    for (const s of sessions) expect(s).toMatchObject({ stillPlayingAt: null, endState: 'unchecked' })
   })
 })

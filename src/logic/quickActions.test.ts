@@ -31,7 +31,7 @@ function session(id: string, playthroughId: string, startedAt: string, extra: Pa
     playthroughId,
     startedAt,
     endedAt: null,
-    autoClosed: false,
+    endState: 'known',
     stillPlayingAt: null,
     ...extra,
   }

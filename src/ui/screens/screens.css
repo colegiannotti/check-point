@@ -87,9 +87,14 @@
 
 .dash-stats {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: var(--space-2);
   margin-top: var(--space-1);
+}
+
+.dash-stat-line {
+  flex-basis: 100%;
 }
 
 .dash-stat-strong {
@@ -469,6 +474,15 @@
   border-radius: var(--radius);
   border: 1px solid var(--primary);
   background: var(--surface);
+}
+
+/* The forgotten-session row (P2.17): same look, but it can wait, so no purple edge. */
+.forgotten-row {
+  border-color: var(--line);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
 .unsaved-note:active {

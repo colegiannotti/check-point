@@ -7,14 +7,15 @@
 
 import { useEffect, useState } from 'react'
 import { getAppData } from '../data'
-import { msToNextSessionCheck, planAutoClose, sessionPrompt, type SessionPrompt } from '../logic'
+import { msToNextSessionCheck, planAutoClose, sessionPrompt, type Id, type SessionPrompt } from '../logic'
 import { loadHomeRecords } from './screens/loadHomeRecords'
 import { useLiveData } from './useLiveData'
 import { useToast } from './useToast'
 
 const isoNow = () => new Date().toISOString()
 
-export function useSessionPrompt(): SessionPrompt | null {
+/** `openedId`: the session put off with Later that I opened from Home, if any. */
+export function useSessionPrompt(openedId: Id | null): SessionPrompt | null {
   const { repos } = getAppData()
   const showToast = useToast()
   const data = useLiveData(async () => ({ records: await loadHomeRecords(repos), readAt: isoNow() }), [repos])
@@ -49,5 +50,5 @@ export function useSessionPrompt(): SessionPrompt | null {
   }, [data, repos, showToast])
 
   if (data === undefined) return null
-  return sessionPrompt(data.records, data.readAt > checkedAt ? data.readAt : checkedAt)
+  return sessionPrompt(data.records, data.readAt > checkedAt ? data.readAt : checkedAt, openedId)
 }

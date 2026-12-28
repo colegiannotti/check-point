@@ -27,7 +27,7 @@ function session(id: string, startedAt: string, extra: Partial<Session> = {}): S
     playthroughId: 'p',
     startedAt,
     endedAt: null,
-    autoClosed: false,
+    endState: 'known',
     stillPlayingAt: null,
     ...extra,
   }
@@ -112,15 +112,15 @@ describe('endSession (ending by hand)', () => {
   const s = session('a', at(19))
 
   it('uses now', () => {
-    expect(endSession(s, at(21, 30), MAX)).toEqual({ endedAt: at(21, 30), autoClosed: false })
+    expect(endSession(s, at(21, 30), MAX)).toEqual({ endedAt: at(21, 30), endState: 'known' })
   })
 
   it('still uses now while the prompt waits for an answer', () => {
-    expect(endSession(s, at(23, 9), MAX)).toEqual({ endedAt: at(23, 9), autoClosed: false })
+    expect(endSession(s, at(23, 9), MAX)).toEqual({ endedAt: at(23, 9), endState: 'known' })
   })
 
   it('uses the auto-close end time once the deadline has passed', () => {
-    expect(endSession(s, at(40), MAX)).toEqual({ endedAt: at(23, 10), autoClosed: true })
+    expect(endSession(s, at(40), MAX)).toEqual({ endedAt: at(23, 10), endState: 'unchecked' })
   })
 
   it('refuses a session that is not open', () => {
@@ -138,21 +138,21 @@ describe('planSessionStart (one open session at a time)', () => {
     const ended = session('old', at(10), { endedAt: at(11) })
     expect(planSessionStart([ended], at(19), MAX)).toEqual({
       toEnd: [],
-      newSession: { startedAt: at(19), endedAt: null, autoClosed: false, stillPlayingAt: null },
+      newSession: { startedAt: at(19), endedAt: null, endState: 'known', stillPlayingAt: null },
     })
   })
 
   it('ends the open session at now first', () => {
     const open = session('a', at(17))
     expect(planSessionStart([open], at(19), MAX).toEnd).toEqual([
-      { id: 'a', endedAt: at(19), autoClosed: false },
+      { id: 'a', endedAt: at(19), endState: 'known' },
     ])
   })
 
   it('auto-closes an open session that is past its deadline', () => {
     const forgotten = session('a', at(1))
     expect(planSessionStart([forgotten], at(19), MAX).toEnd).toEqual([
-      { id: 'a', endedAt: at(5, 10), autoClosed: true },
+      { id: 'a', endedAt: at(5, 10), endState: 'unchecked' },
     ])
   })
 
@@ -177,21 +177,21 @@ describe('planAutoClose (the app-open check)', () => {
   })
 
   it('closes at exactly the deadline', () => {
-    expect(planAutoClose([open], at(23, 10), MAX)).toEqual([{ id: 'a', endedAt: at(23, 10), autoClosed: true }])
+    expect(planAutoClose([open], at(23, 10), MAX)).toEqual([{ id: 'a', endedAt: at(23, 10), endState: 'unchecked' }])
   })
 
   it('opened days later, still ends at start + max + 10 min, not now', () => {
-    expect(planAutoClose([open], at(24 * 3), MAX)).toEqual([{ id: 'a', endedAt: at(23, 10), autoClosed: true }])
+    expect(planAutoClose([open], at(24 * 3), MAX)).toEqual([{ id: 'a', endedAt: at(23, 10), endState: 'unchecked' }])
   })
 
   it('after a Yes, ends at last Yes + max + 10 min', () => {
     const confirmed = session('a', at(19), { stillPlayingAt: at(23, 5) })
     expect(planAutoClose([confirmed], at(27, 14), MAX)).toEqual([])
-    expect(planAutoClose([confirmed], at(30), MAX)).toEqual([{ id: 'a', endedAt: at(27, 15), autoClosed: true }])
+    expect(planAutoClose([confirmed], at(30), MAX)).toEqual([{ id: 'a', endedAt: at(27, 15), endState: 'unchecked' }])
   })
 
   it('follows the session max setting', () => {
-    expect(planAutoClose([open], at(20, 10), 60)).toEqual([{ id: 'a', endedAt: at(20, 10), autoClosed: true }])
+    expect(planAutoClose([open], at(20, 10), 60)).toEqual([{ id: 'a', endedAt: at(20, 10), endState: 'unchecked' }])
   })
 
   it('ignores deleted sessions', () => {

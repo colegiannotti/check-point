@@ -35,7 +35,7 @@ function playthrough(id: string, gameId: string, extra: Partial<Playthrough> = {
 }
 
 function session(id: string, playthroughId: string, startedAt: string, endedAt: string | null): Session {
-  return { ...base(id), playthroughId, startedAt, endedAt, autoClosed: false, stillPlayingAt: null }
+  return { ...base(id), playthroughId, startedAt, endedAt, endState: 'known', stillPlayingAt: null }
 }
 
 function reading(id: string, playthroughId: string, takenAt: string, inGameMinutes: number): ClockReading {
@@ -184,5 +184,12 @@ describe('formatPlaytime', () => {
   it('shows a negative or non-finite number as 0m', () => {
     expect(formatPlaytime(-5)).toBe('0m')
     expect(formatPlaytime(Number.NaN)).toBe('0m')
+  })
+})
+
+describe('homeDashboard: untimed sessions', () => {
+  it('counts the ones missing from the playtime', () => {
+    const untimed: Session = { ...session('s', 'p', at(2, 0), at(2, 4)), endState: 'untimed' }
+    expect(dash({ sessions: [untimed] })).toMatchObject({ totalMinutes: 0, sessionCount: 1, untimedCount: 1 })
   })
 })

@@ -21,8 +21,8 @@ export interface LiveSession {
   otherGameTitle: string | null
   /** Whole minutes since the start, rounded down. */
   elapsedMinutes: number
-  /** What the in-game clock should read by now, in whole minutes. */
-  estimateMinutes: number
+  /** What the in-game clock should read by now, in whole minutes. null after an untimed session. */
+  estimateMinutes: number | null
 }
 
 /** The running session for the strip, or null when none is open. */
