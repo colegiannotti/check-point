@@ -14,6 +14,7 @@ import {
   COMPLETION_GOALS,
   LIFECYCLE_STAGES,
   LOG_ENTRY_TYPES,
+  LOGGING_STYLES,
   PLAYTHROUGH_OUTCOMES,
   SETTINGS_ID,
   TIERS,
@@ -50,6 +51,7 @@ const game = {
   missableNotes: '',
   reviewText: '',
   tier: null,
+  loggingStyle: null,
 } satisfies Game
 
 const playthrough = {
@@ -111,6 +113,7 @@ const settings = {
   id: SETTINGS_ID,
   sessionMaxMinutes: 240,
   pinnedGameId: null,
+  loggingStyle: 'startEnd',
 } satisfies Settings
 
 // ---- Things that must NOT compile --------------------------------------
@@ -153,7 +156,7 @@ describe('record types', () => {
   })
 
   it('has no duplicate values in any allowed-value list', () => {
-    for (const list of [LIFECYCLE_STAGES, COMPLETION_GOALS, TIERS, PLAYTHROUGH_OUTCOMES, CLOCK_READING_SOURCES, LOG_ENTRY_TYPES]) {
+    for (const list of [LIFECYCLE_STAGES, COMPLETION_GOALS, TIERS, PLAYTHROUGH_OUTCOMES, CLOCK_READING_SOURCES, LOG_ENTRY_TYPES, LOGGING_STYLES]) {
       expect(new Set(list).size).toBe(list.length)
     }
   })

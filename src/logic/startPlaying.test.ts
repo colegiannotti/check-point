@@ -20,6 +20,7 @@ function game(stage: LifecycleStage, extra: Partial<Game> = {}): Game {
     missableNotes: '',
     reviewText: '',
     tier: null,
+    loggingStyle: null,
     ...extra,
   }
 }

@@ -28,6 +28,7 @@ const game = (id: string, extra: Partial<Game> = {}): Game => ({
   missableNotes: '',
   reviewText: '',
   tier: null,
+  loggingStyle: null,
   ...extra,
 })
 const playthrough = (id: string, gameId: string): Playthrough => ({
@@ -87,7 +88,7 @@ function goodTables(): ExportTables {
     rubricCategories: [{ ...base('cat1'), name: 'Story', displayOrder: 1 }],
     rubricSubcategories: [{ ...base('sub1'), categoryId: 'cat1', name: 'Writing', maxPoints: 10, displayOrder: 1 }],
     rubricScores: [score('r1')],
-    settings: [{ ...base(SETTINGS_ID), sessionMaxMinutes: 180, pinnedGameId: 'g2' }],
+    settings: [{ ...base(SETTINGS_ID), sessionMaxMinutes: 180, pinnedGameId: 'g2', loggingStyle: 'startEnd' }],
   }
 }
 
@@ -332,6 +333,28 @@ describe('migrations', () => {
     const done = (value: unknown) => editedText((f) => void (f.tables.logEntries[0].doneAt = value))
     expect(parseImport(done(T)).tables.logEntries[0].doneAt).toBe(T)
     expect(problemsOf(done('yes'))).toEqual([expect.stringMatching(/doneAt must be a UTC time/)])
+  })
+
+  it('v4 → v5: games follow the setting, which stays Start and End; other fields untouched', () => {
+    const text = editedText((f) => {
+      f.schemaVersion = 4
+      for (const r of [...f.tables.games, ...f.tables.settings]) delete r.loggingStyle
+    })
+    expect(parseImport(text).tables).toEqual(goodTables())
+  })
+
+  it('keeps a logging style, and refuses an unknown one', () => {
+    const styled = (game: unknown, setting: unknown) =>
+      editedText((f) => {
+        f.tables.games[0].loggingStyle = game
+        f.tables.settings[0].loggingStyle = setting
+      })
+    const { games, settings } = parseImport(styled('onStop', 'onStop')).tables
+    expect([games[0].loggingStyle, games[1].loggingStyle, settings[0].loggingStyle]).toEqual(['onStop', null, 'onStop'])
+    expect(problemsOf(styled('never', null))).toEqual([
+      expect.stringMatching(/^games g1: loggingStyle must be one of startEnd, onStop, or null/),
+      expect.stringMatching(/^settings .*: loggingStyle must be one of startEnd, onStop \(got null\)/),
+    ])
   })
 
   it('a v2 file with a damaged autoClosed is refused, not guessed at', () => {

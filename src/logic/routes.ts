@@ -9,6 +9,7 @@
 // edits that entry (plain '#/entry' is New Entry), '#/notes/<game id>' lists
 // that game's notes, and '#/start/<session id>'
 // and '#/stop/<session id>' are the screens after Start and End.
+// '#/checkpoint/<playthrough id>' logs a game once I've stopped.
 
 import type { Id } from './types'
 
@@ -21,6 +22,7 @@ export type Route =
   | { screen: 'editEntry'; entryId: Id }
   | { screen: 'notes'; gameId: Id }
   | { screen: 'startClock' | 'stop'; sessionId: Id }
+  | { screen: 'checkpoint'; playthroughId: Id }
 
 const PATHS: Record<Screen, string> = {
   home: '',
@@ -33,10 +35,11 @@ const PATHS: Record<Screen, string> = {
 /** Reads a location hash ('', '#', '#/entry', ...) into a route. */
 export function parseRoute(hash: string): Route {
   const path = hash.replace(/^#/, '').replace(/^\/+|\/+$/g, '')
-  const [, kind, id] = /^(entry|notes|start|stop)\/([^/]+)$/i.exec(path) ?? []
+  const [, kind, id] = /^(entry|notes|start|stop|checkpoint)\/([^/]+)$/i.exec(path) ?? []
   if (id !== undefined) {
     if (kind.toLowerCase() === 'entry') return { screen: 'editEntry', entryId: id }
     if (kind.toLowerCase() === 'notes') return { screen: 'notes', gameId: id }
+    if (kind.toLowerCase() === 'checkpoint') return { screen: 'checkpoint', playthroughId: id }
     return { screen: kind.toLowerCase() === 'stop' ? 'stop' : 'startClock', sessionId: id }
   }
   const screen = SCREENS.find((s) => PATHS[s] === path.toLowerCase())
@@ -49,5 +52,6 @@ export function routeHash(route: Route): string {
   if (route.screen === 'notes') return `#/notes/${route.gameId}`
   if (route.screen === 'startClock') return `#/start/${route.sessionId}`
   if (route.screen === 'stop') return `#/stop/${route.sessionId}`
+  if (route.screen === 'checkpoint') return `#/checkpoint/${route.playthroughId}`
   return `#/${PATHS[route.screen]}`
 }

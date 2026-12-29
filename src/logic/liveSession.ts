@@ -1,13 +1,13 @@
 // The "Session live" strip on Home (P2.9): what it shows while a session runs,
 // and when it next needs redrawing. See SPEC.md "Home screen detail".
 //
-// It shows for the session the End button would end (quickActions), so the
+// It shows for the session the End button would end (runningSession), so the
 // strip and the button can't disagree. It counts whole minutes, so it redraws
 // once a minute, when the count changes, rather than every second.
 
 import { currentGameId, type CurrentGameInput } from './currentGame'
 import { sessionDurationMinutes, sessionStartEstimate } from './playtime'
-import { quickActions } from './quickActions'
+import { runningSession } from './quickActions'
 import type { Timestamp } from './types'
 
 const MINUTE_MS = 60_000
@@ -28,10 +28,8 @@ export interface LiveSession {
 /** The running session for the strip, or null when none is open. */
 export function liveSession(input: LiveSessionInput, now: Timestamp): LiveSession | null {
   const gameId = currentGameId(input)
-  const action = quickActions({ ...input, currentGameId: gameId }, now).session
-  if (action.kind !== 'end') return null
-  const session = input.sessions.find((s) => s.id === action.sessionId)
-  if (session === undefined) return null
+  const session = runningSession(input, now)
+  if (session === null) return null
   const playthrough = input.playthroughs.find((p) => p.id === session.playthroughId)
   const game = input.games.find((g) => g.id === playthrough?.gameId)
   return {

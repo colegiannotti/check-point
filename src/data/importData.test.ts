@@ -60,7 +60,7 @@ describe('round trip', () => {
 
     expect((await imported.games.list()).map((g) => g.title)).toEqual(['Final Fantasy VII'])
     expect(await imported.games.get(seeded.dropped.id)).toBeUndefined()
-    expect(await imported.settings.get()).toEqual({ sessionMaxMinutes: 180, pinnedGameId: null })
+    expect(await imported.settings.get()).toEqual({ sessionMaxMinutes: 180, pinnedGameId: null, loggingStyle: 'startEnd' })
   })
 })
 
@@ -80,6 +80,7 @@ describe('importJson', () => {
       missableNotes: '',
       reviewText: '',
       tier: null,
+      loggingStyle: null,
     })
 
     const summary = await importJson(target, await exportText(source))

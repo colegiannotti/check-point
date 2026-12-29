@@ -10,6 +10,8 @@
 //   A session past its auto-close deadline counts as closed, the same rule
 //   repos.sessions.start/end apply, so the button never offers End on a
 //   session the app would treat as over.
+// - Checkpoint: takes Start's place when the current game is logged "Only when I
+//   stop" (P2.19). It opens a screen; nothing is running, so nothing ends.
 // - Unavailable: no current game, or it has no open playthrough to attach to.
 //
 // New Entry (center): enabled only with a current game, because saving an
@@ -19,11 +21,15 @@
 
 import { openPlaythrough } from './logEntries'
 import { isPastAutoClose, openSessions } from './sessions'
-import type { Id, Playthrough, Session, Timestamp } from './types'
+import { loggingStyleOf } from './settings'
+import type { Game, Id, LoggingStyle, Playthrough, Session, Timestamp } from './types'
 
 export interface QuickActionsInput {
   /** From currentGameId(); null = Home shows the empty state. */
   currentGameId: Id | null
+  games: readonly Game[]
+  /** The setting, for a game without its own choice. */
+  loggingStyle: LoggingStyle
   playthroughs: readonly Playthrough[]
   sessions: readonly Session[]
   sessionMaxMinutes: number
@@ -34,7 +40,9 @@ export type QuickActionUnavailableReason = 'noGame' | 'noPlaythrough'
 export type SessionAction =
   | { kind: 'start'; playthroughId: Id }
   | { kind: 'end'; sessionId: Id }
-  | { kind: 'unavailable'; reason: QuickActionUnavailableReason }
+  | { kind: 'checkpoint'; playthroughId: Id }
+  /** style: which button it would be. */
+  | { kind: 'unavailable'; reason: QuickActionUnavailableReason; style: LoggingStyle }
 
 export type NewEntryAction = { enabled: true } | { enabled: false; reason: 'noGame' }
 
@@ -47,16 +55,25 @@ export function quickActions(input: QuickActionsInput, now: Timestamp): QuickAct
   return { session: sessionAction(input, now), newEntry: newEntryAction(input) }
 }
 
-function sessionAction(input: QuickActionsInput, now: Timestamp): SessionAction {
-  const open = openSessions(input.sessions)
-    .filter((s) => !isPastAutoClose(s, now, input.sessionMaxMinutes))
-    .sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt))[0]
-  if (open !== undefined) return { kind: 'end', sessionId: open.id }
+/** The session End would end, or null. */
+export function runningSession(
+  { sessions, sessionMaxMinutes }: Pick<QuickActionsInput, 'sessions' | 'sessionMaxMinutes'>,
+  now: Timestamp,
+): Session | null {
+  const running = openSessions(sessions).filter((s) => !isPastAutoClose(s, now, sessionMaxMinutes))
+  return running.sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt))[0] ?? null
+}
 
-  if (input.currentGameId === null) return { kind: 'unavailable', reason: 'noGame' }
+function sessionAction(input: QuickActionsInput, now: Timestamp): SessionAction {
+  const running = runningSession(input, now)
+  if (running !== null) return { kind: 'end', sessionId: running.id }
+
+  const game = input.games.find((g) => g.id === input.currentGameId)
+  const style = game === undefined ? input.loggingStyle : loggingStyleOf(game, input.loggingStyle)
+  if (input.currentGameId === null) return { kind: 'unavailable', reason: 'noGame', style }
   const playthrough = openPlaythrough(input.currentGameId, input.playthroughs)
-  if (playthrough === null) return { kind: 'unavailable', reason: 'noPlaythrough' }
-  return { kind: 'start', playthroughId: playthrough.id }
+  if (playthrough === null) return { kind: 'unavailable', reason: 'noPlaythrough', style }
+  return { kind: style === 'onStop' ? 'checkpoint' : 'start', playthroughId: playthrough.id }
 }
 
 function newEntryAction(input: QuickActionsInput): NewEntryAction {

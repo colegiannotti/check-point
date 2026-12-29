@@ -17,6 +17,7 @@
 
 import type { BaseRecord, Id, Timestamp } from '../logic'
 import type { CheckpointDB, TableName, TableRecords } from './db'
+import { createCheckpointCommands, type CheckpointCommands } from './checkpoints'
 import { createClockReadingsRepo, type ClockReadingsRepo } from './clockReadings'
 import { ClockDoubtError, DataIntegrityError, RecordNotFoundError } from './errors'
 import { createGameCommands, type GameCommands } from './games'
@@ -89,6 +90,8 @@ export type Repos = { [T in Exclude<RecordTable, 'clockReadings'>]: Repo<T> } & 
   /** No create or update: record (clockReadings.ts) is the one way in, and checks the clock time. */
   clockReadings: ClockReadingsRepo
   settings: SettingsRepo
+  /** Logging a game only when I stop (checkpoints.ts). Not a table: it saves notes, clock times and sessions. */
+  checkpoints: CheckpointCommands
   /** The standard calls plus startPlaying (games.ts). */
   games: Repo<'games'> & GameCommands
   /** The standard calls plus start/end/confirmStillPlaying/autoCloseOverdue (sessions.ts). */
@@ -440,5 +443,6 @@ export function createRepos(db: CheckpointDB, options: RepoOptions = {}): Repos 
     rubricSubcategories: makeRepo('rubricSubcategories'),
     rubricScores: makeRepo('rubricScores'),
     settings,
+    checkpoints: createCheckpointCommands({ playthroughs, sessions, clockReadings, logEntries, now, inTransaction }),
   }
 }

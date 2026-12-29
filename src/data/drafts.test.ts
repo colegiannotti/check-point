@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { NewEntryDraft, StopDraft } from '../logic'
+import type { CheckpointDraft, NewEntryDraft, StopDraft } from '../logic'
 import { createDraftStore, type DraftStorage } from './drafts'
 
 function memoryStorage(): DraftStorage & { data: Map<string, string> } {
@@ -80,6 +80,25 @@ describe('draft store', () => {
     reloaded.setStop('s1', null)
     reloaded.setStop('s2', null)
     expect(reloaded.getStop('s1')).toBeNull()
+    expect(storage.data.size).toBe(0)
+  })
+
+  it('keeps one checkpoint draft per playthrough, across a reload, apart from the stop drafts', () => {
+    const storage = memoryStorage()
+    const store = createDraftStore(() => storage)
+    const typed = (playthroughId: string, text: string): CheckpointDraft => ({
+      playthroughId, text, startedAt: '2026-12-22T20:00:00.000Z', asks: null, fields: { hours: '', minutes: '' }, filledAt: null,
+    })
+    store.setCheckpoint('p1', typed('p1', 'a'))
+    store.setCheckpoint('p2', typed('p2', 'b'))
+    store.setCheckpoint('p1', typed('p1', 'ab'))
+    expect(store.getCheckpoints()).toBe(store.getCheckpoints())
+    const reloaded = createDraftStore(() => storage)
+    expect(reloaded.getCheckpoint('p1')?.text).toBe('ab')
+    expect(reloaded.getCheckpoints()).toHaveLength(2)
+    expect(reloaded.getStops()).toEqual([])
+    reloaded.setCheckpoint('p1', null)
+    reloaded.setCheckpoint('p2', null)
     expect(storage.data.size).toBe(0)
   })
 })

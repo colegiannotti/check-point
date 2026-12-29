@@ -5,11 +5,12 @@ import { Sheet } from '../Sheet'
 import { Shell } from '../Shell'
 import { BackupSection, type PickedBackup } from './BackupSection'
 import { ImportCard } from './ImportCard'
+import { LoggingStyleSection } from './LoggingStyleSection'
 import { SampleDataPanel } from './SampleDataPanel'
 import { SessionLimitSection } from './SessionLimitSection'
 import './screens.css'
 
-// Settings (P2.11): the session limit, export and import. In dev and PR
+// Settings (P2.11): how I log (P2.19), the session limit, export and import. In dev and PR
 // previews it also has the Sample data buttons (P2.4); the real app's build
 // drops them.
 export function SettingsScreen() {
@@ -19,6 +20,7 @@ export function SettingsScreen() {
       <div className="screen-layer" inert={picked !== null}>
         <Shell title="Settings">
           <div className="settings">
+            <LoggingStyleSection />
             <SessionLimitSection />
             <BackupSection onPicked={setPicked} />
             {__SEED_SAMPLE_DATA__ && (

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { quickActions, type QuickActionsInput } from './quickActions'
-import type { Playthrough, Session } from './types'
+import type { Game, Playthrough, Session } from './types'
 
 const T0 = '2026-12-01T00:00:00.000Z'
 const MAX = 240 // 4 h; auto-close deadline = start + 4h10m
@@ -37,9 +37,19 @@ function session(id: string, playthroughId: string, startedAt: string, extra: Pa
   }
 }
 
+function game(id: string, extra: Partial<Game> = {}): Game {
+  return {
+    id, createdAt: T0, updatedAt: T0, deletedAt: null, title: id, coverArtUrl: null, stage: 'playing', upNextPosition: null,
+    releaseDate: null, dayOne: false, completionGoal: 'none', trophyProgressPercent: null, missableNotes: '', reviewText: '',
+    tier: null, loggingStyle: null, ...extra,
+  }
+}
+
 function input(extra: Partial<QuickActionsInput> = {}): QuickActionsInput {
   return {
     currentGameId: 'g1',
+    games: [game('g1'), game('g2')],
+    loggingStyle: 'startEnd',
     playthroughs: [playthrough('p1', 'g1')],
     sessions: [],
     sessionMaxMinutes: MAX,
@@ -103,7 +113,7 @@ describe('quickActions: session button', () => {
   })
 
   it('is unavailable with no current game and no open session', () => {
-    expect(quickActions(input({ currentGameId: null }), NOW).session).toEqual({ kind: 'unavailable', reason: 'noGame' })
+    expect(quickActions(input({ currentGameId: null }), NOW).session).toEqual({ kind: 'unavailable', reason: 'noGame', style: 'startEnd' })
   })
 
   it('is unavailable when the current game has no open playthrough', () => {
@@ -115,6 +125,35 @@ describe('quickActions: session button', () => {
     expect(quickActions(input({ playthroughs }), NOW).session).toEqual({
       kind: 'unavailable',
       reason: 'noPlaythrough',
+      style: 'startEnd',
+    })
+  })
+})
+
+describe('quickActions: "Only when I stop"', () => {
+  const checkpoint = { kind: 'checkpoint', playthroughId: 'p1' }
+
+  it('offers Checkpoint instead of Start when the setting says so', () => {
+    expect(quickActions(input({ loggingStyle: 'onStop' }), NOW).session).toEqual(checkpoint)
+  })
+
+  it("goes by the current game's own choice first", () => {
+    const own = (loggingStyle: Game['loggingStyle']) => ({ games: [game('g1', { loggingStyle }), game('g2')] })
+    expect(quickActions(input(own('onStop')), NOW).session).toEqual(checkpoint)
+    expect(quickActions(input({ ...own('startEnd'), loggingStyle: 'onStop' }), NOW).session.kind).toBe('start')
+  })
+
+  it('a session still running can be ended first', () => {
+    const sessions = [session('s1', 'p1', '2026-12-01T11:00:00.000Z')]
+    expect(quickActions(input({ loggingStyle: 'onStop', sessions }), NOW).session).toEqual({ kind: 'end', sessionId: 's1' })
+  })
+
+  it('is unavailable for the same reasons as Start, and says which button it is', () => {
+    expect(quickActions(input({ loggingStyle: 'onStop', currentGameId: null }), NOW).session).toEqual({
+      kind: 'unavailable', reason: 'noGame', style: 'onStop',
+    })
+    expect(quickActions(input({ loggingStyle: 'onStop', playthroughs: [] }), NOW).session).toEqual({
+      kind: 'unavailable', reason: 'noPlaythrough', style: 'onStop',
     })
   })
 })

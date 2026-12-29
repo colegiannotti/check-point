@@ -3,7 +3,7 @@
 
 import { useSyncExternalStore } from 'react'
 import { getAppData } from '../data'
-import type { EntryDraft, Id, NewEntryDraft, StopDraft } from '../logic'
+import type { CheckpointDraft, EntryDraft, Id, NewEntryDraft, StopDraft } from '../logic'
 
 export function useNewDraft(): NewEntryDraft | null {
   const { drafts } = getAppData()
@@ -18,6 +18,11 @@ export function useEditDraft(entryId: Id): EntryDraft | null {
 export function useStopDrafts(): readonly StopDraft[] {
   const { drafts } = getAppData()
   return useSyncExternalStore(drafts.subscribe, drafts.getStops)
+}
+
+export function useCheckpointDrafts(): readonly CheckpointDraft[] {
+  const { drafts } = getAppData()
+  return useSyncExternalStore(drafts.subscribe, drafts.getCheckpoints)
 }
 
 /** What to tell me when drafts aren't surviving on this phone, or null. */

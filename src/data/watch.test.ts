@@ -17,6 +17,7 @@ const gameInput: NewRecord<'games'> = {
   missableNotes: '',
   reviewText: '',
   tier: null,
+  loggingStyle: null,
 }
 
 let db: CheckpointDB

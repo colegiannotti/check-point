@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import {
   clockDoubtText,
+  EMPTY_CLOCK,
   formatClock,
   formatDayTime,
   formatPlaytime,
   formatTimeOfDay,
+  isClockEmpty,
   parseClock,
   playedFromClock,
   playedFromLength,
-  type ClockFields,
   type NeedsLength,
   type ReviewPrompt,
 } from '../../logic'
@@ -17,8 +18,6 @@ import { useTapGuard } from '../useTapGuard'
 import { ClockCard } from './ClockCard'
 import { EntryGameHeader } from './EntryFields'
 
-const EMPTY: ClockFields = { hours: '', minutes: '' }
-const isEmpty = (f: ClockFields) => f.hours.trim() === '' && f.minutes.trim() === ''
 const isoNow = () => new Date().toISOString()
 
 /** Line on the length card: why it's asking. */
@@ -50,8 +49,8 @@ type Props = {
 // Only Save uses what's typed; the other buttons are answers of their own.
 export function SessionCheckForm({ prompt, justStopped, onSave, onUntimed, onLater, busy, error }: Props) {
   const start = prompt.clockAtStart
-  const [clock, setClock] = useState(EMPTY)
-  const [length, setLength] = useState(EMPTY)
+  const [clock, setClock] = useState(EMPTY_CLOCK)
+  const [length, setLength] = useState(EMPTY_CLOCK)
   // The clock boxes were left. Until then a half-typed "1" of "10" isn't "lower than at the start".
   const [clockDone, setClockDone] = useState(false)
   const [lengthOnly, setLengthOnly] = useState(false)
@@ -66,7 +65,7 @@ export function SessionCheckForm({ prompt, justStopped, onSave, onUntimed, onLat
   const lengthMinutes = parseClock(length)
   const warning = useClockWarning(clockMinutes, clockMinutes === null ? null : clockDoubtText(prompt.clockCheck, clockMinutes))
   const clockConfirmed = warning.shown !== null
-  const clockOk = isEmpty(clock) || clockMinutes !== null
+  const clockOk = isClockEmpty(clock) || clockMinutes !== null
 
   const fromClock = clockMinutes === null ? null : playedFromClock(prompt, clockMinutes, now)
   const needsLength = fromClock !== null && 'needsLength' in fromClock ? fromClock.needsLength : null
@@ -77,13 +76,13 @@ export function SessionCheckForm({ prompt, justStopped, onSave, onUntimed, onLat
 
   // With an unfinished "lower" clock, Save asks the follow-up instead of saving.
   // Asked for the length too, but only the clock is filled in: that alone still makes the total right.
-  const clockOnly = askLength && clockMinutes !== null && isEmpty(length)
+  const clockOnly = askLength && clockMinutes !== null && isClockEmpty(length)
   const canSave = clockOk && !busy && (played !== null || clockOnly || (needsLength !== null && !askLength))
 
   function switchQuestion() {
     setLengthOnly(!lengthOnly)
-    setClock(EMPTY)
-    setLength(EMPTY)
+    setClock(EMPTY_CLOCK)
+    setLength(EMPTY_CLOCK)
     setClockDone(false)
   }
 

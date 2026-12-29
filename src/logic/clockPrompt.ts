@@ -7,6 +7,12 @@ export interface ClockFields {
   minutes: string
 }
 
+export const EMPTY_CLOCK: Readonly<ClockFields> = { hours: '', minutes: '' }
+
+export function isClockEmpty({ hours, minutes }: ClockFields): boolean {
+  return hours.trim() === '' && minutes.trim() === ''
+}
+
 export function clockFields(totalMinutes: number): ClockFields {
   return {
     hours: String(Math.floor(totalMinutes / 60)),

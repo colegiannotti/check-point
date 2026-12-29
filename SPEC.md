@@ -57,7 +57,17 @@ I currently track games in a phone spreadsheet, which is too slow for capturing 
 The pin is **provisional**: I may replace it after real use. Keep it isolated so it can be swapped out without touching the rest: one pure function in the current-game module decides the current game, and the pin is a single stored setting (the pinned game's ID), not a field spread across Game records. Removing the pin means deleting that setting and step 1.
 
 ### 2. Sessions and playtime
-*Changes approved, not built yet: see Approved UX changes (P2.19).*
+**Two ways to log.** Settings has **"How I log"**:
+- **Start and End** (default): the timer described below.
+- **Only when I stop:** no timer. A **Checkpoint** button takes Start's place and opens the Checkpoint screen. No 4-hour question and no forgotten sessions, and it never reminds me to log anything, so not using it is the same as turning sessions off.
+  - **"What were you about to do?"** and one number, all optional, but Done needs at least one of them. Nothing is saved before Done, which has Undo. Leaving without Done keeps what I typed, on Home's "Unsaved note" line.
+  - **The number** is the in-game clock once the playthrough has a clock time. Until then it asks **"How long did you play?"**, because many games have no clock. One tap switches to the other question, which empties the boxes.
+  - **A clock time is saved without a session:** the app doesn't know when I started, and total playtime follows the clock anyway. It is checked like any other clock time.
+  - **A length is saved as a session** that ended when I typed it. It looks wrong, and needs **Save anyway**, when it overlaps play already logged by more than 5 minutes (no minute counts twice), or is over 12 hours (it may be a clock time).
+  - The note is dated when I started it, the number when I last changed it.
+- **Which games:** the setting goes for every game that has no choice of its own, not only for new games. The picker on a game comes with P4a.5.
+- **Switching is safe at any time**, because total playtime follows the in-game clock in both. A session still running when I switch ends the normal way, with its 4-hour question, and a forgotten one still asks. Checkpoint appears after that.
+
 - Start/End Session button tracks real-world session time.
 - **Start is one tap**: the session begins at once, with Undo. Only when the playthrough has no clock time yet, it then asks for the **in-game clock**, which can be skipped. The answer counts from the session's start.
 - **End is one tap**: the session is saved at once, ending at that tap. Then the **stop screen** opens, where everything is optional:
@@ -138,14 +148,11 @@ The pin is **provisional**: I may replace it after real use. Keep it isolated so
 - Entered manually for now. Structure the data so it could later sync from Steam or PSN.
 - **Completion candidate:** when a game's tier is B or higher and it has no completion goal, flag it and offer to set the goal to platinum/100%. (I try to 100% or platinum games I rate B or better.)
 
-### 7. Approved UX changes (2026-12-22, partly built)
+### 7. Approved UX changes (2026-12-22, built)
 
-From the UX review. Sections 1 and 2, Screens and Home screen detail describe the app as built today. Each task below moves its part into them when it's built. Built and moved so far: P2.15 (protect the note), P2.16 (start and stop), P2.17 (forgotten sessions; still provisional, revisit in P3.6), P2.18 (notes on Home).
+From the UX review. Sections 1 and 2, Screens and Home screen detail describe the app as built today. Each task below moves its part into them when it's built. Built and moved so far: P2.15 (protect the note), P2.16 (start and stop), P2.17 (forgotten sessions; still provisional, revisit in P3.6), P2.18 (notes on Home), P2.19 (two ways to log).
 
-**Two ways to log (P2.19; the picker on a game comes with P4a.5)**
-- **Start and End** (default): the timer, as above.
-- **Only when I stop:** no timer. A **Checkpoint** button takes Start's place and opens the stop screen. A game with no in-game clock asks "How long did you play?" instead. No 4-hour question and no forgotten sessions, and it never reminds me to log anything, so not using it is the same as turning sessions off.
-- Chosen per game. Settings holds the default for new games. Switching mid-game is safe, because total playtime follows the in-game clock in both.
+Everything here is built. What's left of the review is in PLAN.md: the logging style picker on a game (P4a.5) and the finish flow (P4a.9).
 
 ## Screens
 
@@ -155,6 +162,7 @@ From the UX review. Sections 1 and 2, Screens and Home screen detail describe th
 | Log Entry | Text box (keyboard dictation works here) with Clear and Save in its bottom row, optional type. |
 | Start clock | Asks for the in-game clock right after Start, only while the playthrough has no clock time. Skip or Undo. |
 | Stop screen | The session just ended (game, length, end time), "What were you about to do?", the in-game clock, Done and Undo. Opened by End session. |
+| Checkpoint | For "Only when I stop": "What were you about to do?", the in-game clock or how long I played, Done. Opened by Checkpoint on Home. |
 | Your notes | All of one game's notes, newest first, each with its day, type and whether its step is done. Tapping one opens Edit Entry; going back returns to the same place in the list. Opened from Home. |
 | Edit Entry | One entry's text, type and session; delete with Undo. Opened by tapping an entry. |
 | Library | All games, filterable by lifecycle stage. Long-press a game to pin it as current. Move games between stages, reorder up next, Add Game (search a game database). |
@@ -162,7 +170,7 @@ From the UX review. Sections 1 and 2, Screens and Home screen detail describe th
 | Rankings | Finished games by score or by tier. |
 | Rubric Editor | Manage categories, subcategories, point values. |
 | Release Tracker | Watchlist games by upcoming release date, with countdown and day-one flag. |
-| Settings | Session limit (a list, saved when picked), Export, Import with its confirm pop-up. |
+| Settings | How I log and session limit (a list, saved when picked), Export, Import with its confirm pop-up. |
 | Achievements | Current game's completion goal, progress, missable notes. Opened from Home and Game Detail. |
 
 ### Home screen detail
@@ -170,7 +178,7 @@ From the UX review. Sections 1 and 2, Screens and Home screen detail describe th
 - Above it, only while a new note is typed but not saved: the **"Unsaved note"** line with its game and text
 - Also above it, only while a session was put off with Later: the **"Forgotten session"** row
 - Cover art, fading out towards the bottom with the title on the faded part
-- Total playtime (and how many untimed sessions it is missing) and session count
+- Total playtime (and how many untimed sessions it is missing) and session count, which is hidden while there are none
 - **"Last played 3 weeks ago"**, from a week after I last played. Playing means a session or a clock time, not a note. Hidden while a session runs.
 - **"Where you left off"**: the newest next-session note with its age and a **Done** button, until it's done. An older one doesn't take its place.
 - **"Your notes"**: the last two other notes with their day, and a link to all of them
@@ -187,7 +195,7 @@ Home must be useful **without AI**: everything above the AI line works from loca
 **Bottom half — three buttons in a symmetrical row:**
 - Center (largest): **New Entry**
 - Above the buttons, only while a session is open: the **"Session live" strip** with whole minutes played and the estimated in-game clock, when there is one (and the game's name if it isn't the current game).
-- Left: **Start/End Session**
+- Left: **Start/End Session**, or **Checkpoint** for a game logged only when I stop
 - Right: **Achievements**
 
 The row stays fixed at the bottom of the screen while the dashboard scrolls behind it.
@@ -201,7 +209,7 @@ The row stays fixed at the bottom of the screen while the dashboard scrolls behi
 - **Timestamps are ISO 8601 UTC strings**, e.g. `2026-12-15T16:32:09.000Z`: readable in the export file, unchanged by JSON, and they sort correctly as text. **Release dates are date-only strings** at year, month or day precision (`2027`, `2027-09`, `2027-09-14`), since unannounced games rarely have a full date and a UTC instant could shift a date by a day.
 - Exact field names and allowed values live in `src/logic/types.ts`.
 - All reads and writes go through one data-access layer; UI code never talks to IndexedDB directly.
-- **Each rule about a value has one owner.** The rule is a pure function in `src/logic`, the data layer enforces it on every save, and screens only show its message. Clock times: `clockRule.ts` owns the rule, and `repos.clockReadings.record` is the one way to save one (there is no plain create or update). It refuses a doubtful time unless told I confirmed it. Importing a backup doesn't ask again; it only refuses clock times that aren't whole minutes from 0 up.
+- **Each rule about a value has one owner.** The rule is a pure function in `src/logic`, the data layer enforces it on every save, and screens only show its message. Clock times: `clockRule.ts` owns the rule, and `repos.clockReadings.record` is the one way to save one (there is no plain create or update). It refuses a doubtful time unless told I confirmed it. Importing a backup doesn't ask again; it only refuses clock times that aren't whole minutes from 0 up. Lengths typed on the Checkpoint screen work the same way: `lengthRule.ts` and `repos.checkpoints.save`.
 - **Links stay valid.** The data layer refuses a write whose parent link points at a missing or deleted record, a log entry whose playthrough belongs to another game, an entry or clock reading whose session belongs to another playthrough, or a second live rubric score for the same game and subcategory. Parent links on playthroughs, sessions, clock readings and rubric scores can't change after create.
 - **Deleting cascades, and undo restores the batch.** Deleting a game also soft-deletes its playthroughs, sessions, clock readings, entries and scores; deleting a playthrough, its sessions, clock readings and entries; deleting a rubric category, its subcategories. All share the parent's `deletedAt`, so restoring the parent brings back exactly that batch. Deleting a session keeps its entries and clock readings, which then count as having no session.
 
@@ -211,6 +219,7 @@ The row stays fixed at the bottom of the screen while the dashboard scrolls behi
 - title, cover art, lifecycle stage, up-next position (empty unless in up next), release date, day-one flag
 - completion goal (platinum/100% | none), trophy progress %, missable-trophy notes
 - review text, gut-feel tier
+- logging style (start and end | only when I stop; empty = same as Settings; schema version 5)
 - Cover art, platforms and release date come from a game database lookup (sample data until the integration exists).
 - Up-next position is a stored number (lower first) because the order is a fact I enter. A plain number so a game can later go between two others (e.g. 2.5) without renumbering.
 
@@ -231,8 +240,8 @@ The row stays fixed at the bottom of the screen while the dashboard scrolls behi
 - No game ID of its own: the game is reached through the playthrough, so there is no second copy to disagree.
 
 **Settings** — one record of app settings, always with the same fixed ID (a valid UUID) on every device, so a later sync sees one record instead of one per device
-- session max (minutes, default 240), pinned game ID (empty when nothing is pinned; provisional, see Current game rule)
-- Defaults are not saved on read: a fresh install reads the defaults without writing, and the first saved change creates the record. A field missing from a stored record reads as its default, so a new setting needs no migration.
+- session max (minutes, default 240), pinned game ID (empty when nothing is pinned; provisional, see Current game rule), logging style (default: start and end)
+- Defaults are not saved on read: a fresh install reads the defaults without writing, and the first saved change creates the record. A field missing from a stored record reads as its default, so the app needs no migration for a new setting. The export file does, because import wants every field.
 - Session max is a whole number of minutes, at least 1. A new pin must point at a live game; a pin whose game was deleted later stays stored and is ignored by the current-game rule.
 
 **Clock reading** — belongs to a playthrough; optionally belongs to a session
@@ -381,6 +390,7 @@ From the Figma mockup (2026-12-17); decide each when its task comes up:
 - *Settings screen (2026-12-29, P2.11):* the limit is a list, not − / + buttons, so stepping past a short limit can't close a running session. The share sheet replaces downloads on the phone because of WebKit bugs 290847 and 236943. Backing up is part of the replace button instead of a separate step, so it can't be forgotten. A download can't report whether it was kept, so on a computer it counts as saved. Cole OK'd.
 - *Clock times are checked (2026-12-28, P2.20):* typing 0:30 after 8:25 in the forgotten-session pop-up was saved and dropped the playtime to 30m. Each screen had its own version of the check, and none was enforced. Now one rule and one way in, like a C# property with a private setter. Not a clock class with a validating setter: the check needs the earlier clock times, and the database stores plain records. The confirmation isn't stored, because nothing reads it.
   - *Both logging styles:* some games suit a timer and some don't. No separate "sessions off", since "Only when I stop" never nags.
+  - *Two ways to log, built (2026-12-29, P2.19):* a game stores `null` for "same as Settings", so changing the setting reaches it, like the other defaults. Copying the setting into each new game was the first idea, but it would leave the games I already have behind. Schema and export version 5. A made-up session for a clock time was ruled out: it stores a start nobody knows. The cost: such games have no session count, and their play will show as estimated untracked (P4a.5 should hide that for them). Whether a game has a clock isn't stored: it follows from having a clock time. Cole OK'd.
   - *Not taken for now:* moving Add Game earlier, replacing the pin with a game switcher, and replacing Home's Achievements button. I'm only testing PRs so far, not using the app for real.
 - *Log entry attaching (2026-12-16, P1.8):* an open session on another game is never attached (it would credit the note to the wrong game's session); a session past its auto-close deadline is treated as closed (it's about to end before the note's time). Cole approved.
 - **Game database licensing:** confirm IGDB's current commercial-use terms (partnership, attribution) before relying on it.

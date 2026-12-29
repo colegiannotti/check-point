@@ -8,14 +8,15 @@
 
 import { formatPlaytime } from './homeDashboard'
 import { isPastAutoClose } from './sessions'
-import type { Session, Settings, Timestamp } from './types'
+import { LOGGING_STYLES, type Game, type LoggingStyle, type Session, type Settings, type Timestamp } from './types'
 
 /** The user-editable part of Settings: everything except the bookkeeping fields. */
-export type SettingsValues = Pick<Settings, 'sessionMaxMinutes' | 'pinnedGameId'>
+export type SettingsValues = Pick<Settings, 'sessionMaxMinutes' | 'pinnedGameId' | 'loggingStyle'>
 
 export const DEFAULT_SETTINGS: Readonly<SettingsValues> = Object.freeze({
   sessionMaxMinutes: 240, // 4 hours
   pinnedGameId: null,
+  loggingStyle: 'startEnd',
 })
 
 /**
@@ -26,6 +27,7 @@ export function withDefaults(stored: Partial<SettingsValues> | undefined): Setti
   return {
     sessionMaxMinutes: stored?.sessionMaxMinutes ?? DEFAULT_SETTINGS.sessionMaxMinutes,
     pinnedGameId: stored?.pinnedGameId ?? DEFAULT_SETTINGS.pinnedGameId,
+    loggingStyle: stored?.loggingStyle ?? DEFAULT_SETTINGS.loggingStyle,
   }
 }
 
@@ -40,7 +42,16 @@ export function settingsProblems(values: Partial<SettingsValues>): string[] {
   if (max !== undefined && !(Number.isInteger(max) && max >= 1)) {
     problems.push(`sessionMaxMinutes must be a whole number of minutes, at least 1 (got ${String(max)})`)
   }
+  const style = values.loggingStyle
+  if (style !== undefined && !LOGGING_STYLES.includes(style)) {
+    problems.push(`loggingStyle must be one of ${LOGGING_STYLES.join(', ')} (got ${String(style)})`)
+  }
   return problems
+}
+
+/** How a game is logged: its own choice, else the setting. */
+export function loggingStyleOf(game: Pick<Game, 'loggingStyle'>, setting: LoggingStyle): LoggingStyle {
+  return game.loggingStyle ?? setting
 }
 
 /** The longest session limit the Settings screen offers. */

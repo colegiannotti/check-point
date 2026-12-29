@@ -8,7 +8,7 @@
 export { CheckpointDB, DB_NAME, DB_VERSION } from './db'
 export type { TableName, TableRecords } from './db'
 export { ClockDoubtError, createRepos, DataIntegrityError, RecordNotFoundError } from './repo'
-export { SessionLimitError } from './errors'
+export { LengthDoubtError, SessionLimitError } from './errors'
 export type {
   LinkField,
   NewRecord,
@@ -20,6 +20,7 @@ export type {
   Repos,
 } from './repo'
 export type { ClockOptions, ClockReadingCommands, ClockReadingsRepo } from './clockReadings'
+export type { CheckpointCommands, SavedCheckpoint } from './checkpoints'
 export type { GameCommands } from './games'
 export type { EntryEdit, LogEntryCommands, NewEntryInput } from './logEntries'
 export type { FinishedStop, SessionCommands, UntimedSession } from './sessions'

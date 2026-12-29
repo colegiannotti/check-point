@@ -11,7 +11,7 @@ type Props = {
 }
 
 // The line on Home while something typed isn't saved (P2.15): a new note, or a
-// stop screen left without Done (P2.16). Opens it.
+// stop screen (P2.16) or Checkpoint screen (P2.19) left without Done. Opens it.
 export function UnsavedNote({ label, title, text, href }: Props) {
   return (
     <a className="unsaved-note" href={href}>

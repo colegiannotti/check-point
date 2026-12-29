@@ -24,7 +24,7 @@ beforeEach(async () => {
   repos = createRepos(db, { now: () => clock.time, newId: () => `id-${++n}` })
   const game = await repos.games.create({
     title: 'Final Fantasy VII', coverArtUrl: null, stage: 'backlog', upNextPosition: null, releaseDate: null, dayOne: false,
-    completionGoal: 'none', trophyProgressPercent: null, missableNotes: '', reviewText: '', tier: null,
+    completionGoal: 'none', trophyProgressPercent: null, missableNotes: '', reviewText: '', tier: null, loggingStyle: null,
   })
   await repos.games.startPlaying(game.id)
   playthroughId = (await repos.playthroughs.list())[0].id

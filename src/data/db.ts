@@ -23,7 +23,7 @@ import type {
 } from '../logic'
 
 /** Current schema version. Bump EXPORT_SCHEMA_VERSION (src/logic/exportImport.ts) with it; a test checks they match. */
-export const DB_VERSION = 4
+export const DB_VERSION = 5
 
 /** Default database name. Tests pass a unique name so each gets an empty database. */
 export const DB_NAME = 'checkpoint'
@@ -117,5 +117,20 @@ export class CheckpointDB extends Dexie {
             if (entry.doneAt === undefined) entry.doneAt = null
           }),
       )
+    // v5 (P2.19): games and settings gain loggingStyle. Games follow the
+    // setting, which stays Start and End. No index changes.
+    this.version(5)
+      .stores(SCHEMA_V1)
+      .upgrade(async (tx) => {
+        const fill = (table: string, loggingStyle: string | null) =>
+          tx
+            .table(table)
+            .toCollection()
+            .modify((record: Record<string, unknown>) => {
+              if (record.loggingStyle === undefined) record.loggingStyle = loggingStyle
+            })
+        await fill('games', null)
+        await fill('settings', 'startEnd')
+      })
   }
 }
