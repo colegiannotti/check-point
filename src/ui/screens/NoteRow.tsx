@@ -6,7 +6,7 @@ type Props = {
   /** The small line above the text: its day, and more in the full list. */
   label: string
   text: string
-  /** The next step, with the accent line beside it. */
+  /** The next step: the accent line beside it, and no arrow, since Done is there. */
   highlight?: boolean
 }
 
@@ -16,7 +16,7 @@ export function NoteRow({ id, label, text, highlight = false }: Props) {
     <a className="note-row" href={routeHash({ screen: 'editEntry', entryId: id })}>
       <span className="dash-label">
         {label}
-        <ChevronIcon />
+        {!highlight && <ChevronIcon />}
       </span>
       <span className={highlight ? 'dash-text dash-note' : 'dash-text'}>{text}</span>
     </a>

@@ -49,13 +49,13 @@ export function DashboardCard({ dashboard: d, onDone }: Props) {
             <NoteRow id={d.leftOff.id} label={`Where you left off · ${d.leftOff.ago}`} text={d.leftOff.text} highlight />
             <button
               type="button"
-              className="btn-secondary dash-done"
+              className="dash-done"
               onClick={() => {
                 guard.arm()
                 if (d.leftOff !== null) onDone(d.leftOff.id)
               }}
             >
-              Done
+              <span className="dash-done-pill">Done</span>
             </button>
           </div>
         )}

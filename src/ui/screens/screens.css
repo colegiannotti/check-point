@@ -537,21 +537,42 @@
 }
 
 /* Notes on Home and in their list (P2.18) */
-/* Done sits beside the text, under the label, so the age has the whole line. */
+/* The next step: text on the left, Done centered on the right. No arrow here,
+   because two things to tap on one side looked crammed (Cole, P2.18). */
 .dash-left-off {
-  position: relative;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-3);
 }
 
-.dash-left-off .dash-text {
-  align-self: flex-start;
-  margin: var(--space-2) 88px var(--space-2) 0;
+.dash-left-off .note-row {
+  flex: 1;
+  min-width: 0;
 }
 
+/* Looks like a small pill, but the tap area around it is full size. */
 .dash-done {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  min-width: 72px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-height: var(--tap);
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.dash-done-pill {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-raised);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.dash-done:active .dash-done-pill {
+  opacity: 0.6;
 }
 
 .dash-heading {
