@@ -18,6 +18,14 @@ export class DataIntegrityError extends Error {
   }
 }
 
+/** The new session limit would close the running session at once. The message is for the screen. */
+export class SessionLimitError extends DataIntegrityError {
+  constructor(message: string) {
+    super(message)
+    this.name = 'SessionLimitError'
+  }
+}
+
 /** The clock time looks wrong next to the last one, and wasn't confirmed. Nothing was written. */
 export class ClockDoubtError extends DataIntegrityError {
   constructor(message: string) {

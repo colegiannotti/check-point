@@ -2,3 +2,6 @@
 
 /** True in dev and in PR preview builds; false in the real app. See src/logic/sampleDataPolicy.ts. */
 declare const __SEED_SAMPLE_DATA__: boolean
+
+/** package.json "version", written into the export file. */
+declare const __APP_VERSION__: string

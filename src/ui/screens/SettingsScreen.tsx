@@ -1,19 +1,39 @@
+import { useState } from 'react'
 import { getAppData, resetSampleData } from '../../data'
+import { importTitle } from '../../logic'
+import { Sheet } from '../Sheet'
 import { Shell } from '../Shell'
+import { BackupSection, type PickedBackup } from './BackupSection'
+import { ImportCard } from './ImportCard'
 import { SampleDataPanel } from './SampleDataPanel'
+import { SessionLimitSection } from './SessionLimitSection'
 import './screens.css'
 
-// Stub until P2.11 (Settings screen). In dev and PR previews it also has the
-// Sample data buttons (P2.4); the real app's build drops them.
+// Settings (P2.11): the session limit, export and import. In dev and PR
+// previews it also has the Sample data buttons (P2.4); the real app's build
+// drops them.
 export function SettingsScreen() {
+  const [picked, setPicked] = useState<PickedBackup | null>(null)
   return (
-    <Shell title="Settings">
-      <p className="muted">Settings screen coming in P2.11.</p>
-      {__SEED_SAMPLE_DATA__ && (
-        <SampleDataPanel
-          reset={(variant) => resetSampleData(getAppData().db, { now: new Date().toISOString(), variant })}
-        />
+    <>
+      <div className="screen-layer" inert={picked !== null}>
+        <Shell title="Settings">
+          <div className="settings">
+            <SessionLimitSection />
+            <BackupSection onPicked={setPicked} />
+            {__SEED_SAMPLE_DATA__ && (
+              <SampleDataPanel
+                reset={(variant) => resetSampleData(getAppData().db, { now: new Date().toISOString(), variant })}
+              />
+            )}
+          </div>
+        </Shell>
+      </div>
+      {picked !== null && (
+        <Sheet label={importTitle(picked.onPhone)}>
+          <ImportCard picked={picked} onClose={() => setPicked(null)} />
+        </Sheet>
       )}
-    </Shell>
+    </>
   )
 }

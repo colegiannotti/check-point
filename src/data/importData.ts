@@ -11,7 +11,7 @@
 // already applied the same link rules the repos would.
 //
 // Asking "are you sure?" and saving a backup of the current data first
-// (exportAll) are the Settings screen's job (P2.x).
+// (exportAll) are the Settings screen's job (BackupSection).
 
 import { EXPORT_TABLE_NAMES, parseImport, type ExportTables } from '../logic'
 import type { CheckpointDB } from './db'

@@ -181,7 +181,64 @@
   font-size: var(--text-sm);
 }
 
-/* Settings: preview-only Sample data (P2.4) */
+/* Settings (P2.11) */
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.settings-select.entry-session-select {
+  width: auto;
+  flex: none;
+  background: var(--surface-raised);
+}
+
+.settings-note {
+  font-size: var(--text-sm);
+}
+
+.settings-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.settings-problems {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-4);
+  overflow-wrap: anywhere;
+}
+
+/* The import pop-up: the file and this device, one above the other. */
+.import-compare {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.import-compare dt {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.import-compare dd {
+  margin: 0;
+  font-weight: var(--weight-semibold);
+}
+
 .settings-section {
   display: flex;
   flex-direction: column;
