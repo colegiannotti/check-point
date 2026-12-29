@@ -9,8 +9,10 @@
 import {
   cleanEntryText,
   currentGameId,
+  planEntryDone,
   planEntrySessionChange,
   planEntryTarget,
+  planEntryTypeChange,
   type Id,
   type LogEntry,
   type LogEntryType,
@@ -43,8 +45,13 @@ export interface LogEntryCommands {
    * Refused when no game is given and there is no current game, or the text is blank.
    */
   add(input: NewEntryInput): Promise<LogEntry>
-  /** Change a note's text, type or session. A new session also sets its playthrough. */
+  /**
+   * Change a note's text, type or session. A new session also sets its
+   * playthrough; a new type clears the done mark.
+   */
   edit(id: Id, changes: EntryEdit): Promise<LogEntry>
+  /** Mark a next-session note done (now), or not done. Refused for other notes. */
+  setDone(id: Id, done: boolean): Promise<LogEntry>
 }
 
 interface Deps {
@@ -101,7 +108,7 @@ export function createLogEntryCommands(deps: Deps): LogEntryCommands {
           now: stamp,
           maxMinutes: sessionMaxMinutes,
         })
-        return logEntries.create({ ...target, loggedAt: stamp, text, type: input.type ?? null })
+        return logEntries.create({ ...target, loggedAt: stamp, text, type: input.type ?? null, doneAt: null })
       })
     },
 
@@ -110,9 +117,9 @@ export function createLogEntryCommands(deps: Deps): LogEntryCommands {
         const entry = await logEntries.get(id)
         if (!entry) throw new RecordNotFoundError('logEntries', id)
 
-        const update: Partial<Pick<LogEntry, 'text' | 'type' | 'playthroughId' | 'sessionId'>> = {}
+        const update: Partial<Pick<LogEntry, 'text' | 'type' | 'doneAt' | 'playthroughId' | 'sessionId'>> = {}
         if (changes.text !== undefined) update.text = rule(() => cleanEntryText(changes.text as string))
-        if (changes.type !== undefined) update.type = changes.type
+        if (changes.type !== undefined) Object.assign(update, planEntryTypeChange(entry, changes.type))
         if (changes.sessionId !== undefined) {
           const sessionId = changes.sessionId
           const all = await sessions.list()
@@ -120,6 +127,14 @@ export function createLogEntryCommands(deps: Deps): LogEntryCommands {
           Object.assign(update, rule(() => planEntrySessionChange(entry, sessionId, all, runs)))
         }
         return logEntries.update(id, update)
+      })
+    },
+
+    setDone(id, done) {
+      return inTransaction(async () => {
+        const entry = await logEntries.get(id)
+        if (!entry) throw new RecordNotFoundError('logEntries', id)
+        return logEntries.update(id, rule(() => planEntryDone(entry, done, now())))
       })
     },
   }

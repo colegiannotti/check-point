@@ -80,6 +80,11 @@ export const IMPORT_MIGRATIONS: Readonly<Record<number, (tables: RawTables) => R
       endState: autoClosed === true ? 'unchecked' : autoClosed === false ? 'known' : autoClosed,
     })),
   }),
+  // v3 → v4 (P2.18): notes gain doneAt; nothing was marked done before = null.
+  3: (tables) => ({
+    ...tables,
+    logEntries: (tables.logEntries ?? []).map((e) => ({ doneAt: null, ...e })),
+  }),
 }
 
 // ---------------------------------------------------------------------------
@@ -182,6 +187,7 @@ const FIELD_RULES = {
     loggedAt: timestamp,
     text,
     type: orNull(oneOf(LOG_ENTRY_TYPES)),
+    doneAt: orNull(timestamp),
   },
   rubricCategories: { ...BASE_FIELDS, name: text, displayOrder: number },
   rubricSubcategories: { ...BASE_FIELDS, categoryId: id, name: text, maxPoints: number, displayOrder: number },

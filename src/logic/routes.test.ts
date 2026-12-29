@@ -52,6 +52,14 @@ describe('session addresses', () => {
   })
 })
 
+describe('notes address', () => {
+  it('carries the game id, so a reload stays on that list', () => {
+    expect(routeHash({ screen: 'notes', gameId: 'g-1' })).toBe('#/notes/g-1')
+    expect(parseRoute('#/notes/g-1/')).toEqual({ screen: 'notes', gameId: 'g-1' })
+    expect(parseRoute('#/notes')).toEqual({ screen: 'home' })
+  })
+})
+
 describe('routeHash', () => {
   it('writes each screen as a hash that parses back to the same route', () => {
     expect(routeHash({ screen: 'home' })).toBe('#/')

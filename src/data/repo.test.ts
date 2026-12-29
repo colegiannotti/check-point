@@ -82,13 +82,13 @@ function entryInput(
   sessionId: string | null,
   text = 'Boss fight was tough',
 ): NewRecord<'logEntries'> {
-  return { gameId, playthroughId, sessionId, loggedAt: '2026-12-15T19:30:00.000Z', text, type: null }
+  return { gameId, playthroughId, sessionId, loggedAt: '2026-12-15T19:30:00.000Z', text, type: null, doneAt: null }
 }
 
 describe('database', () => {
-  it('opens at schema version 3 with one table per record type', async () => {
+  it('opens at schema version 4 with one table per record type', async () => {
     await db.open()
-    expect(DB_VERSION).toBe(3)
+    expect(DB_VERSION).toBe(4)
     expect(db.verno).toBe(DB_VERSION)
     expect(db.tables.map((t) => t.name).sort()).toEqual([
       'clockReadings',

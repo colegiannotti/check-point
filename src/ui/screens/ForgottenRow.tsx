@@ -1,4 +1,5 @@
 import { formatDayTime, type WaitingSession } from '../../logic'
+import { ChevronIcon } from './ChevronIcon'
 
 type Props = {
   /** Sessions put off with Later, newest first. At least one. */
@@ -16,9 +17,7 @@ export function ForgottenRow({ waiting, now, onOpen }: Props) {
     <button type="button" className="unsaved-note forgotten-row" onClick={() => onOpen(newest.sessionId)}>
       <span className="dash-label">
         {several ? `${waiting.length} forgotten sessions` : 'Forgotten session'} · {newest.title}
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M9 5l7 7-7 7" />
-        </svg>
+        <ChevronIcon />
       </span>
       <span>
         {several ? 'Latest started' : 'Started'} {formatDayTime(newest.startedAt, now)}. How long did you play?

@@ -7,6 +7,7 @@
 //   did, so "Changes saved" is always true.
 // - loggedAt never changes: fixing an old note doesn't make it the newest.
 
+import { formatDayTime } from './dates'
 import { formatPlaytime } from './homeDashboard'
 import { entrySessionId } from './logEntries'
 import type { Id, LogEntry, LogEntryType, Playthrough, Session, Timestamp } from './types'
@@ -41,25 +42,6 @@ export function sessionLabel(session: Session, now: Timestamp, timeZone?: string
         ? 'untimed'
         : formatPlaytime((Date.parse(session.endedAt) - start.getTime()) / 60_000)
   return `${formatDayTime(session.startedAt, now, timeZone)} · ${length}`
-}
-
-/** Day and time for display, e.g. "Sun, Dec 20, 8:30 PM"; the year only when it isn't the current one. */
-export function formatDayTime(time: Timestamp, now: Timestamp, timeZone?: string): string {
-  const date = new Date(time)
-  const year = new Intl.DateTimeFormat('en-US', { year: 'numeric', timeZone })
-  const sameYear = year.format(date) === year.format(new Date(now))
-  return new Intl.DateTimeFormat('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    ...(sameYear ? {} : { year: 'numeric' }),
-    hour: 'numeric',
-    minute: '2-digit',
-    timeZone,
-  })
-    .format(date)
-    // Some engines put a narrow no-break space before AM/PM.
-    .replace(/\u202f/g, ' ')
 }
 
 /** What the form holds. */

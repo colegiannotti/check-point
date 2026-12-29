@@ -5,7 +5,8 @@
 // Timed from `since` rather than from when the screen opened, so "42m" changes
 // to "43m" on the minute instead of up to a minute late. iOS pauses timers
 // while the app is in the background, so it also updates when the app comes
-// back. null = nothing to count, so no timer runs.
+// back. null = nothing to count, so no timer runs, but coming back still
+// updates it: "yesterday" may be days ago by then.
 
 import { useEffect, useState } from 'react'
 import { msToNextMinute, type Timestamp } from '../logic'
@@ -16,11 +17,10 @@ export function useMinuteNow(since: Timestamp | null): Timestamp {
   const [now, setNow] = useState(isoNow)
 
   useEffect(() => {
-    if (since === null) return
     let timer: ReturnType<typeof setTimeout>
     const schedule = () => {
       clearTimeout(timer)
-      timer = setTimeout(update, msToNextMinute(since, isoNow()))
+      if (since !== null) timer = setTimeout(update, msToNextMinute(since, isoNow()))
     }
     const update = () => {
       setNow(isoNow())

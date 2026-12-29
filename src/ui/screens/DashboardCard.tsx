@@ -1,12 +1,32 @@
-import { formatPlaytime, routeHash, type HomeDashboard, type LogEntry } from '../../logic'
+import { formatPlaytime, routeHash, type HomeDashboard, type Id } from '../../logic'
+import { useTapGuard } from '../useTapGuard'
+import { ChevronIcon } from './ChevronIcon'
 import { CoverArt } from './CoverArt'
+import { NoteRow } from './NoteRow'
 
 // The current game's card on Home (top half). Display only: what to show is
 // decided by homeDashboard() in src/logic. Rows with no data are left out,
 // never shown blank (SPEC: no placeholders).
-export function DashboardCard({ dashboard: d }: { dashboard: HomeDashboard }) {
+type Props = {
+  dashboard: HomeDashboard
+  /** Done on the next step. */
+  onDone: (noteId: Id) => void
+}
+
+export function DashboardCard({ dashboard: d, onDone }: Props) {
+  // Done makes its row go away, so the second tap of a double tap would open
+  // whatever moved up into its place.
+  const guard = useTapGuard(false)
   return (
-    <section className="hero-card" aria-label="Current game">
+    <section
+      className="hero-card"
+      aria-label="Current game"
+      onClickCapture={(e) => {
+        if (!guard.isStray()) return
+        e.preventDefault()
+        e.stopPropagation()
+      }}
+    >
       <CoverArt title={d.title} url={d.coverArtUrl} />
       <div className="hero-body">
         <p className="eyebrow">Now playing</p>
@@ -22,6 +42,37 @@ export function DashboardCard({ dashboard: d }: { dashboard: HomeDashboard }) {
           </span>
         </p>
 
+        {d.lastPlayed !== null && <p className="muted">Last played {d.lastPlayed}</p>}
+
+        {d.leftOff !== null && (
+          <div className="dash-row dash-left-off">
+            <NoteRow id={d.leftOff.id} label={`Where you left off · ${d.leftOff.ago}`} text={d.leftOff.text} highlight />
+            <button
+              type="button"
+              className="dash-done"
+              onClick={() => {
+                guard.arm()
+                if (d.leftOff !== null) onDone(d.leftOff.id)
+              }}
+            >
+              <span className="dash-done-pill">Done</span>
+            </button>
+          </div>
+        )}
+
+        {d.noteCount > 0 && (
+          <div className="dash-row">
+            <h3 className="dash-heading">Your notes</h3>
+            {d.recentNotes.map((n) => (
+              <NoteRow key={n.id} id={n.id} label={n.day} text={n.text} />
+            ))}
+            <a className="dash-all" href={routeHash({ screen: 'notes', gameId: d.gameId })}>
+              {d.noteCount === 1 ? 'All notes (1)' : `All ${d.noteCount} notes`}
+              <ChevronIcon />
+            </a>
+          </div>
+        )}
+
         {d.trophyProgressPercent !== null && (
           <div className="dash-row">
             <p className="dash-label">
@@ -32,25 +83,7 @@ export function DashboardCard({ dashboard: d }: { dashboard: HomeDashboard }) {
             </div>
           </div>
         )}
-
-        {d.nextSessionNote !== null && <EntryRow label="Next time" entry={d.nextSessionNote} note />}
-        {d.latestEntry !== null && <EntryRow label="Last entry" entry={d.latestEntry} />}
       </div>
     </section>
-  )
-}
-
-/** An entry on the card. The whole row is a link to its Edit screen (P2.7). */
-function EntryRow({ label, entry, note = false }: { label: string; entry: LogEntry; note?: boolean }) {
-  return (
-    <a className="dash-row dash-row-link" href={routeHash({ screen: 'editEntry', entryId: entry.id })}>
-      <span className="dash-label">
-        {label}
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M9 5l7 7-7 7" />
-        </svg>
-      </span>
-      <span className={note ? 'dash-text dash-note' : 'dash-text'}>{entry.text}</span>
-    </a>
   )
 }

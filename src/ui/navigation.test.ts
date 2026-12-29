@@ -10,7 +10,9 @@ function fakeWindow(hash: string) {
   let at = 0
   const listeners: (() => void)[] = []
   const changed = () => listeners.forEach((l) => l())
-  const win: NavigatorWindow = {
+  const win: NavigatorWindow & { scrollY: number } = {
+    scrollY: 0,
+    scrollTo: (_x, y) => void (win.scrollY = y),
     history: {
       get state() {
         return steps[at].state
@@ -86,4 +88,23 @@ test('a double tap goes back once', async () => {
   nav.goBack()
   await settle()
   expect(w.current()).toBe('#/')
+})
+
+test('a long list comes back where I left it, but opens at the top the first time', async () => {
+  const w = fakeWindow('#/')
+  const nav = createNavigator(w.win)
+  w.tapLink('#/notes/g')
+  w.win.scrollY = 900
+  nav.keepScroll()
+  w.tapLink('#/entry/e')
+  w.win.scrollY = 0
+  nav.restoreScroll() // a new step has nothing kept
+  expect(w.win.scrollY).toBe(0)
+  nav.goBack()
+  await settle()
+  nav.restoreScroll()
+  expect(w.win.scrollY).toBe(900)
+  nav.goBack()
+  await settle()
+  expect(w.current()).toBe('#/') // the step count survived
 })

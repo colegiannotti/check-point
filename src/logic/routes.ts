@@ -6,7 +6,8 @@
 // Unknown addresses fall back to Home rather than an error page.
 //
 // Some addresses carry a record, so a reload stays on it: '#/entry/<entry id>'
-// edits that entry (plain '#/entry' is New Entry), and '#/start/<session id>'
+// edits that entry (plain '#/entry' is New Entry), '#/notes/<game id>' lists
+// that game's notes, and '#/start/<session id>'
 // and '#/stop/<session id>' are the screens after Start and End.
 
 import type { Id } from './types'
@@ -18,6 +19,7 @@ export type Screen = (typeof SCREENS)[number]
 export type Route =
   | { screen: Screen }
   | { screen: 'editEntry'; entryId: Id }
+  | { screen: 'notes'; gameId: Id }
   | { screen: 'startClock' | 'stop'; sessionId: Id }
 
 const PATHS: Record<Screen, string> = {
@@ -31,9 +33,10 @@ const PATHS: Record<Screen, string> = {
 /** Reads a location hash ('', '#', '#/entry', ...) into a route. */
 export function parseRoute(hash: string): Route {
   const path = hash.replace(/^#/, '').replace(/^\/+|\/+$/g, '')
-  const [, kind, id] = /^(entry|start|stop)\/([^/]+)$/i.exec(path) ?? []
+  const [, kind, id] = /^(entry|notes|start|stop)\/([^/]+)$/i.exec(path) ?? []
   if (id !== undefined) {
     if (kind.toLowerCase() === 'entry') return { screen: 'editEntry', entryId: id }
+    if (kind.toLowerCase() === 'notes') return { screen: 'notes', gameId: id }
     return { screen: kind.toLowerCase() === 'stop' ? 'stop' : 'startClock', sessionId: id }
   }
   const screen = SCREENS.find((s) => PATHS[s] === path.toLowerCase())
@@ -43,6 +46,7 @@ export function parseRoute(hash: string): Route {
 /** Writes a route as a location hash, for links and navigation. */
 export function routeHash(route: Route): string {
   if (route.screen === 'editEntry') return `#/${PATHS.entry}/${route.entryId}`
+  if (route.screen === 'notes') return `#/notes/${route.gameId}`
   if (route.screen === 'startClock') return `#/start/${route.sessionId}`
   if (route.screen === 'stop') return `#/stop/${route.sessionId}`
   return `#/${PATHS[route.screen]}`

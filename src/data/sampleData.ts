@@ -240,7 +240,7 @@ export async function seedSampleData(db: CheckpointDB, { now, newId }: SampleDat
     })
     await playSession(ff7Run.id, at(1), 150, 360, 505, [
       { gameId: ff7.id, afterMinutes: 90, text: 'Chocobo farm detour. Got a good one.', type: 'thought' },
-      { gameId: ff7.id, afterMinutes: 148, text: 'Next time: head to the Mythril Mine.', type: 'nextSessionNote' },
+      { gameId: ff7.id, afterMinutes: 148, text: 'Head to the Mythril Mine.', type: 'nextSessionNote' },
     ])
     // A note written away from the game (no open session).
     setTime(at(0, 180))

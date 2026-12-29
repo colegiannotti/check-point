@@ -77,6 +77,22 @@
   overflow: hidden;
 }
 
+/* The cover fades out towards the bottom and the title sits on the faded part
+   (Cole's idea, P2.18): the art stays large but takes less room. The text needs
+   the art at a quarter strength or less to stay readable on a white cover. */
+.hero-art {
+  --overlap: 88px;
+  margin-bottom: calc(-1 * var(--overlap));
+  padding-bottom: calc(var(--overlap) / 2);
+  -webkit-mask-image: linear-gradient(to bottom, #000 30%, rgba(0, 0, 0, 0.2) calc(100% - var(--overlap)), transparent);
+  mask-image: linear-gradient(to bottom, #000 30%, rgba(0, 0, 0, 0.2) calc(100% - var(--overlap)), transparent);
+}
+
+.hero-art + .hero-body {
+  position: relative;
+  padding-top: 0;
+}
+
 .hero-art-img {
   position: absolute;
   inset: 0;
@@ -502,18 +518,95 @@
 }
 
 /* Edit Entry (P2.7) */
-.dash-row-link {
+.note-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-height: var(--tap);
   transition: opacity var(--fast) var(--ease);
 }
 
-.dash-row-link:active {
+.note-row:active {
   opacity: 0.6;
 }
 
-.dash-row-link .dash-label {
+.note-row .dash-label {
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+/* Notes on Home and in their list (P2.18) */
+/* The next step: text on the left, Done centered on the right. No arrow here,
+   because two things to tap on one side looked crammed (Cole, P2.18). */
+.dash-left-off {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.dash-left-off .note-row {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Looks like a small pill, but the tap area around it is full size. */
+.dash-done {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-height: var(--tap);
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.dash-done-pill {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-raised);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.dash-done:active .dash-done-pill {
+  opacity: 0.6;
+}
+
+.dash-heading {
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+}
+
+.dash-row .note-row + .note-row {
+  margin-top: var(--space-2);
+}
+
+.dash-all {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--tap);
+  color: var(--primary-strong);
+  font-weight: var(--weight-semibold);
+}
+
+.notes-game {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.notes-list {
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notes-list li {
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
 }
 
 .entry-session {

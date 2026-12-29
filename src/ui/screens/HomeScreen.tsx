@@ -99,6 +99,23 @@ export function HomeScreen() {
     if (session.endState === 'known') window.location.hash = routeHash({ screen: 'stop', sessionId })
   }
 
+  // The next step is done: off the top, kept as a note (P2.18).
+  async function markDone(noteId: Id) {
+    const failed = (what: string) => (error: unknown) =>
+      showToast({ message: `Couldn't ${what}: ${(error as Error).message}` })
+    try {
+      await repos.logEntries.setDone(noteId, true)
+    } catch (error) {
+      failed('mark it done')(error)
+      return
+    }
+    showToast({
+      message: 'Marked done',
+      actionLabel: 'Undo',
+      onAction: () => void repos.logEntries.setDone(noteId, false).catch(failed('undo')),
+    })
+  }
+
   return (
     <Shell
       bottomBar={
@@ -133,7 +150,7 @@ export function HomeScreen() {
       {home === undefined ? (
         <p className="muted">Loading…</p>
       ) : home.kind === 'dashboard' ? (
-        <DashboardCard dashboard={home.dashboard} />
+        <DashboardCard dashboard={home.dashboard} onDone={(id) => void markDone(id)} />
       ) : (
         <EmptyHomeCard
           state={home.empty}

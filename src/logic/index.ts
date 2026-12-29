@@ -8,6 +8,9 @@
 // Other folders import from this file ('../logic'), not from the files behind it.
 export * from './types'
 export * from './settings'
+export * from './dates'
+export * from './notes'
+export * from './lastPlayed'
 export * from './currentGame'
 export * from './playtime'
 export * from './sessions'
