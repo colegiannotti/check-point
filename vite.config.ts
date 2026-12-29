@@ -1,11 +1,15 @@
+import { readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 import { shouldSeedSampleData } from './src/logic/sampleDataPolicy.ts'
+
+const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
 
 // https://vite.dev/config/
 export default defineConfig(({ command }) => ({
   plugins: [react()],
   define: {
+    __APP_VERSION__: JSON.stringify(version),
     // Seed sample data on start? Decided here, at build time, and baked into the
     // bundle as true/false (see src/logic/sampleDataPolicy.ts). Cloudflare's
     // builder sets WORKERS_CI_BRANCH: a PR branch (preview link) gets sample

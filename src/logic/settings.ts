@@ -6,7 +6,9 @@
 // So changing a default here reaches everyone who never changed that setting,
 // and adding a new setting needs no database migration.
 
-import type { Settings } from './types'
+import { formatPlaytime } from './homeDashboard'
+import { isPastAutoClose } from './sessions'
+import type { Session, Settings, Timestamp } from './types'
 
 /** The user-editable part of Settings: everything except the bookkeeping fields. */
 export type SettingsValues = Pick<Settings, 'sessionMaxMinutes' | 'pinnedGameId'>
@@ -39,4 +41,28 @@ export function settingsProblems(values: Partial<SettingsValues>): string[] {
     problems.push(`sessionMaxMinutes must be a whole number of minutes, at least 1 (got ${String(max)})`)
   }
   return problems
+}
+
+/** The longest session limit the Settings screen offers. */
+const LONGEST_MAX_HOURS = 12
+
+/** The session limits to pick from: 1 to 12 hours, plus the saved one if it's something else. */
+export function sessionMaxOptions(current: number): { minutes: number; label: string }[] {
+  const options = Array.from({ length: LONGEST_MAX_HOURS }, (_, i) => ({
+    minutes: (i + 1) * 60,
+    label: i === 0 ? '1 hour' : `${i + 1} hours`,
+  }))
+  if (options.some((o) => o.minutes === current)) return options
+  return [...options, { minutes: current, label: formatPlaytime(current) }].sort((a, b) => a.minutes - b.minutes)
+}
+
+/**
+ * Why the session max can't change to this right now, or null. A limit the
+ * running session has already passed (with its 10 minutes to answer) would
+ * close it at once, with a guessed end time, while I'm playing.
+ */
+export function sessionMaxProblem(sessions: readonly Session[], maxMinutes: number, now: Timestamp): string | null {
+  return sessions.some((s) => isPastAutoClose(s, now, maxMinutes))
+    ? 'Your running session is already longer than that. End it first, or pick a longer limit.'
+    : null
 }

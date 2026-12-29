@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_SETTINGS, settingsProblems, withDefaults } from './settings'
+import { DEFAULT_SETTINGS, sessionMaxOptions, sessionMaxProblem, settingsProblems, withDefaults } from './settings'
+import type { Session } from './types'
 
 describe('DEFAULT_SETTINGS', () => {
   it('is a 4-hour session max and no pin', () => {
@@ -37,5 +38,46 @@ describe('settingsProblems', () => {
 
   it.each([0, -30, 90.5, Number.NaN, Number.POSITIVE_INFINITY])('refuses a session max of %s', (max) => {
     expect(settingsProblems({ sessionMaxMinutes: max })).toHaveLength(1)
+  })
+})
+
+describe('sessionMaxOptions', () => {
+  it('offers 1 to 12 hours', () => {
+    const options = sessionMaxOptions(240)
+    expect(options).toHaveLength(12)
+    expect(options[0]).toEqual({ minutes: 60, label: '1 hour' })
+    expect(options[3]).toEqual({ minutes: 240, label: '4 hours' })
+    expect(options[11]).toEqual({ minutes: 720, label: '12 hours' })
+  })
+
+  it('also lists a saved limit that is none of those, in order', () => {
+    const options = sessionMaxOptions(90)
+    expect(options).toHaveLength(13)
+    expect(options[1]).toEqual({ minutes: 90, label: '1h 30m' })
+  })
+})
+
+describe('sessionMaxProblem', () => {
+  const NOW = '2026-12-29T15:00:00.000Z'
+  const session = (parts: Partial<Session>): Session => ({
+    id: 's', createdAt: NOW, updatedAt: NOW, deletedAt: null, playthroughId: 'p',
+    startedAt: '2026-12-29T12:00:00.000Z', endedAt: null, endState: 'known', stillPlayingAt: null, ...parts,
+  })
+
+  it('refuses a limit that would close the running session at once', () => {
+    expect(sessionMaxProblem([session({})], 120, NOW)).toMatch(/End it first/)
+  })
+
+  it('allows one that only brings up "Are you still playing?"', () => {
+    expect(sessionMaxProblem([session({})], 175, NOW)).toBeNull()
+    expect(sessionMaxProblem([session({})], 170, NOW)).not.toBeNull() // 3h = limit + 10 min
+  })
+
+  it('counts from the last "Yes, still playing"', () => {
+    expect(sessionMaxProblem([session({ stillPlayingAt: '2026-12-29T14:00:00.000Z' })], 120, NOW)).toBeNull()
+  })
+
+  it('ignores ended and deleted sessions', () => {
+    expect(sessionMaxProblem([session({ endedAt: NOW }), session({ deletedAt: NOW })], 60, NOW)).toBeNull()
   })
 })

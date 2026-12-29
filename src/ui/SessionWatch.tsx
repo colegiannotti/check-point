@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { getAppData } from '../data'
 import { SessionCheckForm } from './screens/SessionCheckForm'
 import { StillPlayingCard } from './screens/StillPlayingCard'
+import { Sheet } from './Sheet'
 import { useSessionPrompt } from './useSessionPrompt'
 import { useTapGuard } from './useTapGuard'
 import { useToast } from './useToast'
 import { WaitingSessionContext } from './useWaitingSession'
-import './SessionWatch.css'
 
 type Props = {
   /** True while I'm typing (a note, or the screens after Start and End): old sessions still close, but the questions wait until I leave (P2.15). */
@@ -139,18 +139,5 @@ export function SessionWatch({ quiet, children }: Props) {
         </Sheet>
       )}
     </WaitingSessionContext>
-  )
-}
-
-function Sheet({ label, children }: { label: string; children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null)
-  // Takes focus from the screen below, which also puts the iPhone keyboard away.
-  useEffect(() => ref.current?.focus(), [])
-  return (
-    <div className="sheet-backdrop">
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} ref={ref}>
-        {children}
-      </div>
-    </div>
   )
 }

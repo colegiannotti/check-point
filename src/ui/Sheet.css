@@ -1,5 +1,5 @@
-/* Session pop-ups (P2.10): a card at the bottom of the screen, in thumb reach,
- * over a dimmed screen. Above .shell-bottom (5), below the toast (10). */
+/* Pop-ups (P2.10): a card at the bottom of the screen, in thumb reach, over a
+ * dimmed screen. Above .shell-bottom (5), below the toast (10). */
 .screen-layer {
   display: contents; /* no box of its own, so the shell's layout is unchanged */
 }

@@ -9,6 +9,7 @@
 
 import {
   SETTINGS_ID,
+  sessionMaxProblem,
   settingsProblems,
   withDefaults,
   type Settings,
@@ -16,7 +17,7 @@ import {
   type Timestamp,
 } from '../logic'
 import type { CheckpointDB } from './db'
-import { DataIntegrityError } from './errors'
+import { DataIntegrityError, SessionLimitError } from './errors'
 
 export interface SettingsRepo {
   /** Current settings, with defaults for anything not saved. Never writes. */
@@ -34,8 +35,8 @@ export function createSettingsRepo(db: CheckpointDB, now: () => Timestamp): Sett
     },
 
     update(changes) {
-      // Games is in the transaction so the pin check and the write see the same data.
-      return db.transaction('rw', db.settings, db.games, async () => {
+      // Games and sessions are in the transaction so the checks and the write see the same data.
+      return db.transaction('rw', db.settings, db.games, db.sessions, async () => {
         for (const key of Object.keys(changes)) {
           if (!EDITABLE_FIELDS.includes(key)) {
             throw new DataIntegrityError(`settings: ${key} isn't an editable setting`)
@@ -59,6 +60,12 @@ export function createSettingsRepo(db: CheckpointDB, now: () => Timestamp): Sett
         }
 
         const stamp = now()
+        const max = changes.sessionMaxMinutes
+        if (max !== undefined && max !== current.sessionMaxMinutes) {
+          const problem = sessionMaxProblem(await db.sessions.toArray(), max, stamp)
+          if (problem !== null) throw new SessionLimitError(problem)
+        }
+
         const record: Settings = {
           ...existing, // keeps any field this version doesn't know about
           ...current,

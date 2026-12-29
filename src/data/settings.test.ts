@@ -3,7 +3,7 @@ import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { DEFAULT_SETTINGS, SETTINGS_ID, type Settings } from '../logic'
 import { CheckpointDB } from './db'
-import { DataIntegrityError } from './errors'
+import { DataIntegrityError, SessionLimitError } from './errors'
 import { createRepos, type NewRecord, type Repos } from './repo'
 
 function fakeClock(start = '2026-12-15T12:00:00.000Z') {
@@ -133,5 +133,19 @@ describe('settings.update', () => {
       await expect(repos.settings.update(changes)).rejects.toThrow(DataIntegrityError)
     }
     expect(await db.settings.count()).toBe(0)
+  })
+
+  it('refuses a session max that would close the running session at once, and writes nothing', async () => {
+    const game = await repos.games.create({ ...gameInput, stage: 'backlog' })
+    await repos.games.startPlaying(game.id)
+    const [playthrough] = await repos.playthroughs.list()
+    const session = await repos.sessions.create({
+      playthroughId: playthrough.id, startedAt: '2026-12-15T09:00:00.000Z', endedAt: null, endState: 'known', stillPlayingAt: null,
+    })
+    await expect(repos.settings.update({ sessionMaxMinutes: 120 })).rejects.toThrow(SessionLimitError)
+    expect(await db.settings.count()).toBe(0)
+    expect((await repos.sessions.get(session.id))?.endedAt).toBeNull()
+
+    expect(await repos.settings.update({ sessionMaxMinutes: 300 })).toMatchObject({ sessionMaxMinutes: 300 })
   })
 })
