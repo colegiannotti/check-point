@@ -51,10 +51,10 @@ export function BackupSection({ onPicked }: Props) {
     })
 
   return (
-    <section className="settings-section" aria-label="Backup">
-      <h2 className="settings-heading">Backup</h2>
+    <section className="settings-section" aria-label="Export and import">
+      <h2 className="settings-heading">Export and import</h2>
       <p className="muted settings-note">
-        Your journal is only on this device. Export saves all of it as one file. Import replaces it with a file you saved.
+        Export saves your whole journal as one file. Import replaces it with a file you saved.
       </p>
       <div className="settings-buttons">
         <button type="button" className="btn-secondary" disabled={busy} onClick={() => void doExport()}>

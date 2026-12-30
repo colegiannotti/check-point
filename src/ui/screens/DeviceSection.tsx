@@ -44,7 +44,7 @@ export function DeviceSection({ offline = appOffline, protect = protectStorage }
       )}
       {protection === 'notProtected' && (
         <p className="muted settings-note">
-          This device may clear the journal if it runs out of space. Export a backup now and then.
+          This device may clear the journal if it runs out of space, so keep a backup somewhere else.
         </p>
       )}
     </section>

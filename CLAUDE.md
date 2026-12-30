@@ -52,4 +52,5 @@ The spec lives in SPEC.md. Read it before starting a feature, and update it in t
 - Target is a PWA on the iPhone home screen (iOS Safari/WebKit). Check iOS support before using a web API.
 - On-device data is the only copy until sync exists: never change the IndexedDB schema without a Dexie version migration, and keep export/import working. Bump the export schemaVersion with every Dexie version, add an import migration, and keep the round-trip test passing.
 - The built app is served from the service worker's copy, so after a deploy it runs the old version until Reload or a full close. `npm run dev` has no service worker; test offline with `npm run build` and `npm run preview`.
+- The automatic backup (P2.21) is for Cole only: set `AUTO_BACKUP_ON` in `src/logic/autoBackupPolicy.ts` to false before anyone else uses the app.
 - Development is on Windows: keep scripts cross-platform (no bash-only npm scripts).

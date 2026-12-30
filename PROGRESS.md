@@ -19,6 +19,11 @@ Session handoff notes. Claude starts each session with no memory of the last one
 
 ---
 
+## 2026-12-30 — P2.21: Automatic backup
+**Done:** `src/logic/autoBackupPolicy.ts` (the switch, and live or preview), `src/logic/autoBackup.ts` (file name, when Home warns), `src/data/dropbox.ts` (connect, renew, upload), `src/data/autoBackup.ts` (finds changes, one upload at a time), `src/ui/autoBackup.ts` (when it looks), `AutoBackupSection` in Settings and `AutoBackupRow` on Home. No schema change. SPEC updated. New tests seen failing first. Browser check (Chromium, touch) at 393×852 and 375×667 against a stand-in Dropbox: connect with a reload halfway, a wrong code, a note that saves itself, no upload without a change, the uploaded file opens in Import, offline, refused. With the switch off, the built app contains none of it. Screenshots: `docs/screenshots/p2.21-*.png`. Not checked off yet.
+**Broke / learned:** real Dropbox answers web pages (tested with made-up logins), but a real connection has not been tried yet. 👤 On the phone: Open Dropbox from the home-screen icon, copy the code, come back and paste it.
+**Next:** finish P2.21: Cole's phone check on PR 43, then check it off. After the merge he connects once more in the real app (previews have their own storage). After that, ask Cole what to build next.
+
 ## 2026-12-30 — Docs: games with no ending (no task)
 **Done:** new open question in SPEC.md, "Game types", and a pointer to it in P4a.1. No code. It came up while turning Cole's game tracker into a file for Import, so P2.13 can start with real games before Add Game exists.
 **Broke / learned:** import has no way to say "ended, but neither finished nor dropped". The tracker data itself is personal and stays out of the repo.
