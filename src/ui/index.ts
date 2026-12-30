@@ -5,3 +5,4 @@
 //
 // Other folders import from this file ('./ui'), not from the files behind it.
 export { default as App } from './App.tsx'
+export { startOffline } from './offline.ts'

@@ -301,7 +301,12 @@ The row stays fixed at the bottom of the screen while the dashboard scrolls behi
 | Secrets | Small serverless function (later) | API keys never ship in client code |
 
 **Data safety**
-- Request persistent storage (`navigator.storage.persist()`) on launch.
+- **Protected storage:** every launch asks the browser not to clear the journal when space runs low (`navigator.storage.persist()`). iOS asks me nothing and decides by itself; opening from the home screen counts in favor. It doesn't cover deleting the app or its data.
+- **Works offline (P2.12):** the phone keeps a copy of the app's own files and always opens from it. The app has to be opened once with internet, from the home-screen icon, to make the copy.
+  - **A new version** downloads next to the running one, complete or not at all. Then Home shows a row, **"New version ready"** with **Reload**. Ignored, it starts once the app has been fully closed. The app never reloads by itself.
+  - A row and not a toast, because a toast would push away "Saved · Undo". Home only, so never while I'm writing. It looks for a new version at launch and whenever the app comes back.
+  - Built as our own small service worker (`offline/sw.js`) instead of `vite-plugin-pwa`: the app is a handful of files, and the plugin brings a long chain of packages. The build writes the file list. `npm run dev` has no service worker, because it would keep serving old code.
+- **Settings → This device** shows both: "Works offline" and "Storage protected", with advice when one isn't true.
 - **Export and import ship in the first version.** Browser storage is not a backup, and a backup I can't restore isn't a backup.
 - **Export** writes one JSON file containing every record of every type, including soft-deleted ones, plus a header: `schemaVersion`, `exportedAt`, app version.
   - File layout: `format: "checkpoint-export"` (so import can reject other JSON), `schemaVersion`, `exportedAt`, `appVersion`, then `tables` with one list per table. Records are stored exactly as in the database and sorted by id, so the same data always gives the same file. The Settings list is empty if no setting was ever changed (defaults live in code). Suggested file name: `checkpoint-<exportedAt with dashes for colons>.json`.

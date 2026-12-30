@@ -1,13 +1,14 @@
 import { readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
+import { offline } from './offline/plugin.ts'
 import { shouldSeedSampleData } from './src/logic/sampleDataPolicy.ts'
 
 const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
 
 // https://vite.dev/config/
 export default defineConfig(({ command }) => ({
-  plugins: [react()],
+  plugins: [react(), offline()],
   define: {
     __APP_VERSION__: JSON.stringify(version),
     // Seed sample data on start? Decided here, at build time, and baked into the

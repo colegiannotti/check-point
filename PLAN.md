@@ -113,7 +113,7 @@ Goal: SPEC development stage 2. Home, Log Entry and sessions working on sample d
   Done when: export → clear site data → import restores everything. (👤 Cole also checks on the iPhone that the file can be saved to and picked from Files.)
 - [x] **P2.19 Two ways to log.** (After P2.11, which holds the default.) "Start and End" or "Only when I stop", stored per game with a default in Settings: Dexie version, export version, import migration. The picker on a game comes with P4a.5; until then the Settings default is how to try it.
   Done when: with "Only when I stop", Home shows Checkpoint instead of Start and no session prompt ever appears; a game with no clock can log a rough length; data and backups from the previous schema version still load (tests).
-- [ ] **P2.12 Data safety on launch.** Call `navigator.storage.persist()`; add a service worker so the installed app opens offline.
+- [x] **P2.12 Data safety on launch.** Call `navigator.storage.persist()`; add a service worker so the installed app opens offline.
   Done when: installed app opens in airplane mode. (👤 Cole checks on the phone.)
 - [ ] **P2.13 👤 Prototype review.** Cole uses it for real for a few sessions.
   Done when: findings are written to PROGRESS.md and new questions are added to SPEC.md Open questions.

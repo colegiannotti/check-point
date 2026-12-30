@@ -15,6 +15,7 @@ import { loadHomeRecords, type HomeRecords } from './loadHomeRecords'
 import { QuickActionRow } from './QuickActionRow'
 import { SessionStrip } from './SessionStrip'
 import { UnsavedNote } from './UnsavedNote'
+import { UpdateRow } from './UpdateRow'
 import './screens.css'
 
 const UNSAVED_LABEL = { note: 'Unsaved note', clock: 'Unsaved clock time', length: 'Unsaved play time' }
@@ -164,6 +165,7 @@ export function HomeScreen() {
       {data !== undefined && forgotten.length > 0 && (
         <ForgottenRow waiting={forgotten} now={data.readAt} onOpen={openWaiting} />
       )}
+      <UpdateRow />
       {home === undefined ? (
         <p className="muted">Loading…</p>
       ) : home.kind === 'dashboard' ? (
