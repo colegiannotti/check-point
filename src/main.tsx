@@ -1,7 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { getAppData, seedSampleData } from './data'
-import { App } from './ui'
+import { getAppData, protectStorage, seedSampleData } from './data'
+import { App, startOffline } from './ui'
 
 // Sample data only in dev and PR previews (see vite.config.ts). The seed writes
 // only into a completely empty database, and screens read through live
@@ -10,6 +10,11 @@ import { App } from './ui'
 if (__SEED_SAMPLE_DATA__) {
   void seedSampleData(getAppData().db, { now: new Date().toISOString() })
 }
+
+// Data safety (P2.12). Only a build has the service worker: in dev it would
+// keep serving old code. Settings shows how both turned out.
+void protectStorage()
+if (import.meta.env.PROD) startOffline()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

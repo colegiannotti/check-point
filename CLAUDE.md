@@ -31,6 +31,7 @@ The spec lives in SPEC.md. Read it before starting a feature, and update it in t
   - `src/logic/`: pure TypeScript rules and record types. No React, no Dexie, no browser APIs; imports nothing else from `src/`.
   - `src/data/`: Dexie database, schema migrations and the data-access layer. May import `src/logic`; never React or `src/ui`.
   - `src/ui/`: React screens and components. Uses `src/data` and `src/logic`; never imports Dexie.
+  - `offline/`: the service worker (`sw.js`, plain JS that runs in the browser as it is) and the Vite plugin that writes it to `dist/` with the list of files to copy. Not part of the app's code.
   - `src/main.tsx` is the entry point only. Each folder's `index.ts` is its public surface: import from the folder (`'../logic'`), not its internal files.
   - Enforced by `no-restricted-imports` overrides in `.oxlintrc.json`, so a wrong import fails lint and CI.
 - No API keys or secrets in client code. External APIs go through a serverless function.
@@ -50,4 +51,5 @@ The spec lives in SPEC.md. Read it before starting a feature, and update it in t
 # Gotchas
 - Target is a PWA on the iPhone home screen (iOS Safari/WebKit). Check iOS support before using a web API.
 - On-device data is the only copy until sync exists: never change the IndexedDB schema without a Dexie version migration, and keep export/import working. Bump the export schemaVersion with every Dexie version, add an import migration, and keep the round-trip test passing.
+- The built app is served from the service worker's copy, so after a deploy it runs the old version until Reload or a full close. `npm run dev` has no service worker; test offline with `npm run build` and `npm run preview`.
 - Development is on Windows: keep scripts cross-platform (no bash-only npm scripts).
