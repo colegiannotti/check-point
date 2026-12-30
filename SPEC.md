@@ -340,6 +340,8 @@ The row stays fixed at the bottom of the screen while the dashboard scrolls behi
 
 New questions from using the prototype go here.
 
+- **Game types: games with no ending** (2026-12-30). The lifecycle assumes a game ends as finished or dropped. Online and endless games (Mobile Legends, Rocket League, Balatro) don't fit: I stop and come back, and neither word is true. A run that has ended must have one of those two outcomes, and one left open stays in "playing" for good. No solution chosen yet. Decide before P4a.1, because it sets the stage moves and may change the stored data (Dexie version, export version, import migration).
+
 From the Figma mockup (2026-12-17); decide each when its task comes up:
 - **Bottom tab bar** (Home, Library, Rankings, Releases)? The mockup has one; the SPEC doesn't say how to move between screens. Decide at P4a.2, when there's a second main screen to go to.
 - **Plan notes with checkboxes** (mark one done)? Needs a new field on log entries, so a Dexie version + export migration. Decide at P4a.6/P4a.7.
