@@ -301,7 +301,7 @@ The row stays fixed at the bottom of the screen while the dashboard scrolls behi
 | Secrets | Small serverless function (later) | API keys never ship in client code |
 
 **Data safety**
-- **Protected storage:** every launch asks the browser not to clear the journal when space runs low (`navigator.storage.persist()`). iOS asks me nothing and decides by itself; opening from the home screen counts in favor. It doesn't cover deleting the app or its data.
+- **Protected storage:** every launch asks the browser not to clear the journal when space runs low (`navigator.storage.persist()`). iOS asks me nothing and decides by itself; opening from the home screen counts in favor. On my iPhone it said no (2026-12-30), and WebKit has an open bug report about it always saying no (271401), so Export is what protects the journal. The app keeps asking, since a later iOS may say yes. Even a yes doesn't cover deleting the app or its data.
 - **Works offline (P2.12):** the phone keeps a copy of the app's own files and always opens from it. The app has to be opened once with internet, from the home-screen icon, to make the copy.
   - **A new version** downloads next to the running one, complete or not at all. Then Home shows a row, **"New version ready"** with **Reload**. Ignored, it starts once the app has been fully closed. The app never reloads by itself.
   - A row and not a toast, because a toast would push away "Saved · Undo". Home only, so never while I'm writing. It looks for a new version at launch and whenever the app comes back.
