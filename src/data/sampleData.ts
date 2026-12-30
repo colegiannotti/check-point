@@ -97,6 +97,7 @@ export async function seedSampleData(db: CheckpointDB, { now, newId }: SampleDat
         missableNotes: '',
         reviewText: '',
         tier: null,
+        loggingStyle: null,
         ...fields,
       })
 
@@ -170,6 +171,7 @@ export async function seedSampleData(db: CheckpointDB, { now, newId }: SampleDat
     await repos.games.update(nineSols.id, {
       stage: 'finished',
       tier: 'A',
+      loggingStyle: null,
       reviewText: 'Tight parry combat, beautiful art, a story that lands. Some backtracking drags.',
     })
     const nineScores: [string, number][] = [

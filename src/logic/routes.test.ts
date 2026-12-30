@@ -52,6 +52,14 @@ describe('session addresses', () => {
   })
 })
 
+describe('checkpoint address', () => {
+  it('carries the playthrough id, so a reload stays on that game', () => {
+    expect(routeHash({ screen: 'checkpoint', playthroughId: 'p-1' })).toBe('#/checkpoint/p-1')
+    expect(parseRoute('#/checkpoint/p-1/')).toEqual({ screen: 'checkpoint', playthroughId: 'p-1' })
+    expect(parseRoute('#/checkpoint')).toEqual({ screen: 'home' })
+  })
+})
+
 describe('notes address', () => {
   it('carries the game id, so a reload stays on that list', () => {
     expect(routeHash({ screen: 'notes', gameId: 'g-1' })).toBe('#/notes/g-1')

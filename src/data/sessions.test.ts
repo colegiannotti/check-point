@@ -2,7 +2,8 @@
 import 'fake-indexeddb/auto'
 import { Dexie } from 'dexie'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { CheckpointDB, SCHEMA_V1 } from './db'
+import { SETTINGS_ID } from '../logic'
+import { CheckpointDB, DB_VERSION, SCHEMA_V1 } from './db'
 import { DataIntegrityError, RecordNotFoundError } from './errors'
 import { createRepos, type Repos } from './repo'
 
@@ -44,6 +45,7 @@ async function seedPlaythrough(title = 'Final Fantasy VII') {
     missableNotes: '',
     reviewText: '',
     tier: null,
+    loggingStyle: null,
   })
   const playthrough = await repos.playthroughs.create({
     gameId: game.id,
@@ -353,7 +355,7 @@ describe('schema migrations', () => {
       { id: 'checked', ...stored, stillPlayingAt: null, endState: 'known' },
       { id: 'waiting', ...stored, stillPlayingAt: at(19, 30), endState: 'unchecked' },
     ])
-    expect(current.verno).toBe(4)
+    expect(current.verno).toBe(DB_VERSION)
     await current.delete()
   })
 
@@ -367,6 +369,22 @@ describe('schema migrations', () => {
 
     const current = new CheckpointDB(name)
     expect(await current.logEntries.get('e1')).toEqual({ ...note, doneAt: null })
+    await current.delete()
+  })
+
+  it('version 4: games follow the logging setting, and a saved setting stays Start and End', async () => {
+    const name = `checkpoint-migration-test-${++dbCount}`
+    const game = { id: 'g1', title: 'Final Fantasy VII', stage: 'playing', updatedAt: at(20) }
+    const settings = { id: SETTINGS_ID, sessionMaxMinutes: 180, pinnedGameId: 'g1', updatedAt: at(20) }
+    const v4 = new Dexie(name)
+    v4.version(4).stores(SCHEMA_V1)
+    await v4.table('games').add(game)
+    await v4.table('settings').add(settings)
+    v4.close()
+
+    const current = new CheckpointDB(name)
+    expect(await current.games.get('g1')).toEqual({ ...game, loggingStyle: null })
+    expect(await current.settings.toArray()).toEqual([{ ...settings, loggingStyle: 'startEnd' }])
     await current.delete()
   })
 })

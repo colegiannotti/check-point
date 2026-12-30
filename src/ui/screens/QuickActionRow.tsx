@@ -1,9 +1,9 @@
-import { routeHash, type QuickActions, type QuickActionUnavailableReason } from '../../logic'
+import { routeHash, type QuickActions, type QuickActionUnavailableReason, type SessionAction } from '../../logic'
 
 type Props = {
   /** What quickActions() in src/logic decided for each button. */
   actions: QuickActions
-  /** Start or End session tapped; HomeScreen does the work. */
+  /** Start session, End session or Checkpoint tapped; HomeScreen does the work. */
   onSession: () => void
   /** True while a session start/end is saving: the button locks so a double tap can't run it twice. */
   busy?: boolean
@@ -16,13 +16,20 @@ const REASON_TEXT: Record<QuickActionUnavailableReason, string> = {
   noPlaythrough: 'No open playthrough',
 }
 
+/** Which button the left one is. */
+function sessionFace(session: SessionAction) {
+  if (session.kind === 'end') return { label: 'End session', icon: <StopIcon /> }
+  const onStop = session.kind === 'checkpoint' || (session.kind === 'unavailable' && session.style === 'onStop')
+  return onStop ? { label: 'Checkpoint', icon: <FlagIcon /> } : { label: 'Start session', icon: <PlayIcon /> }
+}
+
 // Home's bottom half (SPEC "Home screen detail"; look: docs/design/figma/home.jpg):
-// small round Start/End session on the left, the big purple + New entry in the
+// small round Start/End session (or Checkpoint, P2.19) on the left, the big purple + New entry in the
 // middle, small round Achievements on the right. Each whole column is the tap
 // target, label included. Display only.
 export function QuickActionRow({ actions, onSession, busy = false, error = null }: Props) {
   const { session, newEntry } = actions
-  const sessionLabel = session.kind === 'end' ? 'End session' : 'Start session'
+  const face = sessionFace(session)
 
   return (
     <nav className="quick-actions" aria-label="Quick actions">
@@ -30,12 +37,12 @@ export function QuickActionRow({ actions, onSession, busy = false, error = null 
         <button
           type="button"
           className="quick-action quick-session"
-          aria-label={sessionLabel}
+          aria-label={face.label}
           disabled={session.kind === 'unavailable' || busy}
           onClick={onSession}
         >
-          <span className="quick-circle">{session.kind === 'end' ? <StopIcon /> : <PlayIcon />}</span>
-          <span className="quick-label">{sessionLabel}</span>
+          <span className="quick-circle">{face.icon}</span>
+          <span className="quick-label">{face.label}</span>
           {session.kind === 'unavailable' && <span className="quick-hint">{REASON_TEXT[session.reason]}</span>}
         </button>
 
@@ -100,6 +107,14 @@ function StopIcon() {
   return (
     <svg {...svgProps} width="20" height="20">
       <rect x="6.5" y="6.5" width="11" height="11" rx="2" />
+    </svg>
+  )
+}
+
+function FlagIcon() {
+  return (
+    <svg {...svgProps} width="20" height="20">
+      <path d="M6 21V4M6 5h11l-2.5 4 2.5 4H6" />
     </svg>
   )
 }

@@ -40,6 +40,7 @@ const gameInput = (title = 'Final Fantasy VII'): NewRecord<'games'> => ({
   missableNotes: '',
   reviewText: '',
   tier: null,
+  loggingStyle: null,
 })
 
 let db: CheckpointDB
@@ -86,9 +87,9 @@ function entryInput(
 }
 
 describe('database', () => {
-  it('opens at schema version 4 with one table per record type', async () => {
+  it('opens at schema version 5 with one table per record type', async () => {
     await db.open()
-    expect(DB_VERSION).toBe(4)
+    expect(DB_VERSION).toBe(5)
     expect(db.verno).toBe(DB_VERSION)
     expect(db.tables.map((t) => t.name).sort()).toEqual([
       'clockReadings',

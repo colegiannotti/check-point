@@ -12,7 +12,7 @@
 // - Everything goes by what was known when the session ended, because the
 //   screen can be reopened later from Home's "Unsaved note" line.
 
-import { formatClock, parseClock, type ClockFields } from './clockPrompt'
+import { EMPTY_CLOCK, formatClock, isClockEmpty, parseClock, type ClockFields } from './clockPrompt'
 import { CLOCK_SLACK_MINUTES, clockCheck, clockDoubtText, type ClockCheck } from './clockRule'
 import { canSaveEntry, type EntryScreenGame } from './entryForm'
 import { playthroughPlaytime } from './playtime'
@@ -88,9 +88,6 @@ export interface StopDraft {
   useClockLength: boolean
 }
 
-const NO_CLOCK: ClockFields = { hours: '', minutes: '' }
-const clockEmpty = (c: ClockFields) => c.hours.trim() === '' && c.minutes.trim() === ''
-
 /** The draft after a change, or null when nothing is typed any more. */
 export function nextStopDraft(
   previous: StopDraft | null,
@@ -98,9 +95,9 @@ export function nextStopDraft(
   changes: Partial<Pick<StopDraft, 'text' | 'clock' | 'useClockLength'>>,
   now: Timestamp,
 ): StopDraft | null {
-  const old = previous ?? { sessionId, text: '', startedAt: null, clock: NO_CLOCK, useClockLength: false }
+  const old = previous ?? { sessionId, text: '', startedAt: null, clock: EMPTY_CLOCK, useClockLength: false }
   const next = { ...old, ...(changes.clock && { useClockLength: false }), ...changes }
-  if (next.text === '' && clockEmpty(next.clock)) return null
+  if (next.text === '' && isClockEmpty(next.clock)) return null
   return { ...next, startedAt: canSaveEntry(next.text) ? (old.startedAt ?? now) : null }
 }
 
@@ -118,7 +115,7 @@ export interface StopClock {
 /** What the clock boxes mean for this session. */
 export function stopClock(stop: StopReady, fields: ClockFields): StopClock {
   const minutes = parseClock(fields)
-  if (minutes === null) return { valid: clockEmpty(fields), minutes, warning: null, shorter: null }
+  if (minutes === null) return { valid: isClockEmpty(fields), minutes, warning: null, shorter: null }
 
   const { clockAtStart: start } = stop
   const gained = start === null ? 0 : minutes - start.minutes
@@ -165,7 +162,7 @@ export function waitingStops(
     if (!game) return []
     const line = { sessionId: draft.sessionId, title: game.title }
     if (canSaveEntry(draft.text)) return [{ ...line, kind: 'note', text: draft.text.trim() }]
-    if (clockEmpty(draft.clock)) return []
+    if (isClockEmpty(draft.clock)) return []
     const minutes = parseClock(draft.clock)
     const text = minutes === null ? `${draft.clock.hours}:${draft.clock.minutes}` : formatClock(minutes)
     return [{ ...line, kind: 'clock', text }]
@@ -186,7 +183,7 @@ export function readStopDrafts(raw: string | null): StopDraft[] {
     if (typeof o.sessionId !== 'string' || typeof o.text !== 'string') return []
     const time = typeof o.startedAt === 'string' && !Number.isNaN(Date.parse(o.startedAt)) ? o.startedAt : null
     const c = (o.clock ?? {}) as Record<string, unknown>
-    const clock = typeof c.hours === 'string' && typeof c.minutes === 'string' ? { hours: c.hours, minutes: c.minutes } : NO_CLOCK
+    const clock = typeof c.hours === 'string' && typeof c.minutes === 'string' ? { hours: c.hours, minutes: c.minutes } : EMPTY_CLOCK
     return [{ sessionId: o.sessionId, text: o.text, startedAt: time, clock, useClockLength: o.useClockLength === true }]
   })
 }

@@ -32,6 +32,7 @@ import {
   COMPLETION_GOALS,
   LIFECYCLE_STAGES,
   LOG_ENTRY_TYPES,
+  LOGGING_STYLES,
   PLAYTHROUGH_OUTCOMES,
   SESSION_END_STATES,
   SETTINGS_ID,
@@ -84,6 +85,12 @@ export const IMPORT_MIGRATIONS: Readonly<Record<number, (tables: RawTables) => R
   3: (tables) => ({
     ...tables,
     logEntries: (tables.logEntries ?? []).map((e) => ({ doneAt: null, ...e })),
+  }),
+  // v4 → v5 (P2.19): games follow the setting, which stays what the app did before.
+  4: (tables) => ({
+    ...tables,
+    games: (tables.games ?? []).map((g) => ({ loggingStyle: null, ...g })),
+    settings: (tables.settings ?? []).map((s) => ({ loggingStyle: 'startEnd', ...s })),
   }),
 }
 
@@ -153,6 +160,7 @@ const FIELD_RULES = {
     missableNotes: text,
     reviewText: text,
     tier: orNull(oneOf(TIERS)),
+    loggingStyle: orNull(oneOf(LOGGING_STYLES)),
   },
   playthroughs: {
     ...BASE_FIELDS,
@@ -192,7 +200,7 @@ const FIELD_RULES = {
   rubricCategories: { ...BASE_FIELDS, name: text, displayOrder: number },
   rubricSubcategories: { ...BASE_FIELDS, categoryId: id, name: text, maxPoints: number, displayOrder: number },
   rubricScores: { ...BASE_FIELDS, gameId: id, subcategoryId: id, points: number, maxPointsAtScoring: number },
-  settings: { ...BASE_FIELDS, sessionMaxMinutes: number, pinnedGameId: orNull(id) },
+  settings: { ...BASE_FIELDS, sessionMaxMinutes: number, pinnedGameId: orNull(id), loggingStyle: oneOf(LOGGING_STYLES) },
 } satisfies { [T in keyof ExportTables]: Record<keyof ExportTables[T][number], FieldRule> }
 
 /** Links between tables: field → table it points into. Same links as the data layer's LINKS. */

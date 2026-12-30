@@ -27,7 +27,7 @@ beforeEach(async () => {
   for (const g of await repos.games.list()) await repos.games.softDelete(g.id)
   const game = await repos.games.create({
     title: 'Final Fantasy VII', coverArtUrl: null, stage: 'backlog', upNextPosition: null, releaseDate: null, dayOne: false,
-    completionGoal: 'none', trophyProgressPercent: null, missableNotes: '', reviewText: '', tier: null,
+    completionGoal: 'none', trophyProgressPercent: null, missableNotes: '', reviewText: '', tier: null, loggingStyle: null,
   })
   await repos.games.startPlaying(game.id)
   window.location.hash = '#/'

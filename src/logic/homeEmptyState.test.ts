@@ -21,6 +21,7 @@ function game(id: string, stage: LifecycleStage, upNextPosition: number | null, 
     missableNotes: '',
     reviewText: '',
     tier: null,
+    loggingStyle: null,
     ...extra,
   }
 }

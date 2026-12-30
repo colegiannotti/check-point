@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_SETTINGS, sessionMaxOptions, sessionMaxProblem, settingsProblems, withDefaults } from './settings'
-import type { Session } from './types'
+import { DEFAULT_SETTINGS, loggingStyleOf, sessionMaxOptions, sessionMaxProblem, settingsProblems, withDefaults } from './settings'
+import type { LoggingStyle, Session } from './types'
 
 describe('DEFAULT_SETTINGS', () => {
   it('is a 4-hour session max and no pin', () => {
-    expect(DEFAULT_SETTINGS).toEqual({ sessionMaxMinutes: 240, pinnedGameId: null })
+    expect(DEFAULT_SETTINGS).toEqual({ sessionMaxMinutes: 240, pinnedGameId: null, loggingStyle: 'startEnd' })
   })
 
   it("can't be changed at runtime", () => {
@@ -18,14 +18,15 @@ describe('withDefaults', () => {
   })
 
   it('keeps stored values', () => {
-    expect(withDefaults({ sessionMaxMinutes: 90, pinnedGameId: 'g1' })).toEqual({
+    expect(withDefaults({ sessionMaxMinutes: 90, pinnedGameId: 'g1', loggingStyle: 'onStop' })).toEqual({
       sessionMaxMinutes: 90,
       pinnedGameId: 'g1',
+      loggingStyle: 'onStop',
     })
   })
 
   it('fills a field missing from an older record', () => {
-    expect(withDefaults({ pinnedGameId: 'g1' })).toEqual({ sessionMaxMinutes: 240, pinnedGameId: 'g1' })
+    expect(withDefaults({ pinnedGameId: 'g1' })).toEqual({ sessionMaxMinutes: 240, pinnedGameId: 'g1', loggingStyle: 'startEnd' })
   })
 })
 
@@ -38,6 +39,20 @@ describe('settingsProblems', () => {
 
   it.each([0, -30, 90.5, Number.NaN, Number.POSITIVE_INFINITY])('refuses a session max of %s', (max) => {
     expect(settingsProblems({ sessionMaxMinutes: max })).toHaveLength(1)
+  })
+})
+
+describe('logging style', () => {
+  it('refuses anything but the two styles', () => {
+    expect(settingsProblems({ loggingStyle: 'onStop' })).toEqual([])
+    expect(settingsProblems({ loggingStyle: 'never' as LoggingStyle })).toHaveLength(1)
+  })
+
+  it('a game follows the setting until it has a choice of its own', () => {
+    expect(loggingStyleOf({ loggingStyle: null }, 'onStop')).toBe('onStop')
+    expect(loggingStyleOf({ loggingStyle: null }, 'startEnd')).toBe('startEnd')
+    expect(loggingStyleOf({ loggingStyle: 'startEnd' }, 'onStop')).toBe('startEnd')
+    expect(loggingStyleOf({ loggingStyle: 'onStop' }, 'startEnd')).toBe('onStop')
   })
 })
 

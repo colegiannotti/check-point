@@ -10,7 +10,7 @@
 // drafts still work until the app closes, and isSafe() turns false so the
 // form can say so.
 
-import { readEditDraft, readNewDraft, readStopDrafts, type EntryDraft, type Id, type NewEntryDraft, type StopDraft } from '../logic'
+import { readCheckpointDrafts, readEditDraft, readNewDraft, readStopDrafts, type CheckpointDraft, type EntryDraft, type Id, type NewEntryDraft, type StopDraft } from '../logic'
 
 export type DraftStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
@@ -25,6 +25,10 @@ export interface DraftStore {
   getStops(): readonly StopDraft[]
   getStop(sessionId: Id): StopDraft | null
   setStop(sessionId: Id, draft: StopDraft | null): void
+  /** What's typed on Checkpoint screens left without Done, oldest first. The same list until it changes. */
+  getCheckpoints(): readonly CheckpointDraft[]
+  getCheckpoint(playthroughId: Id): CheckpointDraft | null
+  setCheckpoint(playthroughId: Id, draft: CheckpointDraft | null): void
   /** False when the last write failed: the text would not survive closing the app. */
   isSafe(): boolean
   /** Calls back after every change. Returns the function that stops it. */
@@ -34,6 +38,8 @@ export interface DraftStore {
 const NEW_KEY = 'checkpoint.draft.new'
 const NO_STOPS: readonly StopDraft[] = []
 const STOPS_KEY = 'checkpoint.draft.stops'
+const NO_CHECKPOINTS: readonly CheckpointDraft[] = []
+const CHECKPOINTS_KEY = 'checkpoint.draft.checkpoints'
 const editKey = (entryId: Id) => `checkpoint.draft.edit.${entryId}`
 
 /** getStorage is a function because merely touching localStorage throws when the browser blocks it. */
@@ -68,6 +74,10 @@ export function createDraftStore(getStorage: () => DraftStorage = () => localSto
   }
 
   const getStops = () => read<readonly StopDraft[]>(STOPS_KEY, readStopDrafts) ?? NO_STOPS
+  const getCheckpoints = () => read<readonly CheckpointDraft[]>(CHECKPOINTS_KEY, readCheckpointDrafts) ?? NO_CHECKPOINTS
+
+  /** A list without its last draft is removed. */
+  const writeList = (key: string, list: readonly unknown[]) => write(key, list.length === 0 ? null : list)
 
   return {
     getNew: () => read(NEW_KEY, readNewDraft),
@@ -78,8 +88,13 @@ export function createDraftStore(getStorage: () => DraftStorage = () => localSto
     getStop: (sessionId) => getStops().find((d) => d.sessionId === sessionId) ?? null,
     setStop(sessionId, draft) {
       const others = getStops().filter((d) => d.sessionId !== sessionId)
-      const next = draft === null ? others : [...others, draft]
-      write(STOPS_KEY, next.length === 0 ? null : next)
+      writeList(STOPS_KEY, draft === null ? others : [...others, draft])
+    },
+    getCheckpoints,
+    getCheckpoint: (playthroughId) => getCheckpoints().find((d) => d.playthroughId === playthroughId) ?? null,
+    setCheckpoint(playthroughId, draft) {
+      const others = getCheckpoints().filter((d) => d.playthroughId !== playthroughId)
+      writeList(CHECKPOINTS_KEY, draft === null ? others : [...others, draft])
     },
     isSafe: () => safe,
     subscribe(listener) {

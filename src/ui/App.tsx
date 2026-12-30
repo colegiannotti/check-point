@@ -1,6 +1,7 @@
 import type { Route, Screen } from '../logic'
 import { AchievementsScreen } from './screens/AchievementsScreen'
 import { AddGameScreen } from './screens/AddGameScreen'
+import { CheckpointScreen } from './screens/CheckpointScreen'
 import { EditEntryScreen } from './screens/EditEntryScreen'
 import { EntryScreen } from './screens/EntryScreen'
 import { HomeScreen } from './screens/HomeScreen'
@@ -29,6 +30,7 @@ function renderScreen(route: Route) {
   if (route.screen === 'editEntry') return <EditEntryScreen key={route.entryId} entryId={route.entryId} />
   if (route.screen === 'startClock') return <StartClockScreen key={route.sessionId} sessionId={route.sessionId} />
   if (route.screen === 'stop') return <StopScreen key={route.sessionId} sessionId={route.sessionId} />
+  if (route.screen === 'checkpoint') return <CheckpointScreen key={route.playthroughId} playthroughId={route.playthroughId} />
   if (route.screen === 'notes') return <NotesScreen gameId={route.gameId} />
   const ScreenComponent = SCREEN_COMPONENTS[route.screen]
   return <ScreenComponent />
@@ -39,7 +41,7 @@ startNavigation()
 
 function App() {
   const route = useRoute()
-  const writing = ['entry', 'editEntry', 'startClock', 'stop'].includes(route.screen)
+  const writing = ['entry', 'editEntry', 'startClock', 'stop', 'checkpoint'].includes(route.screen)
   return (
     <ToastProvider>
       <SessionWatch quiet={writing}>{renderScreen(route)}</SessionWatch>

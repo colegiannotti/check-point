@@ -90,6 +90,13 @@ export type ClockReadingSource = (typeof CLOCK_READING_SOURCES)[number]
 export const LOG_ENTRY_TYPES = ['thought', 'planNote', 'nextSessionNote'] as const
 export type LogEntryType = (typeof LOG_ENTRY_TYPES)[number]
 
+/**
+ * How I log a game: with a timer ('startEnd'), or with one Checkpoint button
+ * once I've stopped ('onStop').
+ */
+export const LOGGING_STYLES = ['startEnd', 'onStop'] as const
+export type LoggingStyle = (typeof LOGGING_STYLES)[number]
+
 // ---------------------------------------------------------------------------
 // Records
 // ---------------------------------------------------------------------------
@@ -118,6 +125,8 @@ export interface Game extends BaseRecord {
   missableNotes: string
   reviewText: string
   tier: Tier | null
+  /** null = same as the Settings choice. Added in schema v5 (P2.19). */
+  loggingStyle: LoggingStyle | null
 }
 
 /**
@@ -234,4 +243,6 @@ export interface Settings extends BaseRecord {
   sessionMaxMinutes: number
   /** Provisional current-game pin. null = nothing pinned. */
   pinnedGameId: Id | null
+  /** For every game without a choice of its own. Added in schema v5 (P2.19). */
+  loggingStyle: LoggingStyle
 }

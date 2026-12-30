@@ -111,7 +111,7 @@ Goal: SPEC development stage 2. Home, Log Entry and sessions working on sample d
   Done when: with sample data all of FF7's notes can be reached and opened; Done takes the next step off the top and keeps the note; a clock set three weeks ahead shows "Last played 3 weeks ago". (👤 Cole checks on the phone: the fade looks right, and Done is easy to hit without opening the note.)
 - [x] **P2.11 Settings screen.** Session max; Export (downloads the JSON file); Import (confirm, auto-export current data first, then replace).
   Done when: export → clear site data → import restores everything. (👤 Cole also checks on the iPhone that the file can be saved to and picked from Files.)
-- [ ] **P2.19 Two ways to log.** (After P2.11, which holds the default.) "Start and End" or "Only when I stop", stored per game with a default in Settings: Dexie version, export version, import migration. The picker on a game comes with P4a.5; until then the Settings default is how to try it.
+- [x] **P2.19 Two ways to log.** (After P2.11, which holds the default.) "Start and End" or "Only when I stop", stored per game with a default in Settings: Dexie version, export version, import migration. The picker on a game comes with P4a.5; until then the Settings default is how to try it.
   Done when: with "Only when I stop", Home shows Checkpoint instead of Start and no session prompt ever appears; a game with no clock can log a rough length; data and backups from the previous schema version still load (tests).
 - [ ] **P2.12 Data safety on launch.** Call `navigator.storage.persist()`; add a service worker so the installed app opens offline.
   Done when: installed app opens in airplane mode. (👤 Cole checks on the phone.)
@@ -145,7 +145,7 @@ Visual target for this phase: `docs/design/figma/` (Library, Game Detail Overvie
 - [ ] **P4a.4 Add Game (manual).** Title, platform, stage, release date; cover art from sample/placeholder until the game database integration exists.
 - [ ] **P4a.11 Add past games.** (Cole's request, 2026-12-21; placed here because it needs the Library and Add Game, and before P4a.8 because it affects the badges.) "Already played" in Add Game saves a game straight to finished or dropped: no sessions, no finish flow. Design: SPEC.md, Planning and Decided. Too big for one session? Split it: schema change first (Dexie version, export version, import migration), then the form.
   Done when: a past game with only a title and outcome, and one with every field, both save and show in the Library; edit and delete + Undo work; hours show as playtime; data and backups from the previous schema version still load (tests).
-- [ ] **P4a.5 Game Detail: header and playtime.** Stage, pin toggle, cover, playtime incl. estimated untracked, logging style picker (P2.19).
+- [ ] **P4a.5 Game Detail: header and playtime.** Stage, pin toggle, cover, playtime incl. estimated untracked, logging style picker (P2.19: `Game.loggingStyle`, null = same as Settings). Hide estimated untracked for a game logged only when I stop: all its clock time would count as that.
 - [ ] **P4a.6 Game Detail: sessions and clock readings.** List, add/edit/delete clock readings incl. readings with no session. Editing needs its own checked call next to `record` (P2.20), which also compares with the *next* clock time.
 - [ ] **P4a.7 Game Detail: entries timeline.** Grows out of P2.18's notes list. Grouped by session; entries with no session shown on their own.
 - [ ] **P4a.8 Badge logic.** One badge, "No tier yet", computed from data. Not on past games (P4a.11). Tests.

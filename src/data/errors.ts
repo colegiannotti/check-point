@@ -26,6 +26,14 @@ export class SessionLimitError extends DataIntegrityError {
   }
 }
 
+/** The length looks wrong (lengthRule.ts), and wasn't confirmed. Nothing was written. */
+export class LengthDoubtError extends DataIntegrityError {
+  constructor(message: string) {
+    super(message)
+    this.name = 'LengthDoubtError'
+  }
+}
+
 /** The clock time looks wrong next to the last one, and wasn't confirmed. Nothing was written. */
 export class ClockDoubtError extends DataIntegrityError {
   constructor(message: string) {

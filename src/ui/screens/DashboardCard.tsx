@@ -34,12 +34,17 @@ export function DashboardCard({ dashboard: d, onDone }: Props) {
         <p className="dash-stats">
           <span className="dash-stat-strong">{formatPlaytime(d.totalMinutes)}</span>
           {/* With untimed sessions the count goes on its own line: all three don't fit on one. */}
-          <span className="muted" aria-hidden={d.untimedCount === 0}>
-            {d.untimedCount === 0 ? '·' : `+ ${d.untimedCount} untimed ${d.untimedCount === 1 ? 'session' : 'sessions'}`}
-          </span>
-          <span className={d.untimedCount === 0 ? 'muted' : 'muted dash-stat-line'}>
-            {d.sessionCount} {d.sessionCount === 1 ? 'session' : 'sessions'}
-          </span>
+          {/* No "0 sessions": a game logged by its clock only never has any (P2.19). */}
+          {d.sessionCount > 0 && (
+            <>
+              <span className="muted" aria-hidden={d.untimedCount === 0}>
+                {d.untimedCount === 0 ? '·' : `+ ${d.untimedCount} untimed ${d.untimedCount === 1 ? 'session' : 'sessions'}`}
+              </span>
+              <span className={d.untimedCount === 0 ? 'muted' : 'muted dash-stat-line'}>
+                {d.sessionCount} {d.sessionCount === 1 ? 'session' : 'sessions'}
+              </span>
+            </>
+          )}
         </p>
 
         {d.lastPlayed !== null && <p className="muted">Last played {d.lastPlayed}</p>}

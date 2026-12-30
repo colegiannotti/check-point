@@ -27,6 +27,7 @@ const gameInput: NewRecord<'games'> = {
   missableNotes: '',
   reviewText: '',
   tier: null,
+  loggingStyle: null,
 }
 
 let db: CheckpointDB
@@ -59,14 +60,14 @@ describe('settings.get', () => {
       pinnedGameId: null,
     } as unknown as Settings
     await db.settings.put(old)
-    expect(await repos.settings.get()).toEqual({ sessionMaxMinutes: 240, pinnedGameId: null })
+    expect(await repos.settings.get()).toEqual({ sessionMaxMinutes: 240, pinnedGameId: null, loggingStyle: 'startEnd' })
   })
 })
 
 describe('settings.update', () => {
   it('saves a change, creating the one record with the fixed id', async () => {
     const result = await repos.settings.update({ sessionMaxMinutes: 180 })
-    expect(result).toEqual({ sessionMaxMinutes: 180, pinnedGameId: null })
+    expect(result).toEqual({ sessionMaxMinutes: 180, pinnedGameId: null, loggingStyle: 'startEnd' })
     expect(await repos.settings.get()).toEqual(result)
 
     const stored = await db.settings.toArray()
@@ -75,6 +76,7 @@ describe('settings.update', () => {
         id: SETTINGS_ID,
         sessionMaxMinutes: 180,
         pinnedGameId: null,
+        loggingStyle: 'startEnd',
         createdAt: '2026-12-15T12:00:00.000Z',
         updatedAt: '2026-12-15T12:00:00.000Z',
         deletedAt: null,
@@ -87,7 +89,7 @@ describe('settings.update', () => {
     await repos.settings.update({ sessionMaxMinutes: 180 })
     await repos.settings.update({ pinnedGameId: game.id })
 
-    expect(await repos.settings.get()).toEqual({ sessionMaxMinutes: 180, pinnedGameId: game.id })
+    expect(await repos.settings.get()).toEqual({ sessionMaxMinutes: 180, pinnedGameId: game.id, loggingStyle: 'startEnd' })
     const stored = await db.settings.toArray()
     expect(stored).toHaveLength(1)
     expect(stored[0].createdAt).toBe('2026-12-15T12:00:01.000Z')
@@ -103,6 +105,12 @@ describe('settings.update', () => {
   it.each([0, -5, 90.5])('refuses a session max of %s and writes nothing', async (max) => {
     await expect(repos.settings.update({ sessionMaxMinutes: max })).rejects.toThrow(DataIntegrityError)
     expect(await db.settings.count()).toBe(0)
+  })
+
+  it('saves the logging style, and refuses one that does not exist', async () => {
+    expect(await repos.settings.update({ loggingStyle: 'onStop' })).toEqual({ ...DEFAULT_SETTINGS, loggingStyle: 'onStop' })
+    await expect(repos.settings.update({ loggingStyle: 'never' as 'onStop' })).rejects.toThrow(DataIntegrityError)
+    expect((await repos.settings.get()).loggingStyle).toBe('onStop')
   })
 
   it('refuses a pin to a game that does not exist', async () => {
@@ -124,6 +132,7 @@ describe('settings.update', () => {
     expect(await repos.settings.update({ sessionMaxMinutes: 120 })).toEqual({
       sessionMaxMinutes: 120,
       pinnedGameId: game.id,
+      loggingStyle: 'startEnd',
     })
   })
 

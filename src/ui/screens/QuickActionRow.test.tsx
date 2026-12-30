@@ -8,7 +8,7 @@ afterEach(cleanup)
 
 const ready: QuickActions = { session: { kind: 'start', playthroughId: 'p' }, newEntry: { enabled: true } }
 const empty: QuickActions = {
-  session: { kind: 'unavailable', reason: 'noGame' },
+  session: { kind: 'unavailable', reason: 'noGame', style: 'startEnd' },
   newEntry: { enabled: false, reason: 'noGame' },
 }
 
@@ -41,6 +41,14 @@ describe('QuickActionRow', () => {
     expect(screen.getByRole('button', { name: 'End session' })).toBeTruthy()
   })
 
+  it('shows Checkpoint in its place for a game logged only when I stop, also when greyed out', () => {
+    render(<QuickActionRow actions={{ ...ready, session: { kind: 'checkpoint', playthroughId: 'p' } }} onSession={() => {}} />)
+    expect((screen.getByRole('button', { name: 'Checkpoint' }) as HTMLButtonElement).disabled).toBe(false)
+    cleanup()
+    render(<QuickActionRow actions={{ ...empty, session: { kind: 'unavailable', reason: 'noGame', style: 'onStop' } }} onSession={() => {}} />)
+    expect((screen.getByRole('button', { name: 'Checkpoint' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
   it('with no current game, greys Start session and New entry and says why; Achievements still links', () => {
     const onSession = vi.fn()
     render(<QuickActionRow actions={empty} onSession={onSession} />)
@@ -56,7 +64,7 @@ describe('QuickActionRow', () => {
   it('explains a missing playthrough', () => {
     render(
       <QuickActionRow
-        actions={{ ...ready, session: { kind: 'unavailable', reason: 'noPlaythrough' } }}
+        actions={{ ...ready, session: { kind: 'unavailable', reason: 'noPlaythrough', style: 'startEnd' } }}
         onSession={() => {}}
       />,
     )

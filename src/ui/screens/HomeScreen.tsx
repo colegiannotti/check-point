@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { getAppData } from '../../data'
-import { asksStartClock, currentGameId, homeDashboard, homeEmptyState, liveSession, openSessions, quickActions, routeHash, waitingNote, waitingSessions, waitingStops, type Id, type SessionAction } from '../../logic'
+import { asksStartClock, currentGameId, homeDashboard, homeEmptyState, liveSession, openSessions, quickActions, routeHash, waitingCheckpoints, waitingNote, waitingSessions, waitingStops, type Id, type SessionAction } from '../../logic'
 import { useLiveData } from '../useLiveData'
-import { useNewDraft, useStopDrafts } from '../useDrafts'
+import { useCheckpointDrafts, useNewDraft, useStopDrafts } from '../useDrafts'
 import { useMinuteNow } from '../useMinuteNow'
 import { Shell } from '../Shell'
 import { useTapGuard } from '../useTapGuard'
@@ -16,6 +16,8 @@ import { QuickActionRow } from './QuickActionRow'
 import { SessionStrip } from './SessionStrip'
 import { UnsavedNote } from './UnsavedNote'
 import './screens.css'
+
+const UNSAVED_LABEL = { note: 'Unsaved note', clock: 'Unsaved clock time', length: 'Unsaved play time' }
 
 // Home: the current game's dashboard (P2.3), or the empty state when no game
 // is current (P2.4), with the quick-action row (P2.5) in the shell's bottom
@@ -35,6 +37,8 @@ export function HomeScreen() {
   const waiting = waitingNote(useNewDraft(), data?.records.games ?? [])
   const stopDrafts = useStopDrafts()
   const stops = data ? waitingStops(stopDrafts, data.records) : []
+  const checkpointDrafts = useCheckpointDrafts()
+  const checkpoints = data ? waitingCheckpoints(checkpointDrafts, data.records) : []
   const forgotten = data ? waitingSessions(data.records) : []
   const openWaiting = useOpenWaitingSession()
   const home = data && homeView(data.records, data.readAt > minuteNow ? data.readAt : minuteNow)
@@ -63,6 +67,10 @@ export function HomeScreen() {
   // tap of a double tap, which would hit End right after Start.
   async function tapSession(action: SessionAction, records: HomeRecords) {
     if (action.kind === 'unavailable' || guard.isStray()) return
+    if (action.kind === 'checkpoint') {
+      window.location.hash = routeHash({ screen: 'checkpoint', playthroughId: action.playthroughId })
+      return
+    }
     setSessionBusy(true)
     setSessionError(null)
     try {
@@ -138,10 +146,19 @@ export function HomeScreen() {
       {stops.map((s) => (
         <UnsavedNote
           key={s.sessionId}
-          label={s.kind === 'note' ? 'Unsaved note' : 'Unsaved clock time'}
+          label={UNSAVED_LABEL[s.kind]}
           title={s.title}
           text={s.text}
           href={routeHash({ screen: 'stop', sessionId: s.sessionId })}
+        />
+      ))}
+      {checkpoints.map((c) => (
+        <UnsavedNote
+          key={c.playthroughId}
+          label={UNSAVED_LABEL[c.kind]}
+          title={c.title}
+          text={c.text}
+          href={routeHash({ screen: 'checkpoint', playthroughId: c.playthroughId })}
         />
       ))}
       {data !== undefined && forgotten.length > 0 && (

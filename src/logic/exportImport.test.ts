@@ -29,6 +29,7 @@ function game(id: string, extra: Partial<Game> = {}): Game {
     missableNotes: '',
     reviewText: '',
     tier: null,
+    loggingStyle: null,
     ...extra,
   }
 }
@@ -90,6 +91,7 @@ describe('buildExport', () => {
       deletedAt: null,
       sessionMaxMinutes: 240,
       pinnedGameId: null,
+      loggingStyle: 'startEnd',
     }
     const tables = { ...emptyTables(), settings: [settings] }
     const file = buildExport({ tables, exportedAt: T, appVersion: '0.0.0' })

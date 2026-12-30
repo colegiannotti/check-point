@@ -30,6 +30,7 @@ function game(id: string, stage: LifecycleStage = 'playing', extra: Partial<Game
     missableNotes: '',
     reviewText: '',
     tier: null,
+    loggingStyle: null,
     ...extra,
   }
 }

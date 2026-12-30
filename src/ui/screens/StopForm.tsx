@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import {
   clockFields,
+  EMPTY_CLOCK,
   formatClock,
   formatDayTime,
   formatPlaytime,
@@ -11,6 +12,7 @@ import {
 } from '../../logic'
 import { LAST_WORDS_MS } from '../lastWords'
 import { ClockCard } from './ClockCard'
+import { NextStepCard } from './NextStepCard'
 
 type Props = {
   stop: StopReady
@@ -32,7 +34,7 @@ export function StopForm({ stop, draft, onChange, onDone, warning, busy, error }
   // What's being saved. Shown while busy, because the draft goes first.
   const [saving, setSaving] = useState<StopDraft | null>(null)
   const shown = busy ? (saving ?? draft) : draft
-  const fields = shown?.clock ?? { hours: '', minutes: '' }
+  const fields = shown?.clock ?? EMPTY_CLOCK
   const clock = stopClock(stop, fields)
   const timed = formatPlaytime(Math.floor(stop.sessionMinutes))
 
@@ -56,17 +58,7 @@ export function StopForm({ stop, draft, onChange, onDone, warning, busy, error }
         {stop.canUndo ? formatTimeOfDay(stop.endedAt) : formatDayTime(stop.endedAt, stop.endedAt)}
       </p>
 
-      <label className="stop-card">
-        <span className="clock-heading">What were you about to do?</span>
-        <textarea
-          ref={textRef}
-          className="stop-text"
-          placeholder="So you can pick it up next time"
-          value={shown?.text ?? ''}
-          readOnly={busy}
-          onChange={(e) => onChange({ text: e.target.value })}
-        />
-      </label>
+      <NextStepCard ref={textRef} value={shown?.text ?? ''} readOnly={busy} onChange={(text) => onChange({ text })} />
 
       <ClockCard
         source={stop.estimateMinutes === null ? undefined : `Should be about ${formatClock(stop.estimateMinutes)}.`}

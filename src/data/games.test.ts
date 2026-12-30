@@ -38,6 +38,7 @@ function newGame(title: string, stage: LifecycleStage, upNextPosition: number | 
     missableNotes: '',
     reviewText: '',
     tier: null,
+    loggingStyle: null,
   })
 }
 

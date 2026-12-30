@@ -29,8 +29,9 @@ import type {
  * 2 = sessions have stillPlayingAt (P1.6).
  * 3 = sessions have endState instead of autoClosed (P2.17).
  * 4 = notes have doneAt (P2.18).
+ * 5 = games and settings have loggingStyle (P2.19).
  */
-export const EXPORT_SCHEMA_VERSION = 4
+export const EXPORT_SCHEMA_VERSION = 5
 
 /** Marks the file as a Checkpoint export, so import can reject any other JSON. */
 export const EXPORT_FORMAT = 'checkpoint-export'
