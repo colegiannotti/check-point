@@ -46,7 +46,7 @@ The spec lives in SPEC.md. Read it before starting a feature, and update it in t
 - The current-game pin is provisional: keep it in the current-game module and one setting (pinnedGameId) so it can be removed cleanly.
 - Time-dependent logic (session auto-close, overdue check) takes the current time as a parameter; never call Date.now() inside it, so tests are deterministic.
 - No push notifications until sync exists (they need a server). Session auto-close is checked when the app is open or opened.
-- Build one feature slice at a time, in the phase order in SPEC.md.
+- Build one feature slice at a time, in the order PLAN.md lists them, top to bottom.
 
 # Gotchas
 - Target is a PWA on the iPhone home screen (iOS Safari/WebKit). Check iOS support before using a web API.

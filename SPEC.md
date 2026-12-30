@@ -435,7 +435,7 @@ Each stage is a checkpoint before investing further.
 1. **Spec** — this file. ✅
 2. **Clickable prototype** — Home, Log Entry (incl. edit/delete) and sessions, with sample data. Repo, CI check and JSON export/import set up from the start.
 3. **Iterate visually** — use it, react, adjust. New open questions get decided here; revisit the provisional current-game pin and the 4-hour session max.
-4. **Add features one at a time**, in phase order:
+4. **Add features one at a time**, in the order PLAN.md lists them (Library + Game Detail + Review comes before stage 3's polish; why: PLAN.md, Phase 4a):
    1. Library + Game Detail + Review
    2. Rubric Editor + scoring + tiers + Rankings
    3. Achievements + completion candidates + Release Tracker

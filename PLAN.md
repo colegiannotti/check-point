@@ -8,7 +8,8 @@ SPEC.md says **what** the app does. This file says **in what order we build it**
 - **A task is done only when its "Done when" line is true** and typecheck + tests pass. Then check the box in the same commit as the work.
 - **Tasks marked 👤 are Cole's** (accounts, devices, decisions). Claude can prepare them but can't finish them.
 - **Plans change.** If a task turns out too big, split it here before starting. If a decision changes, update SPEC.md too. Never silently skip a task: strike it through with a one-line reason.
-- Task IDs (P1.3 etc.) are stable. Reference them in commit messages and PROGRESS.md, e.g. `P1.3: playtime estimation`.
+- **Work from top to bottom.** The order on this page is the build order; phase numbers are only names. Now: Phase 4a, then 3, then 4b.
+- Task IDs (P1.3 etc.) are stable, so a phase that moves keeps its number. Reference them in commit messages and PROGRESS.md, e.g. `P1.3: playtime estimation`.
 
 **Why phases in this order:** pure logic first, because it's testable without a browser and it's where the subtle bugs live (playtime gaps, auto-close times, import migrations). Screens come after, as thin layers that call tested logic. Same idea as writing and simulating PLC function blocks before wiring up the HMI.
 
@@ -117,27 +118,14 @@ Goal: SPEC development stage 2. Home, Log Entry and sessions working on sample d
   Done when: installed app opens in airplane mode. (👤 Cole checks on the phone.)
 - [x] **P2.21 Automatic backup to Dropbox.** (Cole's request, 2026-12-30; done before P2.13, because the real journal is in the app now.) Only while Cole is the only user: one switch removes it. Rules: SPEC.md, Data safety.
   Done when: a note saved on the phone shows up in Dropbox by itself, and that file imports again. (👤 Cole registers the Dropbox app, connects on the phone and checks both.)
-- [ ] **P2.13 👤 Prototype review.** Cole uses it for real for a few sessions.
+- [ ] **P2.13 👤 Prototype review.** Cole uses it for real for a few sessions. Runs alongside Phase 4a; it doesn't block it.
   Done when: findings are written to PROGRESS.md and new questions are added to SPEC.md Open questions.
 
 ---
 
-## Phase 3 — Iterate visually
-
-Goal: SPEC development stage 3. Tasks here come from P2.13 findings, so they're added then. Always include:
-
-- [ ] **P3.6 👤 Revisit the provisional UX choices** once the app is in real use: forgotten sessions (P2.17) and the finish order (P4a.9). Update SPEC.md.
-- [ ] **P3.1 👤 Revisit the provisional current-game pin** (keep, change, or remove). Update SPEC.md.
-- [ ] **P3.2 👤 Revisit the 4-hour session max default.** Update SPEC.md.
-- [ ] **P3.3 Tune the top bar height.** P2.1 pads the shell by safe area + 16px to clear the iOS 26 top-edge blur; Cole finds that a bit too low. Try a smaller extra (8–12px) in `src/ui/Shell.css` and check on the iPhone that the title stays sharp.
-- [ ] **P3.4 Restyle Home to the Figma design.** Cover art full width with the "Now playing" label and title over its lower edge; three stat tiles (playtime with estimated untracked under it, sessions with when the last one was, trophies % with earned of total); latest entry and next-session note as cards. Same data as P2.3, so only `src/ui` changes (plus any new values, logic first with tests). Look: `docs/design/figma/home.jpg`.
-  Done when: with sample data Home matches the mockup's layout (minus the "Don't copy" items); rows with no data still hide; screenshot in `docs/screenshots/`.
-- [ ] **P3.5 Restyle the empty Home to match.** Up-next game shown as the same cover hero with "Start playing"; "Add a game" state in the same style. Look: `docs/design/figma/home.jpg`.
-  Done when: both empty states match P3.4's style on an iPhone-sized viewport; screenshots in `docs/screenshots/`.
-
----
-
 ## Phase 4a — Library, Game Detail, Review
+
+**Built before Phase 3** (Cole's choice, 2026-12-30). The tracker import put 52 games in the app, and most have no screen to show on until the Library exists, so it's worth more now than polish. The cost: these screens get the current look first and may need some restyling in Phase 3.
 
 - [ ] **P4a.1 Lifecycle logic.** First decide how games with no ending fit (SPEC, Open questions: Game types). Allowed stage moves, up-next ordering (reorder), finishing/dropping clears a pin on that game. Stage moves open and close playthroughs: "Start playing" opens one if none is open; finish/drop closes it with that outcome; resuming a dropped game offers continue (reopen) or start over (new playthrough). Tests.
 Visual target for this phase: `docs/design/figma/` (Library, Game Detail Overview / Journal / Review).
@@ -155,6 +143,25 @@ Visual target for this phase: `docs/design/figma/` (Library, Game Detail Overvie
 - [ ] **P4a.10 Review screen.** All entries for the game together, review text editor.
 
 Each task's done-check: works with sample data, logic tasks have tests, typecheck + tests green. Spell out a specific "Done when" before starting each one.
+
+---
+
+## Phase 3 — Iterate visually
+
+**Comes after Phase 4a** (reason there).
+
+Goal: SPEC development stage 3. Tasks here come from P2.13 findings, so they're added then. Always include:
+
+- [ ] **P3.6 👤 Revisit the provisional UX choices** once the app is in real use: forgotten sessions (P2.17) and the finish order (P4a.9). Update SPEC.md.
+- [ ] **P3.1 👤 Revisit the provisional current-game pin** (keep, change, or remove). Update SPEC.md.
+- [ ] **P3.2 👤 Revisit the 4-hour session max default.** Update SPEC.md.
+- [ ] **P3.3 Tune the top bar height.** P2.1 pads the shell by safe area + 16px to clear the iOS 26 top-edge blur; Cole finds that a bit too low. Try a smaller extra (8–12px) in `src/ui/Shell.css` and check on the iPhone that the title stays sharp.
+- [ ] **P3.4 Restyle Home to the Figma design.** Cover art full width with the "Now playing" label and title over its lower edge; three stat tiles (playtime with estimated untracked under it, sessions with when the last one was, trophies % with earned of total); latest entry and next-session note as cards. Same data as P2.3, so only `src/ui` changes (plus any new values, logic first with tests). Look: `docs/design/figma/home.jpg`.
+  Done when: with sample data Home matches the mockup's layout (minus the "Don't copy" items); rows with no data still hide; screenshot in `docs/screenshots/`.
+- [ ] **P3.5 Restyle the empty Home to match.** Up-next game shown as the same cover hero with "Start playing"; "Add a game" state in the same style. Look: `docs/design/figma/home.jpg`.
+  Done when: both empty states match P3.4's style on an iPhone-sized viewport; screenshots in `docs/screenshots/`.
+
+---
 
 ## Phase 4b — Rubric, scoring, tiers, rankings
 
