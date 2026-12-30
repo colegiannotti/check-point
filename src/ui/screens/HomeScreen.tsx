@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { getAppData } from '../../data'
 import { asksStartClock, currentGameId, homeDashboard, homeEmptyState, liveSession, openSessions, quickActions, routeHash, waitingCheckpoints, waitingNote, waitingSessions, waitingStops, type Id, type SessionAction } from '../../logic'
+import { appAutoBackup } from '../autoBackup'
 import { useLiveData } from '../useLiveData'
 import { useCheckpointDrafts, useNewDraft, useStopDrafts } from '../useDrafts'
 import { useMinuteNow } from '../useMinuteNow'
@@ -8,6 +9,7 @@ import { Shell } from '../Shell'
 import { useTapGuard } from '../useTapGuard'
 import { useToast } from '../useToast'
 import { useOpenWaitingSession } from '../useWaitingSession'
+import { AutoBackupRow } from './AutoBackupRow'
 import { DashboardCard } from './DashboardCard'
 import { EmptyHomeCard } from './EmptyHomeCard'
 import { ForgottenRow } from './ForgottenRow'
@@ -42,7 +44,8 @@ export function HomeScreen() {
   const checkpoints = data ? waitingCheckpoints(checkpointDrafts, data.records) : []
   const forgotten = data ? waitingSessions(data.records) : []
   const openWaiting = useOpenWaitingSession()
-  const home = data && homeView(data.records, data.readAt > minuteNow ? data.readAt : minuteNow)
+  const now = data && (data.readAt > minuteNow ? data.readAt : minuteNow)
+  const home = data && homeView(data.records, now ?? data.readAt)
 
   // Start playing saves, then the live query above swaps in the dashboard.
   const [starting, setStarting] = useState(false)
@@ -165,6 +168,7 @@ export function HomeScreen() {
       {data !== undefined && forgotten.length > 0 && (
         <ForgottenRow waiting={forgotten} now={data.readAt} onOpen={openWaiting} />
       )}
+      {appAutoBackup !== null && now !== undefined && <AutoBackupRow backup={appAutoBackup} now={now} />}
       <UpdateRow />
       {home === undefined ? (
         <p className="muted">Loading…</p>

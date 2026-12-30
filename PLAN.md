@@ -115,6 +115,8 @@ Goal: SPEC development stage 2. Home, Log Entry and sessions working on sample d
   Done when: with "Only when I stop", Home shows Checkpoint instead of Start and no session prompt ever appears; a game with no clock can log a rough length; data and backups from the previous schema version still load (tests).
 - [x] **P2.12 Data safety on launch.** Call `navigator.storage.persist()`; add a service worker so the installed app opens offline.
   Done when: installed app opens in airplane mode. (👤 Cole checks on the phone.)
+- [ ] **P2.21 Automatic backup to Dropbox.** (Cole's request, 2026-12-30; done before P2.13, because the real journal is in the app now.) Only while Cole is the only user: one switch removes it. Rules: SPEC.md, Data safety.
+  Done when: a note saved on the phone shows up in Dropbox by itself, and that file imports again. (👤 Cole registers the Dropbox app, connects on the phone and checks both.)
 - [ ] **P2.13 👤 Prototype review.** Cole uses it for real for a few sessions.
   Done when: findings are written to PROGRESS.md and new questions are added to SPEC.md Open questions.
 
@@ -171,5 +173,7 @@ Each task's done-check: works with sample data, logic tasks have tests, typechec
 - [ ] **P4c.3 Release Tracker.** Watchlist by release date, countdown, day-one flag.
 
 ## Phase 5 — Make it real (break into tasks when we get here)
+
+**Before anyone else uses the app:** switch the automatic backup off (`AUTO_BACKUP_ON`, P2.21).
 
 Storage hardening, AI summary (via serverless function, never a key in the client), game database lookup (check IGDB licensing first), maybe trophy sync. Discord features that read *from* Discord (notes bot, auto-detect what's playing) wait for sync; see SPEC.md Future direction. Each becomes its own small-task list here before work starts.

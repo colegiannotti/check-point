@@ -40,6 +40,11 @@ export function daysAgo(time: Timestamp, now: Timestamp, timeZone?: string): num
   return Math.max(0, dayNumber(now, timeZone) - dayNumber(time, timeZone))
 }
 
+/** The local calendar day, e.g. "2026-12-30". */
+export function localDay(time: Timestamp, timeZone?: string): string {
+  return new Date(dayNumber(time, timeZone) * DAY_MS).toISOString().slice(0, 10)
+}
+
 /** The local calendar day as a count of days, so subtracting two is safe across clock changes. */
 function dayNumber(time: Timestamp, timeZone?: string): number {
   const parts = new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'numeric', day: 'numeric', timeZone })

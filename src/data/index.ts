@@ -46,3 +46,6 @@ export {
   seedSampleData,
 } from './sampleData'
 export type { ResetSampleDataOptions, SampleDataOptions, SampleVariant } from './sampleData'
+export { createAutoBackup } from './autoBackup'
+export type { AutoBackup, AutoBackupStatus, BackupResult } from './autoBackup'
+export { createDropbox } from './dropbox'

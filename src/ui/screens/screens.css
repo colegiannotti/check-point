@@ -231,6 +231,26 @@
   overflow-wrap: anywhere;
 }
 
+/* A link that looks like a button (P2.21). */
+.btn-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.settings-code-input {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  color: var(--text);
+  font: inherit;
+  font-size: max(16px, 1em); /* under 16px, iOS zooms the page in */
+}
+
 /* The import pop-up: the file and this device, one above the other. */
 .import-compare {
   display: flex;

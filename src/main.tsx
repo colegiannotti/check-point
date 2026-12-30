@@ -1,7 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { getAppData, protectStorage, seedSampleData } from './data'
-import { App, startOffline } from './ui'
+import { App, startAutoBackup, startOffline } from './ui'
 
 // Sample data only in dev and PR previews (see vite.config.ts). The seed writes
 // only into a completely empty database, and screens read through live
@@ -15,6 +15,7 @@ if (__SEED_SAMPLE_DATA__) {
 // keep serving old code. Settings shows how both turned out.
 void protectStorage()
 if (import.meta.env.PROD) startOffline()
+if (__AUTO_BACKUP__ !== null) startAutoBackup()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

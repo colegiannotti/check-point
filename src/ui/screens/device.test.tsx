@@ -48,7 +48,7 @@ describe('DeviceSection', () => {
     expect(value('Works offline')).toBe('Yes')
     await screen.findByText('Storage protected')
     await vi.waitFor(() => expect(value('Storage protected')).toBe('Yes'))
-    expect(screen.queryByText(/Export/)).toBeNull()
+    expect(screen.queryByText(/keep a backup/)).toBeNull()
   })
 
   it('says what to do about it when they are not', async () => {
@@ -56,7 +56,7 @@ describe('DeviceSection', () => {
     render(<DeviceSection offline={offline} protect={async () => 'notProtected'} />)
     expect(value('Works offline')).toBe('Not yet')
     expect(screen.getByText(/Open the app with internet/)).toBeTruthy()
-    expect(await screen.findByText(/Export a backup now and then/)).toBeTruthy()
+    expect(await screen.findByText(/keep a backup somewhere else/)).toBeTruthy()
     expect(value('Storage protected')).toBe('No')
   })
 })
