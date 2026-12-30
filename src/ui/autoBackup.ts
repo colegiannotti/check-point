@@ -7,7 +7,7 @@ import { useSyncExternalStore } from 'react'
 import { createAutoBackup, createDropbox, getAppData, type AutoBackup, type AutoBackupStatus } from '../data'
 
 /** The Checkpoint app at Dropbox (dropbox.com/developers/apps). A public name, not a secret: see src/data/dropbox.ts. */
-const DROPBOX_APP_KEY = ''
+const DROPBOX_APP_KEY = 'kz7bwtpml8w8onq'
 
 /** null when the feature is switched off (src/logic/autoBackupPolicy.ts). */
 export const appAutoBackup: AutoBackup | null =
