@@ -19,6 +19,11 @@ Session handoff notes. Claude starts each session with no memory of the last one
 
 ---
 
+## 2026-12-30 — Docs: games with no ending (no task)
+**Done:** new open question in SPEC.md, "Game types", and a pointer to it in P4a.1. No code. It came up while turning Cole's game tracker into a file for Import, so P2.13 can start with real games before Add Game exists.
+**Broke / learned:** import has no way to say "ended, but neither finished nor dropped". The tracker data itself is personal and stays out of the repo.
+**Next:** P2.13 (👤 Cole uses it for real for a few sessions).
+
 ## 2026-12-30 — P2.12: Data safety on launch
 **Done:** `offline/sw.js` (service worker) and `offline/plugin.ts` (writes it to `dist/` with the file list and a version made from the files' contents). `src/ui/offline.ts` tracks the copy and a waiting version; `UpdateRow` on Home; `DeviceSection` in Settings. `protectStorage` in `src/data` asks for persistent storage on launch. No schema change. SPEC and CLAUDE.md updated. New tests seen failing first. Browser check (Chromium, touch, 393×852) on real builds: opens with the server stopped, a half-finished deploy is never offered, Reload and a full close both switch version, a typed note survives Reload. Screenshots: `docs/screenshots/p2.12-*.png`. P2.12 checked off.
 **Broke / learned:** the browser lets a new version take over at once, with no row, when no open page was started from the old copy (the very first visit); harmless, the next launch has it. Chromium refused protected storage in the test, and Cole's iPhone said "No" too. WebKit bug 271401 (open since 2024) reports the same; Apple gives no reason. Nothing to fix on our side, so Export is the real protection. Cole checked the rest on the phone, airplane mode included: works.

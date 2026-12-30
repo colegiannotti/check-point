@@ -137,7 +137,7 @@ Goal: SPEC development stage 3. Tasks here come from P2.13 findings, so they're 
 
 ## Phase 4a — Library, Game Detail, Review
 
-- [ ] **P4a.1 Lifecycle logic.** Allowed stage moves, up-next ordering (reorder), finishing/dropping clears a pin on that game. Stage moves open and close playthroughs: "Start playing" opens one if none is open; finish/drop closes it with that outcome; resuming a dropped game offers continue (reopen) or start over (new playthrough). Tests.
+- [ ] **P4a.1 Lifecycle logic.** First decide how games with no ending fit (SPEC, Open questions: Game types). Allowed stage moves, up-next ordering (reorder), finishing/dropping clears a pin on that game. Stage moves open and close playthroughs: "Start playing" opens one if none is open; finish/drop closes it with that outcome; resuming a dropped game offers continue (reopen) or start over (new playthrough). Tests.
 Visual target for this phase: `docs/design/figma/` (Library, Game Detail Overview / Journal / Review).
 
 - [ ] **P4a.2 Library screen.** All games, filter by stage, move between stages, long-press to pin.
