@@ -59,12 +59,17 @@ export interface BaseRecord {
 // check values at runtime. Values are stored as readable text, not numbers.
 // ---------------------------------------------------------------------------
 
-/** Game lifecycle, in order: watchlist → backlog → up next → playing → finished / dropped. */
+/**
+ * Game lifecycle: watchlist → backlog → up next → playing → finished / dropped.
+ * 'onBreak' = I stopped, but may go on with the same save (added in schema v6).
+ * Which moves are allowed: stages.ts.
+ */
 export const LIFECYCLE_STAGES = [
   'watchlist',
   'backlog',
   'upNext',
   'playing',
+  'onBreak',
   'finished',
   'dropped',
 ] as const
@@ -127,6 +132,8 @@ export interface Game extends BaseRecord {
   tier: Tier | null
   /** null = same as the Settings choice. Added in schema v5 (P2.19). */
   loggingStyle: LoggingStyle | null
+  /** A game with no ending (Balatro, Rocket League): it can't be finished. Added in schema v6 (P4a.1). */
+  endless: boolean
 }
 
 /**

@@ -92,6 +92,11 @@ export const IMPORT_MIGRATIONS: Readonly<Record<number, (tables: RawTables) => R
     games: (tables.games ?? []).map((g) => ({ loggingStyle: null, ...g })),
     settings: (tables.settings ?? []).map((s) => ({ loggingStyle: 'startEnd', ...s })),
   }),
+  // v5 → v6 (P4a.1): no game was marked endless before. The new stage needs no change.
+  5: (tables) => ({
+    ...tables,
+    games: (tables.games ?? []).map((g) => ({ endless: false, ...g })),
+  }),
 }
 
 // ---------------------------------------------------------------------------
@@ -161,6 +166,7 @@ const FIELD_RULES = {
     reviewText: text,
     tier: orNull(oneOf(TIERS)),
     loggingStyle: orNull(oneOf(LOGGING_STYLES)),
+    endless: boolean,
   },
   playthroughs: {
     ...BASE_FIELDS,

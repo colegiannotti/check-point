@@ -29,6 +29,7 @@ const game = (id: string, extra: Partial<Game> = {}): Game => ({
   reviewText: '',
   tier: null,
   loggingStyle: null,
+  endless: false,
   ...extra,
 })
 const playthrough = (id: string, gameId: string): Playthrough => ({
@@ -355,6 +356,21 @@ describe('migrations', () => {
       expect.stringMatching(/^games g1: loggingStyle must be one of startEnd, onStop, or null/),
       expect.stringMatching(/^settings .*: loggingStyle must be one of startEnd, onStop \(got null\)/),
     ])
+  })
+
+  it('v5 → v6: no game was marked endless before; other fields untouched', () => {
+    const text = editedText((f) => {
+      f.schemaVersion = 5
+      for (const g of f.tables.games) delete g.endless
+    })
+    expect(parseImport(text).tables).toEqual(goodTables())
+  })
+
+  it('keeps an endless game on break, and refuses an endless that is not true or false', () => {
+    const edited = (endless: unknown) =>
+      editedText((f) => Object.assign(f.tables.games[0], { endless, stage: 'onBreak' }))
+    expect(parseImport(edited(true)).tables.games[0]).toMatchObject({ endless: true, stage: 'onBreak' })
+    expect(problemsOf(edited('yes'))).toEqual([expect.stringMatching(/endless must be true or false/)])
   })
 
   it('a v2 file with a damaged autoClosed is refused, not guessed at', () => {

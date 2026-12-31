@@ -92,7 +92,7 @@ export type Repos = { [T in Exclude<RecordTable, 'clockReadings'>]: Repo<T> } & 
   settings: SettingsRepo
   /** Logging a game only when I stop (checkpoints.ts). Not a table: it saves notes, clock times and sessions. */
   checkpoints: CheckpointCommands
-  /** The standard calls plus startPlaying (games.ts). */
+  /** The standard calls plus the stage moves (games.ts). */
   games: Repo<'games'> & GameCommands
   /** The standard calls plus start/end/confirmStillPlaying/autoCloseOverdue (sessions.ts). */
   sessions: Repo<'sessions'> & SessionCommands
@@ -417,14 +417,27 @@ export function createRepos(db: CheckpointDB, options: RepoOptions = {}): Repos 
   const sessions = makeRepo('sessions')
   const clockReadings = createClockReadingsRepo({ clockReadings: makeRepo('clockReadings'), inTransaction })
   const logEntries = makeRepo('logEntries')
+  const sessionsWithCommands = {
+    ...sessions,
+    ...createSessionCommands({ sessions, playthroughs, clockReadings, logEntries, settings, now, inTransaction }),
+  }
 
   return {
-    games: { ...games, ...createGameCommands({ games, playthroughs, now, inTransaction }) },
-    playthroughs,
-    sessions: {
-      ...sessions,
-      ...createSessionCommands({ sessions, playthroughs, clockReadings, logEntries, settings, now, inTransaction }),
+    games: {
+      ...games,
+      ...createGameCommands({
+        games,
+        playthroughs,
+        sessions: sessionsWithCommands,
+        clockReadings,
+        logEntries,
+        settings,
+        now,
+        inTransaction,
+      }),
     },
+    playthroughs,
+    sessions: sessionsWithCommands,
     clockReadings,
     logEntries: {
       ...logEntries,

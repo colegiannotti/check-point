@@ -23,7 +23,7 @@ import type {
 } from '../logic'
 
 /** Current schema version. Bump EXPORT_SCHEMA_VERSION (src/logic/exportImport.ts) with it; a test checks they match. */
-export const DB_VERSION = 5
+export const DB_VERSION = 6
 
 /** Default database name. Tests pass a unique name so each gets an empty database. */
 export const DB_NAME = 'checkpoint'
@@ -132,5 +132,17 @@ export class CheckpointDB extends Dexie {
         await fill('games', null)
         await fill('settings', 'startEnd')
       })
+    // v6 (P4a.1): games gain endless; none was marked before. The new stage
+    // 'onBreak' needs no change to stored games. No index changes.
+    this.version(6)
+      .stores(SCHEMA_V1)
+      .upgrade((tx) =>
+        tx
+          .table('games')
+          .toCollection()
+          .modify((game: Record<string, unknown>) => {
+            if (game.endless === undefined) game.endless = false
+          }),
+      )
   }
 }

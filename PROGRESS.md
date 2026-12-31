@@ -19,6 +19,11 @@ Session handoff notes. Claude starts each session with no memory of the last one
 
 ---
 
+## 2026-12-30 — P4a.1: Lifecycle logic and endless games
+**Done:** stage On break and `endless` on games: Dexie version 6, export version 6, import migration. `src/logic/stages.ts` (was `startPlaying.ts`) holds the table of allowed moves and what each one changes; `repos.games` has `startPlaying`, `finish`, `drop`, `shelve`, `placeInQueue` and `undoMove`. Dropped reads "Retired" on an endless game. New tests seen failing first. No screens. PLAN.md: Phase 4a now stands before Phase 3, with the reason. SPEC updated (Lifecycle rules). P4a.1 checked off.
+**Broke / learned:** Home's Start playing refuses a queued game whose last run was dropped, because it can't ask "continue or start over" yet. Nothing in the app can queue such a game before P4a.2, which adds the question. A backup made from now on doesn't open in an older copy of the app.
+**Next:** P4a.2 (Library screen). Decide the bottom tab bar in its plan (SPEC, Open questions).
+
 ## 2026-12-30 — P2.21: Automatic backup
 **Done:** `src/logic/autoBackupPolicy.ts` (the switch, and live or preview), `src/logic/autoBackup.ts` (file name, when Home warns), `src/data/dropbox.ts` (connect, renew, upload), `src/data/autoBackup.ts` (finds changes, one upload at a time), `src/ui/autoBackup.ts` (when it looks), `AutoBackupSection` in Settings and `AutoBackupRow` on Home. No schema change. SPEC updated. New tests seen failing first. Browser check (Chromium, touch) at 393×852 and 375×667 against a stand-in Dropbox: connect with a reload halfway, a wrong code, a note that saves itself, no upload without a change, the uploaded file opens in Import, offline, refused. With the switch off, the built app contains none of it. Screenshots: `docs/screenshots/p2.21-*.png`. P2.21 checked off.
 **Broke / learned:** real Dropbox answers web pages (tested with made-up logins), and Cole's phone check with real Dropbox worked in the PR preview. Not tried yet: importing a file that came back from Dropbox on the phone, and renewing the connection after days. Previews have their own storage, so the real app is connected separately.

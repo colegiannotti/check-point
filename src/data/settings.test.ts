@@ -28,6 +28,7 @@ const gameInput: NewRecord<'games'> = {
   reviewText: '',
   tier: null,
   loggingStyle: null,
+  endless: false,
 }
 
 let db: CheckpointDB

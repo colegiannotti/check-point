@@ -8,7 +8,8 @@ SPEC.md says **what** the app does. This file says **in what order we build it**
 - **A task is done only when its "Done when" line is true** and typecheck + tests pass. Then check the box in the same commit as the work.
 - **Tasks marked 👤 are Cole's** (accounts, devices, decisions). Claude can prepare them but can't finish them.
 - **Plans change.** If a task turns out too big, split it here before starting. If a decision changes, update SPEC.md too. Never silently skip a task: strike it through with a one-line reason.
-- Task IDs (P1.3 etc.) are stable. Reference them in commit messages and PROGRESS.md, e.g. `P1.3: playtime estimation`.
+- **Work from top to bottom.** The order on this page is the build order; phase numbers are only names. Now: Phase 4a, then 3, then 4b.
+- Task IDs (P1.3 etc.) are stable, so a phase that moves keeps its number. Reference them in commit messages and PROGRESS.md, e.g. `P1.3: playtime estimation`.
 
 **Why phases in this order:** pure logic first, because it's testable without a browser and it's where the subtle bugs live (playtime gaps, auto-close times, import migrations). Screens come after, as thin layers that call tested logic. Same idea as writing and simulating PLC function blocks before wiring up the HMI.
 
@@ -117,12 +118,37 @@ Goal: SPEC development stage 2. Home, Log Entry and sessions working on sample d
   Done when: installed app opens in airplane mode. (👤 Cole checks on the phone.)
 - [x] **P2.21 Automatic backup to Dropbox.** (Cole's request, 2026-12-30; done before P2.13, because the real journal is in the app now.) Only while Cole is the only user: one switch removes it. Rules: SPEC.md, Data safety.
   Done when: a note saved on the phone shows up in Dropbox by itself, and that file imports again. (👤 Cole registers the Dropbox app, connects on the phone and checks both.)
-- [ ] **P2.13 👤 Prototype review.** Cole uses it for real for a few sessions.
+- [ ] **P2.13 👤 Prototype review.** Cole uses it for real for a few sessions. Runs alongside Phase 4a; it doesn't block it.
   Done when: findings are written to PROGRESS.md and new questions are added to SPEC.md Open questions.
 
 ---
 
+## Phase 4a — Library, Game Detail, Review
+
+**Built before Phase 3** (Cole's choice, 2026-12-30). The tracker import put 52 games in the app, and most have no screen to show on until the Library exists, so it's worth more now than polish. The cost: these screens get the current look first and may need some restyling in Phase 3.
+
+- [x] **P4a.1 Lifecycle logic.** Games with no ending: On break stage and Endless flag (SPEC, Lifecycle rules). Allowed stage moves, up-next ordering (reorder), finishing/dropping clears a pin on that game. Stage moves open and close playthroughs: "Start playing" opens one if none is open; finish/drop closes it with that outcome; resuming a dropped game offers continue (reopen) or start over (new playthrough). Tests.
+Visual target for this phase: `docs/design/figma/` (Library, Game Detail Overview / Journal / Review).
+
+- [ ] **P4a.2 Library screen.** All games, filter by stage, move between stages (with Undo), long-press to pin. The rules and calls exist (P4a.1: `stageMoves`, `stageLabel`, `repos.games`). Also: the Endless switch, so Balatro and Rocket League can be marked; and the "continue or start over" question, here and on Home's Start playing, which refuses a queued game that was dropped until then.
+- [ ] **P4a.3 Up-next reorder.** Drag to reorder (check iOS touch support first).
+- [ ] **P4a.4 Add Game (manual).** Title, platform, stage, release date, Endless; cover art from sample/placeholder until the game database integration exists.
+- [ ] **P4a.11 Add past games.** (Cole's request, 2026-12-21; placed here because it needs the Library and Add Game, and before P4a.8 because it affects the badges.) "Already played" in Add Game saves a game straight to finished or dropped: no sessions, no finish flow. Design: SPEC.md, Planning and Decided. Too big for one session? Split it: schema change first (Dexie version, export version, import migration), then the form.
+  Done when: a past game with only a title and outcome, and one with every field, both save and show in the Library; edit and delete + Undo work; hours show as playtime; data and backups from the previous schema version still load (tests).
+- [ ] **P4a.5 Game Detail: header and playtime.** Stage, Endless switch, pin toggle, cover, playtime incl. estimated untracked, logging style picker (P2.19: `Game.loggingStyle`, null = same as Settings). Hide estimated untracked for a game logged only when I stop: all its clock time would count as that.
+- [ ] **P4a.6 Game Detail: sessions and clock readings.** List, add/edit/delete clock readings incl. readings with no session. Editing needs its own checked call next to `record` (P2.20), which also compares with the *next* clock time.
+- [ ] **P4a.7 Game Detail: entries timeline.** Grows out of P2.18's notes list. Grouped by session; entries with no session shown on their own.
+- [ ] **P4a.8 Badge logic.** One badge, "No tier yet", computed from data. Not on past games (P4a.11). Tests.
+- [ ] **P4a.9 Finish flow.** tier → one sentence → score (order provisional), each "Skip for now"; "I finished it" on the stop screen; tap a note to copy it into the review; the badge opens the tier step. Build the tier picker (P4b.4) first or with it, since tier is the first step; score can be a stub until 4b. Decide the platinum question (SPEC, Open questions).
+- [ ] **P4a.10 Review screen.** All entries for the game together, review text editor.
+
+Each task's done-check: works with sample data, logic tasks have tests, typecheck + tests green. Spell out a specific "Done when" before starting each one.
+
+---
+
 ## Phase 3 — Iterate visually
+
+**Comes after Phase 4a** (reason there).
 
 Goal: SPEC development stage 3. Tasks here come from P2.13 findings, so they're added then. Always include:
 
@@ -137,32 +163,13 @@ Goal: SPEC development stage 3. Tasks here come from P2.13 findings, so they're 
 
 ---
 
-## Phase 4a — Library, Game Detail, Review
-
-- [ ] **P4a.1 Lifecycle logic.** First decide how games with no ending fit (SPEC, Open questions: Game types). Allowed stage moves, up-next ordering (reorder), finishing/dropping clears a pin on that game. Stage moves open and close playthroughs: "Start playing" opens one if none is open; finish/drop closes it with that outcome; resuming a dropped game offers continue (reopen) or start over (new playthrough). Tests.
-Visual target for this phase: `docs/design/figma/` (Library, Game Detail Overview / Journal / Review).
-
-- [ ] **P4a.2 Library screen.** All games, filter by stage, move between stages, long-press to pin.
-- [ ] **P4a.3 Up-next reorder.** Drag to reorder (check iOS touch support first).
-- [ ] **P4a.4 Add Game (manual).** Title, platform, stage, release date; cover art from sample/placeholder until the game database integration exists.
-- [ ] **P4a.11 Add past games.** (Cole's request, 2026-12-21; placed here because it needs the Library and Add Game, and before P4a.8 because it affects the badges.) "Already played" in Add Game saves a game straight to finished or dropped: no sessions, no finish flow. Design: SPEC.md, Planning and Decided. Too big for one session? Split it: schema change first (Dexie version, export version, import migration), then the form.
-  Done when: a past game with only a title and outcome, and one with every field, both save and show in the Library; edit and delete + Undo work; hours show as playtime; data and backups from the previous schema version still load (tests).
-- [ ] **P4a.5 Game Detail: header and playtime.** Stage, pin toggle, cover, playtime incl. estimated untracked, logging style picker (P2.19: `Game.loggingStyle`, null = same as Settings). Hide estimated untracked for a game logged only when I stop: all its clock time would count as that.
-- [ ] **P4a.6 Game Detail: sessions and clock readings.** List, add/edit/delete clock readings incl. readings with no session. Editing needs its own checked call next to `record` (P2.20), which also compares with the *next* clock time.
-- [ ] **P4a.7 Game Detail: entries timeline.** Grows out of P2.18's notes list. Grouped by session; entries with no session shown on their own.
-- [ ] **P4a.8 Badge logic.** One badge, "No tier yet", computed from data. Not on past games (P4a.11). Tests.
-- [ ] **P4a.9 Finish flow.** tier → one sentence → score (order provisional), each "Skip for now"; "I finished it" on the stop screen; tap a note to copy it into the review; the badge opens the tier step. Build the tier picker (P4b.4) first or with it, since tier is the first step; score can be a stub until 4b. Decide the platinum question (SPEC, Open questions).
-- [ ] **P4a.10 Review screen.** All entries for the game together, review text editor.
-
-Each task's done-check: works with sample data, logic tasks have tests, typecheck + tests green. Spell out a specific "Done when" before starting each one.
-
 ## Phase 4b — Rubric, scoring, tiers, rankings
 
 - [ ] **P4b.1 Score logic.** Score = sum points ÷ sum maxPointsAtScoring × 100; no opted-in subcategories = no score; "rubric changed" detection. Tests incl. a rubric change after scoring.
 - [ ] **P4b.2 Rubric Editor.** Categories, subcategories, point values, order.
 - [ ] **P4b.3 Rubric scoring UI.** Opt in to subcategories, award points (snapshot max), rescore offer.
 - [ ] **P4b.4 Tier picker.** S–F, purple-to-blue tier colors.
-- [ ] **P4b.5 Rankings screen.** By score or grouped by tier, both shown on each game.
+- [ ] **P4b.5 Rankings screen.** Finished games, and endless ones with a tier or score. By score or grouped by tier, both shown on each game.
 - [ ] **P4b.6 Share a finished game.** A Share button on a finished game opens the iOS share sheet (`navigator.share`) with a ready-made text post: title, tier, score, short review excerpt. No server, nothing stored. Message building is a pure function in `src/logic` with tests; confirm the share sheet opens on the iPhone (home-screen app).
 - [ ] **P4b.7 Optional Discord webhook auto-post.** Setting for a Discord webhook URL (entered by Cole, stored on device only, never in code, left out of the export file). When set, finishing a game posts an embed to that channel; on failure, an error toast (no retry queue yet). Spike first: prove a direct browser POST to the webhook works from the iPhone (CORS). If it doesn't, strike this task until a serverless function exists.
 

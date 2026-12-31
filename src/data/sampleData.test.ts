@@ -137,6 +137,7 @@ describe('seedSampleData', () => {
       reviewText: '',
       tier: null,
       loggingStyle: null,
+      endless: false,
     })
     await repos.games.softDelete(game.id)
     expect(await seedSampleData(db, { now: NOW })).toBe(false)
@@ -170,6 +171,7 @@ describe('resetSampleData', () => {
       reviewText: '',
       tier: null,
       loggingStyle: null,
+      endless: false,
     })
     await resetSampleData(db, { now: NOW, variant: 'full' })
     const all = await loadAll()

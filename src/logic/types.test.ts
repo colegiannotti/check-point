@@ -52,6 +52,7 @@ const game = {
   reviewText: '',
   tier: null,
   loggingStyle: null,
+  endless: false,
 } satisfies Game
 
 const playthrough = {
@@ -148,7 +149,7 @@ describe('record types', () => {
   })
 
   it('lists lifecycle stages in lifecycle order', () => {
-    expect(LIFECYCLE_STAGES).toEqual(['watchlist', 'backlog', 'upNext', 'playing', 'finished', 'dropped'])
+    expect(LIFECYCLE_STAGES).toEqual(['watchlist', 'backlog', 'upNext', 'playing', 'onBreak', 'finished', 'dropped'])
   })
 
   it('lists tiers best to worst', () => {

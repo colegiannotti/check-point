@@ -12,6 +12,8 @@ The app is organized around each game's **lifecycle**:
 
 `watchlist → backlog → up next → playing → finished / dropped`
 
+A game can also go **on break** from playing, and come back. Rules: Lifecycle rules, under Planning.
+
 Planning is managing the early stages. Journaling happens while playing. Review and ranking happen at the end.
 
 ## Problem
@@ -47,7 +49,7 @@ I currently track games in a phone spreadsheet, which is too slow for capturing 
 - **The back arrow goes back one step** in the history instead of adding one, or to Home when there is nothing to go back to.
 
 **Current game rule:**
-1. **Pin (provisional).** I can pin a game by hand (long-press it, or tap a pin icon). A pinned game is the current game, overriding step 2. The pin lasts until that game is finished (or dropped) or another game is pinned, which replaces it. Only one game can be pinned.
+1. **Pin (provisional).** I can pin a game by hand (long-press it, or tap a pin icon). A pinned game is the current game, overriding step 2. The pin lasts until that game leaves "playing" (on break, back in the queue or backlog), is finished or dropped, or another game is pinned, which replaces it. Only one game can be pinned.
 2. **Latest activity.** With no pin, the current game is the game in "playing" with the most recent session or log entry. Several games can be in "playing" at once; this rule picks one without asking.
    - *Activity* means a playthrough starting, a session starting or ending, a clock reading, or a log entry (with or without a session). Playthrough start counts so that "Start playing" makes the game current before it has any sessions or notes. A "playing" game with no activity still qualifies, ranked last; ties go to the lowest game ID so the result is stable.
    - Deleted records are ignored. A session or clock reading whose playthrough is deleted is ignored; an entry whose session was deleted still counts on its own time.
@@ -116,6 +118,26 @@ The pin is **provisional**: I may replace it after real use. Keep it isolated so
 - Manage the backlog and a reorderable up-next queue.
 - Watchlist for unreleased games, with release dates and a day-one flag.
 
+**Lifecycle rules** (P4a.1; the table and the rules are `src/logic/stages.ts`):
+
+| From | Can go to |
+| --- | --- |
+| Watchlist | playing, up next, backlog |
+| Backlog | playing, up next, watchlist |
+| Up next | playing, backlog, watchlist |
+| Playing | on break, finished, dropped, up next, backlog |
+| On break | playing, finished, dropped, up next, backlog |
+| Finished, dropped | playing, up next, backlog |
+
+- **On break:** I stopped, but may go on. The playthrough stays open, so playing again continues the same save. For any game, not only endless ones.
+- **Endless games** (Balatro, Rocket League): a flag on the game, for games with no ending. They can't be finished. I can switch the flag at any time; it changes which moves are offered and never what's already stored.
+- **Retired:** what the dropped stage is called on an endless game, because I can be over a game I loved. On break = I could pick it up again; Retired = I'm over it. It's a label, not a stage of its own.
+- **Leaving playing, finishing and dropping** end the game's running session (a forgotten one gets its auto-close end time) and remove its pin.
+- **Playing** goes on with the open playthrough, or opens a new one. When the last playthrough was dropped, the app asks first: continue the old save, or start over? Also when the game was queued in between.
+- **A started game that's back in the backlog or queue** keeps its open playthrough, and can be dropped from there.
+- **Up next:** a queued game joins the end. Reordering changes one game's number, unless there's no number left between its neighbors; then the queue is renumbered 1, 2, 3…
+- **Every move can be undone**, until the game moves again or something is logged on the playthrough the move opened.
+
 **Past games (approved, not built yet: P4a.11).** I can add a game I already played straight to finished or dropped, without going through the life cycle: no sessions, no finish flow.
 - **Required:** title, and finished or dropped. **Optional:** platform, when it ended (year, month or exact day), hours played, tier, a short review.
 - **Adding several:** Save clears the form and stays on it.
@@ -141,7 +163,8 @@ The pin is **provisional**: I may replace it after real use. Keep it isolated so
 - **Score** = points earned ÷ points possible, shown out of 100. Higher-point subcategories naturally carry more weight. No opted-in subcategories = no score.
 - **Rubric changes don't rewrite past scores.** Each score remembers the max points of its subcategory at the time I scored it, and "points possible" uses those remembered values. If the rubric has changed since a game was scored, Game Detail shows a small "rubric changed" notice and offers to rescore.
 - **Gut-feel tier** (S, A, B, C, D, F): assigned by feel, separately. Never calculated from the score.
-- Rankings view: finished games sorted by score or grouped by tier. Show both on each game so disagreements between score and tier are visible.
+- An endless game can get a tier and score at any time, since it never finishes.
+- Rankings view: finished games, and endless games with a tier or score, sorted by score or grouped by tier. Show both on each game so disagreements between score and tier are visible.
 
 ### 6. Achievements
 - Per game: completion goal (platinum/100% or none), progress %, notes on missable trophies.
@@ -167,7 +190,7 @@ Everything here is built. What's left of the review is in PLAN.md: the logging s
 | Edit Entry | One entry's text, type and session; delete with Undo. Opened by tapping an entry. |
 | Library | All games, filterable by lifecycle stage. Long-press a game to pin it as current. Move games between stages, reorder up next, Add Game (search a game database). |
 | Game Detail | One game's full history: stage, pin toggle, "No tier yet" badge, cover art, playtime (incl. estimated untracked), sessions, clock readings (add/edit), entries timeline grouped by session (entries with no session shown on their own), plan notes, review, rubric scoring, tier, trophy progress. |
-| Rankings | Finished games by score or by tier. |
+| Rankings | Finished games, and rated endless ones, by score or by tier. |
 | Rubric Editor | Manage categories, subcategories, point values. |
 | Release Tracker | Watchlist games by upcoming release date, with countdown and day-one flag. |
 | Settings | How I log and session limit (a list, saved when picked), Automatic backup, Export, Import with its confirm pop-up. |
@@ -221,13 +244,14 @@ The row stays fixed at the bottom of the screen while the dashboard scrolls behi
 - completion goal (platinum/100% | none), trophy progress %, missable-trophy notes
 - review text, gut-feel tier
 - logging style (start and end | only when I stop; empty = same as Settings; schema version 5)
+- endless flag (schema version 6, together with the stage "on break")
 - Cover art, platforms and release date come from a game database lookup (sample data until the integration exists).
 - Up-next position is a stored number (lower first) because the order is a fact I enter. A plain number so a game can later go between two others (e.g. 2.5) without renumbering.
 
 **Playthrough** — belongs to a game; one run of it (e.g. my 2027 PS5 save, or a New Game+ in 2030)
 - platform, label (optional, e.g. "NG+"), start time, end time and outcome (finished | dropped; both empty while ongoing)
 - Why it exists: an in-game clock belongs to a save file. A replay or restart starts a new clock at 0:00, which would break "total playtime = latest reading" if readings belonged to the game. Sessions and clock readings therefore belong to a playthrough.
-- Stage stays on Game (the plan now); playthroughs are the history of runs. A game finished in 2027 and queued for a replay is in "up next" with one finished playthrough. The lifecycle rules open a playthrough on "Start playing" (if none is open) and close it with an outcome on finish or drop. Resuming a dropped game asks: continue the old save (reopen that playthrough) or start over (new playthrough).
+- Stage stays on Game (the plan now); playthroughs are the history of runs. A game finished in 2027 and queued for a replay is in "up next" with one finished playthrough. The lifecycle rules open a playthrough on "Start playing" (if none is open) and close it with an outcome on finish or drop. Resuming a dropped game asks: continue the old save (reopen that playthrough) or start over (new playthrough). A break keeps the playthrough open.
 - Review, tier, rubric scores, completion goal and trophy progress stay on Game: trophies usually carry across runs, and Rankings use one current opinion per game.
 
 **Session** — belongs to a playthrough
@@ -350,8 +374,6 @@ The row stays fixed at the bottom of the screen while the dashboard scrolls behi
 
 New questions from using the prototype go here.
 
-- **Game types: games with no ending** (2026-12-30). The lifecycle assumes a game ends as finished or dropped. Online and endless games (Mobile Legends, Rocket League, Balatro) don't fit: I stop and come back, and neither word is true. A run that has ended must have one of those two outcomes, and one left open stays in "playing" for good. No solution chosen yet. Decide before P4a.1, because it sets the stage moves and may change the stored data (Dexie version, export version, import migration).
-
 From the Figma mockup (2026-12-17); decide each when its task comes up:
 - **Bottom tab bar** (Home, Library, Rankings, Releases)? The mockup has one; the SPEC doesn't say how to move between screens. Decide at P4a.2, when there's a second main screen to go to.
 - **Plan notes with checkboxes** (mark one done)? Needs a new field on log entries, so a Dexie version + export migration. Decide at P4a.6/P4a.7.
@@ -376,7 +398,7 @@ From the Figma mockup (2026-12-17); decide each when its task comes up:
 - *App shell and theme (2026-12-17, P2.1):* iOS status bar style changed from `black` to `black-translucent` with `viewport-fit=cover`: the app draws under the clock area, and the shell pads every screen by `env(safe-area-inset-*)` once (re-add the home-screen icon after a change; iOS reads it at install). Screens are addressed by hash (`#/`, `#/entry`, `#/settings`) with a small router of our own (`src/logic/routes.ts`): no dependency, and the static host needs no fallback rule. Unknown addresses show Home. Theme colors, type and spacing are CSS variables in `src/ui/theme.css`; a test fails if any color there outside `--error*` is red, orange or yellow. Font is the system font (SF Pro on iPhone).
 - *Live data and sample data (2026-12-17, P2.2):* Screens read through `useLiveData(query, deps)` (`src/ui`), built on `watch()` in `src/data` (Dexie `liveQuery`), so any write re-renders the screens that read it and UI still never imports Dexie. One app database: `getAppData()` in `src/data`. Sample data is seeded on start in `npm run dev` and in Cloudflare builds of PR branches (previews), never in builds of main or local production builds: `shouldSeedSampleData` (`src/logic`) reads Cloudflare's `WORKERS_CI_BRANCH` at build time and `vite.config.ts` bakes the answer in, so the real app's bundle doesn't contain the sample set. Previews are separate sites to the browser, so their storage never mixes with the real app's.
 - *Home dashboard (2026-12-17, P2.3):* `homeDashboard(records, now)` in `src/logic` builds the card from `currentGameId` and `gamePlaytime`, so Home can't disagree with other screens. Next-session note = newest entry of that type; "Last entry" = newest entry that isn't that note, so one entry never shows twice (Cole OK'd). Missing data (cover art, trophy %, entries) hides its row; no cover shows a tile with the title's first letter. Playtime shows as "8h 25m" (rounded to whole minutes). Untracked playtime stays on Game Detail. The card updates when any record changes, and once a minute while a session is open (P2.9).
-- *Home empty state (2026-12-17, P2.4):* `homeEmptyState(games)` picks the top up-next game: lowest `upNextPosition` (as a number), a game with no position last, ties → lower id, deleted skipped; none = "Add a game" (stub screen until P4a.4). "Start playing" = `repos.games.startPlaying(id)`, one transaction: stage → playing, its queue position cleared (other games keep theirs; only order matters), and a playthrough opened now (no platform yet) if none is open, which makes it current at once. Allowed from watchlist, backlog and up next; finished (queue it to replay), dropped (continue/start over, P4a.1) and already-playing are refused. Cole OK'd.
+- *Home empty state (2026-12-17, P2.4):* `homeEmptyState(games)` picks the top up-next game: lowest `upNextPosition` (as a number), a game with no position last, ties → lower id, deleted skipped; none = "Add a game" (stub screen until P4a.4). "Start playing" = `repos.games.startPlaying(id)`, one transaction: stage → playing, its queue position cleared (other games keep theirs; only order matters), and a playthrough opened now (no platform yet) if none is open, which makes it current at once. Allowed from watchlist, backlog and up next; already playing is refused. Finished and dropped were refused too until P4a.1 (Lifecycle rules). Cole OK'd.
 - *Session lifecycle (2026-12-16):* the "Yes, still playing" tap is stored as `stillPlayingAt` on Session (schema v2), since keeping it only in memory would let a later app open auto-close a session I had just confirmed. Next prompt = (last Yes, else start) + max; auto-close end = that + 10 min. A session ended after its deadline gets the auto-close end time, not `now`, so a forgotten session doesn't count the hours I wasn't playing. Yes after the deadline is refused.
 - *Discord (2026-12-15):* sharing first (share sheet, then optional webhook); anything that reads from Discord waits for sync. Sending to Discord works straight from the phone; receiving needs something awake while the phone sleeps, which is a server. Reasoning: the "Discord integration for Checkpoint" doc.
 - *Export format (2026-12-16, P1.9):* records sorted by id and settings exported as stored, not with defaults filled in (store facts only). The export `schemaVersion` is its own constant in `src/logic` (logic can't import from data); a test fails if it drifts from the Dexie version. Cole approved.
@@ -391,6 +413,7 @@ From the Figma mockup (2026-12-17); decide each when its task comes up:
 - *End session clock prompt (2026-12-22, P2.9; replaced by P2.16):* End session on Home opens its own screen (`#/end-session`), the same clock form as Start. The end time is fixed when that screen opens and shown on it ("Ends at 9:42 PM · 42m session"), because that's when I stopped playing: an interruption before confirming doesn't add minutes, and the prefilled estimate counts up to the same moment. Back saves nothing and the session keeps running; opening End again takes a new time. End time and reading save together or not at all, with the same timestamp, so none of the session counts on top of the reading. Holding End ends at once with no reading, with Undo (reopens it), mirroring quick start. On-screen text says "clock time", not "reading". Cole OK'd.
 - *"Still playing?" and auto-close pop-ups (2026-12-22, P2.10):* both are pop-ups over whatever screen is showing; the screen stays as it was underneath, so a half-typed note survives. They have no close button because each can be answered with one tap. The first version asked for the end time; after trying it, Cole changed it to the in-game clock or how long I played, because the end time is the hardest thing to remember. The boxes start empty, because an estimate would include hours I may not have played. The auto-closed flag now means "this end time hasn't been checked" (auto-close, or No to "Are you still playing?"): the pop-up keeps coming back, even after iOS kills the app, until I answer, which clears the flag. No schema change; the cost is that a checked session no longer shows it was auto-closed. No pop-ups or auto-close on the End session screen, where I'm already ending it.
 - *"Session live" strip (2026-12-22, P2.9):* kept, above the buttons in Home's bottom bar, counting whole minutes rather than the mockup's seconds: a forgotten session is easy to spot without a number that never stops moving, and Home redraws once a minute. Home's playtime moves with it. The redraw is timed from the session's start, and also runs when the app returns from the background (iOS pauses timers there). Cole chose minutes.
+- *Games with no ending (2026-12-30, P4a.1):* a stage **On break** plus an **Endless** flag. The flag says what kind of game it is, the stage says where it is now; the flag alone would still leave a stopped game with nowhere to go. Cole chose both. He also wanted to tell endless games he might pick up again from ones he's over (Mobile Legends), so the dropped stage reads **Retired** on an endless game. Not a third stage: it would behave exactly like dropped. Endless games can't be finished, because that would record an ending that didn't happen.
 - *Past games (2026-12-21, approved design for P4a.11, not built):* saved as a normal Game plus one ended Playthrough, so Library, Rankings and playtime need no special case.
   - *Data change needed:* today `Playthrough.startedAt` is required and an empty `endedAt` means "ongoing", which can't say "finished some time in 2019". Planned: `startedAt` may be empty (not known); a new `endedOn` holds the rough end date (year, month or day precision, like release dates; empty = not known); `outcome` alone decides whether a run is over. Needs the next Dexie version, an export `schemaVersion` bump and an import migration (existing playthroughs get an empty `endedOn`). The Data model section above describes the current schema until then.
   - *Hours* are stored as one manual clock reading with no session, so total playtime follows the existing rule.
@@ -435,7 +458,7 @@ Each stage is a checkpoint before investing further.
 1. **Spec** — this file. ✅
 2. **Clickable prototype** — Home, Log Entry (incl. edit/delete) and sessions, with sample data. Repo, CI check and JSON export/import set up from the start.
 3. **Iterate visually** — use it, react, adjust. New open questions get decided here; revisit the provisional current-game pin and the 4-hour session max.
-4. **Add features one at a time**, in phase order:
+4. **Add features one at a time**, in the order PLAN.md lists them (Library + Game Detail + Review comes before stage 3's polish; why: PLAN.md, Phase 4a):
    1. Library + Game Detail + Review
    2. Rubric Editor + scoring + tiers + Rankings
    3. Achievements + completion candidates + Release Tracker

@@ -46,6 +46,7 @@ async function seedPlaythrough(title = 'Final Fantasy VII') {
     reviewText: '',
     tier: null,
     loggingStyle: null,
+    endless: false,
   })
   const playthrough = await repos.playthroughs.create({
     gameId: game.id,
@@ -383,8 +384,21 @@ describe('schema migrations', () => {
     v4.close()
 
     const current = new CheckpointDB(name)
-    expect(await current.games.get('g1')).toEqual({ ...game, loggingStyle: null })
+    expect(await current.games.get('g1')).toEqual({ ...game, loggingStyle: null, endless: false })
     expect(await current.settings.toArray()).toEqual([{ ...settings, loggingStyle: 'startEnd' }])
+    await current.delete()
+  })
+
+  it('version 5: games are not endless, and keep everything else', async () => {
+    const name = `checkpoint-migration-test-${++dbCount}`
+    const game = { id: 'g1', title: 'Balatro', stage: 'playing', loggingStyle: 'onStop', updatedAt: at(20) }
+    const v5 = new Dexie(name)
+    v5.version(5).stores(SCHEMA_V1)
+    await v5.table('games').add(game)
+    v5.close()
+
+    const current = new CheckpointDB(name)
+    expect(await current.games.get('g1')).toEqual({ ...game, endless: false })
     await current.delete()
   })
 })
