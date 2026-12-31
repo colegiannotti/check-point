@@ -20,7 +20,7 @@ afterEach(cleanup)
 const newGame = (title: string, stage: LifecycleStage, extra: Partial<Game> = {}) =>
   repos.games.create({
     title, coverArtUrl: null, stage, upNextPosition: null, releaseDate: null, dayOne: false, completionGoal: 'none',
-    trophyProgressPercent: null, missableNotes: '', reviewText: '', tier: null, loggingStyle: null, endless: false, ...extra,
+    trophyProgressPercent: null, missableNotes: '', reviewText: '', tier: null, loggingStyle: null, endless: false, platform: null, ...extra,
   })
 const wait = (ms: number) => act(() => new Promise((resolve) => setTimeout(resolve, ms)))
 const button = (name: string | RegExp) => screen.findByRole('button', { name })

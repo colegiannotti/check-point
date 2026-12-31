@@ -10,7 +10,7 @@ const at = (d: number, h: number, m = 0) => new Date(Date.UTC(2026, 11, d, h, m)
 const base = (id: string) => ({ id, createdAt: at(1, 0), updatedAt: at(1, 0), deletedAt: null })
 const game: Game = {
   ...base('g'), title: 'Final Fantasy VII', coverArtUrl: null, stage: 'playing', upNextPosition: null, releaseDate: null, dayOne: false,
-  completionGoal: 'none', trophyProgressPercent: null, missableNotes: '', reviewText: '', tier: null, loggingStyle: null, endless: false,
+  completionGoal: 'none', trophyProgressPercent: null, missableNotes: '', reviewText: '', tier: null, loggingStyle: null, endless: false, platform: null,
 }
 const playthrough: Playthrough = {
   ...base('p'), gameId: 'g', platform: null, label: '', startedAt: at(1, 0), endedAt: null, outcome: null,

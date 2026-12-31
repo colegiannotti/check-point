@@ -116,7 +116,7 @@ export function planPlay(game: Game, playthroughs: readonly Playthrough[], now: 
     reopenId,
     newPlaythrough: goesOn
       ? null
-      : { gameId: game.id, platform: null, label: '', startedAt: now, endedAt: null, outcome: null },
+      : { gameId: game.id, platform: game.platform, label: '', startedAt: now, endedAt: null, outcome: null },
   }
 }
 

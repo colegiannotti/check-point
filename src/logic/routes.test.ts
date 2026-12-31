@@ -12,7 +12,6 @@ describe('parseRoute', () => {
     expect(parseRoute('#/entry')).toEqual({ screen: 'entry' })
     expect(parseRoute('#/library')).toEqual({ screen: 'library' })
     expect(parseRoute('#/settings')).toEqual({ screen: 'settings' })
-    expect(parseRoute('#/add-game')).toEqual({ screen: 'addGame' })
     expect(parseRoute('#/achievements')).toEqual({ screen: 'achievements' })
   })
 
@@ -61,6 +60,16 @@ describe('checkpoint address', () => {
   })
 })
 
+describe('add game address', () => {
+  it('says which stage the form starts on: the backlog, or up next from Home', () => {
+    expect(routeHash({ screen: 'addGame', stage: 'backlog' })).toBe('#/add-game')
+    expect(routeHash({ screen: 'addGame', stage: 'upNext' })).toBe('#/add-game/up-next')
+    expect(parseRoute('#/add-game')).toEqual({ screen: 'addGame', stage: 'backlog' })
+    expect(parseRoute('#/Add-Game/up-next/')).toEqual({ screen: 'addGame', stage: 'upNext' })
+    expect(parseRoute('#/add-game/nope')).toEqual({ screen: 'home' })
+  })
+})
+
 describe('notes address', () => {
   it('carries the game id, so a reload stays on that list', () => {
     expect(routeHash({ screen: 'notes', gameId: 'g-1' })).toBe('#/notes/g-1')
@@ -73,7 +82,6 @@ describe('routeHash', () => {
   it('writes each screen as a hash that parses back to the same route', () => {
     expect(routeHash({ screen: 'home' })).toBe('#/')
     expect(routeHash({ screen: 'entry' })).toBe('#/entry')
-    expect(routeHash({ screen: 'addGame' })).toBe('#/add-game')
     for (const screen of SCREENS) {
       expect(parseRoute(routeHash({ screen }))).toEqual({ screen })
     }

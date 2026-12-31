@@ -27,6 +27,7 @@ function game(id: string, stage: LifecycleStage = 'playing', extra: Partial<Game
     tier: null,
     loggingStyle: null,
     endless: false,
+    platform: null,
     ...extra,
   }
 }

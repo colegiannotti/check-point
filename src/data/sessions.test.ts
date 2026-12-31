@@ -47,6 +47,7 @@ async function seedPlaythrough(title = 'Final Fantasy VII') {
     tier: null,
     loggingStyle: null,
     endless: false,
+    platform: null,
   })
   const playthrough = await repos.playthroughs.create({
     gameId: game.id,
@@ -384,7 +385,7 @@ describe('schema migrations', () => {
     v4.close()
 
     const current = new CheckpointDB(name)
-    expect(await current.games.get('g1')).toEqual({ ...game, loggingStyle: null, endless: false })
+    expect(await current.games.get('g1')).toEqual({ ...game, loggingStyle: null, endless: false, platform: null })
     expect(await current.settings.toArray()).toEqual([{ ...settings, loggingStyle: 'startEnd' }])
     await current.delete()
   })
@@ -398,7 +399,20 @@ describe('schema migrations', () => {
     v5.close()
 
     const current = new CheckpointDB(name)
-    expect(await current.games.get('g1')).toEqual({ ...game, endless: false })
+    expect(await current.games.get('g1')).toEqual({ ...game, endless: false, platform: null })
+    await current.delete()
+  })
+
+  it('version 6: no platform was known for a game, and it keeps everything else', async () => {
+    const name = `checkpoint-migration-test-${++dbCount}`
+    const game = { id: 'g1', title: 'Tunic', stage: 'backlog', loggingStyle: null, endless: true, updatedAt: at(20) }
+    const v6 = new Dexie(name)
+    v6.version(6).stores(SCHEMA_V1)
+    await v6.table('games').add(game)
+    v6.close()
+
+    const current = new CheckpointDB(name)
+    expect(await current.games.get('g1')).toEqual({ ...game, platform: null })
     await current.delete()
   })
 })

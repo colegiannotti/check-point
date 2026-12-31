@@ -21,7 +21,7 @@ export function EmptyHomeCard({ state, onStartPlaying, busy = false, error = nul
           <p className="eyebrow">Nothing queued</p>
           <h2 className="hero-title">What's next?</h2>
           <p className="muted">Add a game to your up-next queue and start it from here.</p>
-          <a className="btn-primary empty-action" href={routeHash({ screen: 'addGame' })}>
+          <a className="btn-primary empty-action" href={routeHash({ screen: 'addGame', stage: 'upNext' })}>
             Add a game
           </a>
         </div>

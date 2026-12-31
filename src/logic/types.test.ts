@@ -53,6 +53,7 @@ const game = {
   tier: null,
   loggingStyle: null,
   endless: false,
+  platform: null,
 } satisfies Game
 
 const playthrough = {
@@ -125,9 +126,6 @@ const badStage: Game = { ...game, stage: 'Playing' }
 // @ts-expect-error: derived values are never stored (no totalPlaytime on Game)
 const derivedField: Game = { ...game, totalPlaytime: 2400 }
 
-// @ts-expect-error: platform moved to Playthrough
-const platformOnGame: Game = { ...game, platform: 'PS5' }
-
 // @ts-expect-error: sessions belong to a playthrough, not directly to a game
 const sessionWithGame: Session = { ...base, gameId, startedAt: '', endedAt: null, endState: 'known', stillPlayingAt: null }
 
@@ -145,7 +143,7 @@ describe('record types', () => {
     const all = [game, playthrough, session, clockReading, logEntry, category, subcategory, score, settings]
     expect(all.every((r) => r.deletedAt === null)).toBe(true)
     // Keep the must-not-compile examples "used" so the linter doesn't flag them.
-    expect([badStage, derivedField, platformOnGame, sessionWithGame, badSource, noDeletedAt, badTier]).toHaveLength(7)
+    expect([badStage, derivedField, sessionWithGame, badSource, noDeletedAt, badTier]).toHaveLength(6)
   })
 
   it('lists lifecycle stages in lifecycle order', () => {

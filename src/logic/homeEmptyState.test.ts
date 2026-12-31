@@ -23,6 +23,7 @@ function game(id: string, stage: LifecycleStage, upNextPosition: number | null, 
     tier: null,
     loggingStyle: null,
     endless: false,
+    platform: null,
     ...extra,
   }
 }

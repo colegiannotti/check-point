@@ -18,7 +18,7 @@ beforeEach(async () => {
   await repos.settings.update({ loggingStyle: 'onStop' })
   const game = await repos.games.create({
     title: 'Slice & Dice', coverArtUrl: null, stage: 'backlog', upNextPosition: null, releaseDate: null, dayOne: false,
-    completionGoal: 'none', trophyProgressPercent: null, missableNotes: '', reviewText: '', tier: null, loggingStyle: null, endless: false,
+    completionGoal: 'none', trophyProgressPercent: null, missableNotes: '', reviewText: '', tier: null, loggingStyle: null, endless: false, platform: null,
   })
   await repos.games.startPlaying(game.id)
   playthroughId = (await repos.playthroughs.list())[0].id

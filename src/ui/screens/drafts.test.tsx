@@ -14,7 +14,7 @@ const ago = (minutes: number) => new Date(Date.now() - minutes * MINUTE).toISOSt
 async function addGame(title: string) {
   const game = await repos.games.create({
     title, coverArtUrl: null, stage: 'backlog', upNextPosition: null, releaseDate: null, dayOne: false,
-    completionGoal: 'none', trophyProgressPercent: null, missableNotes: '', reviewText: '', tier: null, loggingStyle: null, endless: false,
+    completionGoal: 'none', trophyProgressPercent: null, missableNotes: '', reviewText: '', tier: null, loggingStyle: null, endless: false, platform: null,
   })
   await repos.games.startPlaying(game.id)
   return game

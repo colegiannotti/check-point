@@ -31,8 +31,9 @@ import type {
  * 4 = notes have doneAt (P2.18).
  * 5 = games and settings have loggingStyle (P2.19).
  * 6 = games have endless, and the stage 'onBreak' exists (P4a.1).
+ * 7 = games have platform (P4a.4).
  */
-export const EXPORT_SCHEMA_VERSION = 6
+export const EXPORT_SCHEMA_VERSION = 7
 
 /** Marks the file as a Checkpoint export, so import can reject any other JSON. */
 export const EXPORT_FORMAT = 'checkpoint-export'

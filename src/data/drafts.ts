@@ -10,7 +10,7 @@
 // drafts still work until the app closes, and isSafe() turns false so the
 // form can say so.
 
-import { readCheckpointDrafts, readEditDraft, readNewDraft, readStopDrafts, type CheckpointDraft, type EntryDraft, type Id, type NewEntryDraft, type StopDraft } from '../logic'
+import { readAddGameDraft, readCheckpointDrafts, readEditDraft, readNewDraft, readStopDrafts, type AddGameDraft, type CheckpointDraft, type EntryDraft, type Id, type NewEntryDraft, type StopDraft } from '../logic'
 
 export type DraftStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
@@ -29,6 +29,9 @@ export interface DraftStore {
   getCheckpoints(): readonly CheckpointDraft[]
   getCheckpoint(playthroughId: Id): CheckpointDraft | null
   setCheckpoint(playthroughId: Id, draft: CheckpointDraft | null): void
+  /** What's typed on Add Game. The same object until it changes. */
+  getAddGame(): AddGameDraft | null
+  setAddGame(draft: AddGameDraft | null): void
   /** False when the last write failed: the text would not survive closing the app. */
   isSafe(): boolean
   /** Calls back after every change. Returns the function that stops it. */
@@ -40,6 +43,7 @@ const NO_STOPS: readonly StopDraft[] = []
 const STOPS_KEY = 'checkpoint.draft.stops'
 const NO_CHECKPOINTS: readonly CheckpointDraft[] = []
 const CHECKPOINTS_KEY = 'checkpoint.draft.checkpoints'
+const ADD_GAME_KEY = 'checkpoint.draft.addGame'
 const editKey = (entryId: Id) => `checkpoint.draft.edit.${entryId}`
 
 /** getStorage is a function because merely touching localStorage throws when the browser blocks it. */
@@ -96,6 +100,8 @@ export function createDraftStore(getStorage: () => DraftStorage = () => localSto
       const others = getCheckpoints().filter((d) => d.playthroughId !== playthroughId)
       writeList(CHECKPOINTS_KEY, draft === null ? others : [...others, draft])
     },
+    getAddGame: () => read(ADD_GAME_KEY, readAddGameDraft),
+    setAddGame: (draft) => write(ADD_GAME_KEY, draft),
     isSafe: () => safe,
     subscribe(listener) {
       listeners.add(listener)

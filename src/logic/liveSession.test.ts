@@ -10,7 +10,7 @@ function at(h: number, m = 0, s = 0) {
 }
 const game = (id: string, title: string): Game => ({
   ...base(id), title, coverArtUrl: null, stage: 'playing', upNextPosition: null, releaseDate: null, dayOne: false,
-  completionGoal: 'none', trophyProgressPercent: null, missableNotes: '', reviewText: '', tier: null, loggingStyle: null, endless: false,
+  completionGoal: 'none', trophyProgressPercent: null, missableNotes: '', reviewText: '', tier: null, loggingStyle: null, endless: false, platform: null,
 })
 const playthrough = (id: string, gameId: string): Playthrough => ({
   ...base(id), gameId, platform: null, label: '', startedAt: at(0), endedAt: null, outcome: null,

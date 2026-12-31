@@ -41,3 +41,11 @@ export class ClockDoubtError extends DataIntegrityError {
     this.name = 'ClockDoubtError'
   }
 }
+
+/** A game with this title exists (addGame.ts), and adding another wasn't confirmed. Nothing was written. The message is for the screen. */
+export class SameTitleError extends DataIntegrityError {
+  constructor(message: string) {
+    super(message)
+    this.name = 'SameTitleError'
+  }
+}

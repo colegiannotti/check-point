@@ -1007,6 +1007,17 @@
   gap: var(--space-4);
 }
 
+.library-top {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.library-add {
+  flex: none;
+  width: auto;
+  padding: 0 var(--space-4);
+}
+
 /* One line that scrolls sideways, out to the screen's edges. */
 .library-filters {
   display: flex;
@@ -1208,4 +1219,19 @@
 
 [aria-checked='true'] > .switch::before {
   transform: translateX(20px);
+}
+
+/* Add Game (P4a.4) */
+.add-game-label {
+  display: block;
+}
+
+.add-game-platforms {
+  margin-bottom: var(--space-3);
+}
+
+.add-game-date {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr 1fr;
+  gap: var(--space-2);
 }

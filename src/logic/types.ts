@@ -134,6 +134,12 @@ export interface Game extends BaseRecord {
   loggingStyle: LoggingStyle | null
   /** A game with no ending (Balatro, Rocket League): it can't be finished. Added in schema v6 (P4a.1). */
   endless: boolean
+  /**
+   * Where I plan to play it, e.g. "PS5"; null = not set. The next new
+   * playthrough starts with it; Playthrough.platform is what I really played
+   * on. Added in schema v7 (P4a.4).
+   */
+  platform: string | null
 }
 
 /**
