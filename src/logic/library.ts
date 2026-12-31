@@ -45,7 +45,13 @@ export interface LibraryView {
   /** The stages that have games, plus the chosen one. Counts ignore the search. */
   filters: { filter: LibraryFilter; label: string; count: number }[]
   /** Never an empty group. */
-  groups: { stage: LifecycleStage; label: string; rows: LibraryRow[] }[]
+  groups: {
+    stage: LifecycleStage
+    label: string
+    rows: LibraryRow[]
+    /** Up next with two or more games, and none of them hidden: then a place in the list is a place in the queue. */
+    canReorder: boolean
+  }[]
 }
 
 export function libraryView(
@@ -56,17 +62,18 @@ export function libraryView(
   const games = input.games.filter((g) => g.deletedAt === null)
   const shown = games.filter((g) => inFilter(g, filter) && titleMatches(g.title, search))
 
+  const allQueuedShown = (filter === 'all' || filter === 'upNext') && plain(search) === ''
+
   return {
     filters: FILTER_ORDER.map((f) => ({
       filter: f,
       label: filterLabel(f),
       count: games.filter((g) => inFilter(g, f)).length,
     })).filter((f) => f.count > 0 || f.filter === filter || f.filter === 'all'),
-    groups: STAGE_ORDER.map((stage) => ({
-      stage,
-      label: filterLabel(stage),
-      rows: inOrder(stage, shown.filter((g) => g.stage === stage)).map((g) => row(g, input, now)),
-    })).filter((group) => group.rows.length > 0),
+    groups: STAGE_ORDER.map((stage) => {
+      const rows = inOrder(stage, shown.filter((g) => g.stage === stage)).map((g) => row(g, input, now))
+      return { stage, label: filterLabel(stage), rows, canReorder: stage === 'upNext' && allQueuedShown && rows.length > 1 }
+    }).filter((group) => group.rows.length > 0),
   }
 }
 

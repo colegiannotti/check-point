@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import 'fake-indexeddb/auto'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { getAppData } from '../../data'
 import type { Game, LifecycleStage } from '../../logic'
 import App from '../App'
@@ -154,4 +154,75 @@ test('holding a finished game says why it stays unpinned', async () => {
   await wait(550)
   await screen.findByText("This game has ended, so it can't be pinned")
   expect(await pinned()).toBeNull()
+})
+
+describe('dragging in Up next', () => {
+  // happy-dom has no layout: give the rows one, 60 px each.
+  beforeEach(() => {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const index = this.tagName === 'LI' ? Array.from(this.parentElement!.children).indexOf(this) : 0
+      return new DOMRect(0, 300 + index * 60, 300, 60)
+    })
+  })
+  afterEach(() => void vi.restoreAllMocks())
+
+  async function threeQueued() {
+    const games = []
+    for (const [i, title] of ['Hades', 'Nioh 2', 'Soma'].entries()) {
+      games.push(await newGame(title, 'upNext', { upNextPosition: i + 1 }))
+    }
+    render(<App />)
+    return games
+  }
+  const order = () => screen.getAllByRole('button', { name: /^Reorder / }).map((b) => b.getAttribute('aria-label')!.slice(8))
+  const finger = (clientY: number) => ({ button: 0, pointerId: 1, clientX: 5, clientY })
+
+  test('saves the new order on letting go; Undo puts it back', async () => {
+    const [hades] = await threeQueued()
+    const handle = await button('Reorder Hades')
+    fireEvent.pointerDown(handle, finger(330))
+    fireEvent.pointerMove(handle, finger(450))
+    expect(order()).toEqual(['Hades', 'Nioh 2', 'Soma'])
+    expect((await repos.games.get(hades.id))?.upNextPosition).toBe(1)
+    fireEvent.pointerUp(handle, finger(450))
+    await screen.findByText('Now #3 in Up next')
+    await waitFor(() => expect(order()).toEqual(['Nioh 2', 'Soma', 'Hades']))
+    // Nothing is still drawn away from its place.
+    expect(document.querySelector('[data-dragging]')).toBeNull()
+    fireEvent.click(await button('Undo'))
+    await waitFor(() => expect(order()).toEqual(['Hades', 'Nioh 2', 'Soma']))
+    expect(document.querySelector('[data-dragging]')).toBeNull()
+  })
+
+  test('a touch the phone takes away saves nothing', async () => {
+    const [hades] = await threeQueued()
+    const handle = await button('Reorder Hades')
+    for (const end of ['pointerCancel', 'touchEnd'] as const) {
+      fireEvent.pointerDown(handle, finger(330))
+      fireEvent.pointerMove(handle, finger(450))
+      expect(document.querySelector('[data-dragging]')).not.toBeNull()
+      fireEvent[end](handle, { pointerId: 1 })
+      expect(document.querySelector('[data-dragging]')).toBeNull()
+      fireEvent.pointerUp(handle, finger(450))
+    }
+    await wait(50)
+    expect((await repos.games.get(hades.id))?.upNextPosition).toBe(1)
+  })
+
+  test('holding the handle pins nothing and opens nothing', async () => {
+    await threeQueued()
+    const handle = await button('Reorder Hades')
+    fireEvent.pointerDown(handle, finger(330))
+    await wait(550)
+    fireEvent.pointerUp(handle, finger(330))
+    fireEvent.click(handle)
+    expect(await pinned()).toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  test('the arrow keys move a game too', async () => {
+    await threeQueued()
+    fireEvent.keyDown(await button('Reorder Soma'), { key: 'ArrowUp' })
+    await waitFor(() => expect(order()).toEqual(['Hades', 'Soma', 'Nioh 2']))
+  })
 })

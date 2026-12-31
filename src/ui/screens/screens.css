@@ -1110,6 +1110,50 @@
   color: var(--primary-strong);
 }
 
+/* Up next, when it can be reordered (P4a.3) */
+.queue-item {
+  display: flex;
+  background: var(--bg);
+}
+
+/* touch-action: none = a finger here drags the row, and never scrolls the page. */
+.queue-handle {
+  flex: none;
+  width: var(--tap);
+  margin-right: calc(-1 * var(--space-3));
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Rows slide only during a drag: once the new order is saved they're already where they belong. */
+[data-dragging] .queue-item {
+  transition: transform 150ms ease-out;
+}
+
+[data-dragging] .queue-item[data-dragged] {
+  position: relative;
+  z-index: 1;
+  transition: none;
+  border-radius: var(--space-2);
+  background: var(--surface);
+  /* The first shadow widens the card, so the handle and cover don't touch its edge. */
+  box-shadow: 0 0 0 6px var(--surface), 0 0 0 7px var(--primary), 0 8px 24px 7px rgba(0, 0, 0, 0.5);
+}
+
+.queue-item[data-dragged] .queue-handle {
+  color: var(--primary-strong);
+  cursor: grabbing;
+}
+
 /* The menu on a game */
 .game-menu-moves {
   display: grid;

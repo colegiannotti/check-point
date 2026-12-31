@@ -7,11 +7,13 @@ import { useLiveData } from '../useLiveData'
 import { useToast } from '../useToast'
 import { GameMenu } from './GameMenu'
 import { LibraryRow } from './LibraryRow'
+import { QueueList } from './QueueList'
 import { ResumeQuestion } from './ResumeQuestion'
 import './screens.css'
 
 // All games by stage, with filters and search (P4a.2). Tapping a game opens its
-// menu: move it, mark it endless, pin it. Holding a game pins it at once.
+// menu: move it, mark it endless, pin it. Holding a game pins it at once. Up next
+// can be dragged into another order (P4a.3, QueueList).
 export function LibraryScreen() {
   const { repos } = getAppData()
   const data = useLiveData(async () => {
@@ -91,6 +93,16 @@ export function LibraryScreen() {
     }
   }
 
+  async function place(gameId: Id, to: number, from: number) {
+    try {
+      await repos.games.placeInQueue(gameId, to)
+    } catch (failure) {
+      showToast({ message: `Couldn't move it: ${(failure as Error).message}` })
+      throw failure
+    }
+    toastWithUndo(`Now #${to + 1} in Up next`, () => repos.games.placeInQueue(gameId, from))
+  }
+
   const menu = data && game && libraryMenu(game, data.records.playthroughs, data.records.pinnedGameId)
   const sheetOpen = open !== null && game !== undefined && menu !== undefined
 
@@ -144,17 +156,27 @@ export function LibraryScreen() {
                   <h2 className="library-heading" id={`library-${group.stage}`}>
                     {group.label}
                   </h2>
-                  <ul className="library-list">
-                    {group.rows.map((row) => (
-                      <li key={row.id}>
-                        <LibraryRow
-                          row={row}
-                          onOpen={() => show({ gameId: row.id, asking: false })}
-                          onHold={() => void hold(row.id, row.pinned)}
-                        />
-                      </li>
-                    ))}
-                  </ul>
+                  {group.canReorder ? (
+                    <QueueList
+                      labelledBy={`library-${group.stage}`}
+                      rows={group.rows}
+                      onOpen={(row) => show({ gameId: row.id, asking: false })}
+                      onHold={(row) => void hold(row.id, row.pinned)}
+                      onPlace={(row, to, from) => place(row.id, to, from)}
+                    />
+                  ) : (
+                    <ul className="library-list">
+                      {group.rows.map((row) => (
+                        <li key={row.id}>
+                          <LibraryRow
+                            row={row}
+                            onOpen={() => show({ gameId: row.id, asking: false })}
+                            onHold={() => void hold(row.id, row.pinned)}
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </section>
               ))}
             </div>
