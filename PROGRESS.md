@@ -19,6 +19,11 @@ Session handoff notes. Claude starts each session with no memory of the last one
 
 ---
 
+## 2026-12-31 — P4a.3: Reorder Up next
+**Done:** `src/logic/queueDrag.ts` (place under the finger, row offsets, scrolling at the edges), `canReorder` on a group in `library.ts`, `QueueList` with a handle on each row; saving is `repos.games.placeInQueue` from P4a.1. Arrow keys on a handle work too. No schema change, no new library. SPEC updated. Logic tests seen failing first; the screen tests were written with the screen. Browser check (Chromium, touch) at 393×852 and 375×667 with 13 queued games: drag, Undo, scrolling to both ends, an interrupted touch, a swipe on a row still scrolls, order kept after a reload. Screenshot: `docs/screenshots/p4a.3-dragging.png`. P4a.3 checked off.
+**Broke / learned:** the browser's own drag and drop never fires on an iPhone (WebKit does that on purpose), so this follows the finger with pointer events and `touch-action: none` on the handle. Not tried on an iPhone yet: 👤 drag a game by its handle, and swipe the list from a title.
+**Next:** P4a.4 (Add Game, manual).
+
 ## 2026-12-31 — P4a.2: Library screen
 **Done:** `src/logic/library.ts` (groups, filters, search, the menu), `canPin` in `currentGame.ts` (now also enforced by `repos.settings.update`), `repos.games.moveTo`. `LibraryScreen` (`#/library`) with `GameMenu`; `ResumeQuestion` there and on Home's Start playing. `TabBar` in the shell, on Home and Library only. `useLongPress` is back from before P2.16, for the pin. No schema change. SPEC updated. Logic and data tests seen failing first; the screen tests were written with the screen. Browser check (Chromium, touch) at 393×852 and 375×667, with the sample data and with 52 games. Screenshots: `docs/screenshots/p4a.2-*.png`. P4a.2 checked off.
 **Broke / learned:** nothing. Not tried on an iPhone yet: 👤 hold a game (it should pin, with no text selected), and mark Balatro and Rocket League Endless.

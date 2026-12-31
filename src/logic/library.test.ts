@@ -176,3 +176,30 @@ describe('libraryMenu', () => {
     expect(libraryMenu(game('A', 'dropped'), [old], null).moves[0]).toEqual({ to: 'playing', label: 'Playing', asks: true })
   })
 })
+
+describe('reordering Up next', () => {
+  const queue = input([
+    game('Hades', 'upNext', { upNextPosition: 1, endless: true }),
+    game('Hollow Knight', 'upNext', { upNextPosition: 2, endless: true }),
+    game('Nioh 2', 'backlog'),
+    game('Nioh 3', 'backlog'),
+  ])
+  const reorderable = (data: LibraryInput, filter?: LibraryFilter, search?: string) =>
+    view(data, filter, search).groups.filter((g) => g.canReorder).map((g) => g.stage)
+
+  it('works in All and in Up next, and on no other group', () => {
+    expect(reorderable(queue)).toEqual(['upNext'])
+    expect(reorderable(queue, 'upNext')).toEqual(['upNext'])
+    expect(reorderable(queue, 'backlog')).toEqual([])
+  })
+
+  it('is off while other queued games may be hidden: searching, or in Endless', () => {
+    expect(reorderable(queue, 'all', 'h')).toEqual([])
+    expect(reorderable(queue, 'endless')).toEqual([])
+    expect(reorderable(queue, 'all', '  ')).toEqual(['upNext'])
+  })
+
+  it('needs two games', () => {
+    expect(reorderable(input([game('Hades', 'upNext')]))).toEqual([])
+  })
+})

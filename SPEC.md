@@ -188,7 +188,7 @@ Everything here is built. What's left of the review is in PLAN.md: the logging s
 | Checkpoint | For "Only when I stop": "What were you about to do?", the in-game clock or how long I played, Done. Opened by Checkpoint on Home. |
 | Your notes | All of one game's notes, newest first, each with its day, type and whether its step is done. Tapping one opens Edit Entry; going back returns to the same place in the list. Opened from Home. |
 | Edit Entry | One entry's text, type and session; delete with Undo. Opened by tapping an entry. |
-| Library | All games, grouped by stage, with filters and a title search. Tapping a game opens its menu: move it, Endless, pin. Holding a game pins it. Still to come: reorder up next (P4a.3), Add Game (P4a.4). See Library, below. |
+| Library | All games, grouped by stage, with filters and a title search. Tapping a game opens its menu: move it, Endless, pin. Holding a game pins it. Up next can be dragged into another order. Still to come: Add Game (P4a.4). See Library, below. |
 | Game Detail | One game's full history: stage, pin toggle, "No tier yet" badge, cover art, playtime (incl. estimated untracked), sessions, clock readings (add/edit), entries timeline grouped by session (entries with no session shown on their own), plan notes, review, rubric scoring, tier, trophy progress. |
 | Rankings | Finished games, and rated endless ones, by score or by tier. |
 | Rubric Editor | Manage categories, subcategories, point values. |
@@ -206,6 +206,7 @@ The rules are `src/logic/library.ts`.
 - **A row:** cover or letter, title, and what is known of platform, release year and playtime.
 - **The menu** offers only the moves the lifecycle rules allow. Moves and pins have Undo; the Endless switch is its own undo.
 - **Holding a pinned game** unpins it. A game that has ended can't be pinned.
+- **Reordering up next:** each queued game has a handle at the right; touching it drags at once. The rest of the row keeps its tap, hold and scroll. The page scrolls while the finger is near the top or bottom. Letting go saves, with Undo; a touch the phone interrupts saves nothing. The handles show in All and Up next with two or more queued games, and not while searching or in Endless: with queued games hidden, a place in the list isn't a place in the queue. The geometry is `src/logic/queueDrag.ts`.
 
 ### Home screen detail
 **Top half — dashboard for the current game:**
