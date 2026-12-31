@@ -21,7 +21,7 @@ Session handoff notes. Claude starts each session with no memory of the last one
 
 ## 2026-12-31 — P4a.4: Add Game by hand
 **Done:** `src/logic/addGame.ts` (form, title and platform rules) and `calendarDate.ts` (now also what import asks, so Feb 30 is refused there too), `repos.games.add` / `undoAdd`, `AddGameScreen` with `AddGameForm`, + Add in the Library. The form is a draft like notes. `platform` on games: Dexie version 7, export version 7, import migration; Start playing copies it to the new playthrough. The data layer now refuses an empty title or an impossible release date on every save. SPEC updated. Logic and data tests seen failing first; the screen tests were written with the screen. Browser check (Chromium, touch) at 393×852 and 375×667, on a database made by the previous version. Screenshots: `docs/screenshots/p4a.4-*.png`. P4a.4 checked off.
-**Broke / learned:** a saved game's title, platform and date can't be edited yet, only undone right after adding; no PLAN task named that for normal games, so settle it in P4a.11 or P4a.5. A backup made from now on doesn't open in an older copy of the app. Not tried on an iPhone yet: 👤 add a game with the keyboard and dictation, and pick a month and day.
+**Broke / learned:** a saved game's title, platform and date can't be edited yet, only undone right after adding; editing any saved game is now part of P4a.11 (Cole's OK). A backup made from now on doesn't open in an older copy of the app. Not tried on an iPhone yet: 👤 add a game with the keyboard and dictation, and pick a month and day.
 **Next:** P4a.11 (Add past games; schema change first).
 
 ## 2026-12-31 — P4a.3: Reorder Up next

@@ -148,7 +148,7 @@ The pin is **provisional**: I may replace it after real use. Keep it isolated so
 - **After saving** I'm back where I was. Undo removes the game and opens the form as it was; it's refused once something is logged on the game.
 - **What I typed stays** when I leave without saving. Clear empties the form, with Undo.
 - The keyboard's Done key only puts the keyboard away; the button saves.
-- Editing a saved game comes later. Until the game database lookup exists, a new game shows its letter as cover.
+- Editing a saved game's title, platform, release date and Endless comes with P4a.11, for every game. Until the game database lookup exists, a new game shows its letter as cover.
 
 **Past games (approved, not built yet: P4a.11).** I can add a game I already played straight to finished or dropped, without going through the life cycle: no sessions, no finish flow.
 - **Required:** title, and finished or dropped. **Optional:** platform, when it ended (year, month or exact day), hours played, tier, a short review.
