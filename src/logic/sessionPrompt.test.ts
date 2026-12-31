@@ -16,7 +16,7 @@ const base = (id: string) => ({ id, createdAt: at(0), updatedAt: at(0), deletedA
 
 const game = (id: string, title: string): Game => ({
   ...base(id), title, coverArtUrl: null, stage: 'playing', upNextPosition: null, releaseDate: null, dayOne: false,
-  completionGoal: 'none', trophyProgressPercent: null, missableNotes: '', reviewText: '', tier: null, loggingStyle: null,
+  completionGoal: 'none', trophyProgressPercent: null, missableNotes: '', reviewText: '', tier: null, loggingStyle: null, endless: false,
 })
 const run = (id: string, gameId: string): Playthrough => ({
   ...base(id), gameId, platform: null, label: '', startedAt: at(0), endedAt: null, outcome: null,

@@ -7,6 +7,7 @@
 //   never flips at random.
 // - If the queue is empty: "add a game".
 
+import { upNextQueue } from './stages'
 import type { Game, Id } from './types'
 
 export type HomeEmptyState =
@@ -14,16 +15,8 @@ export type HomeEmptyState =
   | { kind: 'addGame' }
 
 export function homeEmptyState(games: readonly Game[]): HomeEmptyState {
-  const queue = games.filter((g) => g.deletedAt === null && g.stage === 'upNext').sort(byQueueOrder)
+  const queue = upNextQueue(games)
   const top = queue[0]
   if (top === undefined) return { kind: 'addGame' }
   return { kind: 'upNext', gameId: top.id, title: top.title, coverArtUrl: top.coverArtUrl }
-}
-
-/** Up-next order: lower position first, no position last, ties → lower id. */
-function byQueueOrder(a: Game, b: Game): number {
-  const pa = a.upNextPosition ?? Infinity
-  const pb = b.upNextPosition ?? Infinity
-  if (pa !== pb) return pa < pb ? -1 : 1
-  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
 }

@@ -39,6 +39,7 @@ function newGame(title: string, stage: LifecycleStage, upNextPosition: number | 
     reviewText: '',
     tier: null,
     loggingStyle: null,
+    endless: false,
   })
 }
 
@@ -59,9 +60,9 @@ describe('repos.games.startPlaying', () => {
     const other = await newGame('Hades II', 'upNext', 2)
     clock.time = NOW
 
-    const game = await repos.games.startPlaying(bg3.id)
+    await repos.games.startPlaying(bg3.id)
 
-    expect(game).toMatchObject({ stage: 'playing', upNextPosition: null, updatedAt: NOW })
+    expect(await repos.games.get(bg3.id)).toMatchObject({ stage: 'playing', upNextPosition: null, updatedAt: NOW })
     const playthroughs = await repos.playthroughs.list()
     expect(playthroughs).toHaveLength(1)
     expect(playthroughs[0]).toMatchObject({ gameId: bg3.id, platform: null, startedAt: NOW, endedAt: null })
@@ -93,10 +94,9 @@ describe('repos.games.startPlaying', () => {
     expect(await repos.playthroughs.list()).toHaveLength(1)
   })
 
-  it('refuses a finished game and writes nothing', async () => {
-    const game = await newGame('Game', 'finished')
+  it('refuses a game already playing and writes nothing', async () => {
+    const game = await newGame('Game', 'playing')
     await expect(repos.games.startPlaying(game.id)).rejects.toThrow(DataIntegrityError)
-    expect((await repos.games.get(game.id))?.stage).toBe('finished')
     expect(await repos.playthroughs.list()).toHaveLength(0)
   })
 
@@ -105,5 +105,166 @@ describe('repos.games.startPlaying', () => {
     const game = await newGame('Game', 'upNext', 1)
     await repos.games.softDelete(game.id)
     await expect(repos.games.startPlaying(game.id)).rejects.toThrow(RecordNotFoundError)
+  })
+})
+
+/** A game being played, pinned, with a session running since T0. */
+async function playingGame(extra: { endless?: boolean } = {}) {
+  const game = await newGame('Balatro', 'backlog')
+  if (extra.endless) await repos.games.update(game.id, { endless: true })
+  await repos.games.startPlaying(game.id)
+  const [run] = await repos.playthroughs.listBy('gameId', game.id)
+  const session = await repos.sessions.start(run.id)
+  await repos.settings.update({ pinnedGameId: game.id })
+  clock.time = '2026-12-15T12:00:00.000Z'
+  return { id: game.id, runId: run.id, sessionId: session.id }
+}
+
+/** Everything a move may touch, without the bookkeeping times. */
+async function state() {
+  const { games, playthroughs, sessions, pinnedGameId } = await loadAll()
+  const strip = <T extends { updatedAt: string }>(rows: T[]) => rows.map((row) => ({ ...row, updatedAt: '' }))
+  return { games: strip(games), playthroughs: strip(playthroughs), sessions: strip(sessions), pinnedGameId }
+}
+
+describe('stage moves', () => {
+  it('finish and drop close the playthrough, end the running session and remove the pin', async () => {
+    for (const outcome of ['finished', 'dropped'] as const) {
+      const { id, runId, sessionId } = await playingGame()
+      await (outcome === 'finished' ? repos.games.finish(id) : repos.games.drop(id))
+      expect((await repos.games.get(id))?.stage).toBe(outcome)
+      expect(await repos.playthroughs.get(runId)).toMatchObject({ endedAt: clock.time, outcome })
+      expect(await repos.sessions.get(sessionId)).toMatchObject({ endedAt: clock.time, endState: 'known' })
+      expect((await repos.settings.get()).pinnedGameId).toBeNull()
+      clock.time = T0
+    }
+  })
+
+  it('a break ends the session and removes the pin, and playing again goes on with the same playthrough', async () => {
+    const { id, runId, sessionId } = await playingGame()
+    await repos.games.shelve(id, 'onBreak')
+    expect((await repos.games.get(id))?.stage).toBe('onBreak')
+    expect(await repos.playthroughs.get(runId)).toMatchObject({ endedAt: null, outcome: null })
+    expect((await repos.sessions.get(sessionId))?.endedAt).toBe(clock.time)
+    expect(currentGameId(await loadAll())).toBeNull()
+
+    await repos.games.startPlaying(id)
+    expect(await repos.playthroughs.list()).toHaveLength(1)
+    expect(currentGameId(await loadAll())).toBe(id)
+  })
+
+  it('a forgotten session gets its auto-close end time, not the time of the move', async () => {
+    const { id, sessionId } = await playingGame()
+    clock.time = '2026-12-17T12:00:00.000Z'
+    await repos.games.finish(id)
+    expect(await repos.sessions.get(sessionId)).toMatchObject({ endedAt: '2026-12-15T14:10:00.000Z', endState: 'unchecked' })
+  })
+
+  it("leaves another game's session and pin alone", async () => {
+    const { id: other, sessionId } = await playingGame()
+    const game = await newGame('FF7', 'backlog')
+    await repos.games.startPlaying(game.id)
+    await repos.games.finish(game.id)
+    expect((await repos.sessions.get(sessionId))?.endedAt).toBeNull()
+    expect((await repos.settings.get()).pinnedGameId).toBe(other)
+  })
+
+  it('refuses to finish an endless game and writes nothing', async () => {
+    const { id } = await playingGame({ endless: true })
+    const before = await state()
+    await expect(repos.games.finish(id)).rejects.toThrow(DataIntegrityError)
+    expect(await state()).toEqual(before)
+    await repos.games.drop(id)
+    expect((await repos.games.get(id))?.stage).toBe('dropped')
+  })
+
+  it('a dropped game continues its old save or starts over, and refuses to guess', async () => {
+    const { id, runId } = await playingGame()
+    await repos.games.drop(id)
+    await expect(repos.games.startPlaying(id)).rejects.toThrow(/continue/)
+
+    const move = await repos.games.startPlaying(id, 'continue')
+    expect(await repos.playthroughs.get(runId)).toMatchObject({ endedAt: null, outcome: null })
+    await repos.games.undoMove(move)
+    expect(await repos.playthroughs.get(runId)).toMatchObject({ endedAt: clock.time, outcome: 'dropped' })
+
+    await repos.games.startPlaying(id, 'startOver')
+    expect(await repos.playthroughs.list()).toHaveLength(2)
+    expect((await repos.playthroughs.get(runId))?.outcome).toBe('dropped')
+  })
+
+  it('queues at the end, renumbering games that had no place', async () => {
+    const a = await newGame('A', 'upNext')
+    const b = await newGame('B', 'backlog')
+    const before = await state()
+    const move = await repos.games.shelve(b.id, 'upNext')
+    expect((await repos.games.get(a.id))?.upNextPosition).toBe(1)
+    expect(await repos.games.get(b.id)).toMatchObject({ stage: 'upNext', upNextPosition: 2 })
+    await repos.games.undoMove(move)
+    expect(await state()).toEqual(before)
+  })
+
+  it('reorders the queue', async () => {
+    const a = await newGame('A', 'upNext', 1)
+    const b = await newGame('B', 'upNext', 2)
+    await repos.games.placeInQueue(b.id, 0)
+    expect((await repos.games.get(b.id))!.upNextPosition!).toBeLessThan((await repos.games.get(a.id))!.upNextPosition!)
+    await repos.games.softDelete(a.id)
+    await expect(repos.games.placeInQueue(a.id, 0)).rejects.toThrow(DataIntegrityError)
+  })
+})
+
+describe('repos.games.undoMove', () => {
+  it('puts everything back after each way of stopping', async () => {
+    const { id } = await playingGame()
+    const before = await state()
+    const moves = [
+      () => repos.games.finish(id),
+      () => repos.games.drop(id),
+      () => repos.games.shelve(id, 'onBreak'),
+      () => repos.games.shelve(id, 'upNext'),
+      () => repos.games.shelve(id, 'backlog'),
+    ]
+    for (const move of moves) {
+      await repos.games.undoMove(await move())
+      expect(await state()).toEqual(before)
+    }
+  })
+
+  it('takes a new playthrough away again, unless I logged something on it', async () => {
+    const game = await newGame('Game', 'upNext', 3)
+    await repos.games.undoMove(await repos.games.startPlaying(game.id))
+    expect(await repos.games.get(game.id)).toMatchObject({ stage: 'upNext', upNextPosition: 3 })
+    expect(await repos.playthroughs.list()).toHaveLength(0)
+
+    const move = await repos.games.startPlaying(game.id)
+    await repos.logEntries.add({ text: 'First note', gameId: game.id })
+    await expect(repos.games.undoMove(move)).rejects.toThrow(DataIntegrityError)
+    expect((await repos.games.get(game.id))?.stage).toBe('playing')
+    expect(await repos.logEntries.list()).toHaveLength(1)
+  })
+
+  it('refuses once the game has moved on', async () => {
+    const { id } = await playingGame()
+    const move = await repos.games.finish(id)
+    await repos.games.shelve(id, 'backlog')
+    await expect(repos.games.undoMove(move)).rejects.toThrow(DataIntegrityError)
+    expect((await repos.games.get(id))?.stage).toBe('backlog')
+  })
+
+  it('keeps a newer session running and a newer pin', async () => {
+    const { id, sessionId } = await playingGame()
+    const move = await repos.games.shelve(id, 'onBreak')
+    const other = await newGame('FF7', 'backlog')
+    await repos.games.startPlaying(other.id)
+    const [run] = await repos.playthroughs.listBy('gameId', other.id)
+    const newer = await repos.sessions.start(run.id)
+    await repos.settings.update({ pinnedGameId: other.id })
+
+    await repos.games.undoMove(move)
+    expect((await repos.games.get(id))?.stage).toBe('playing')
+    expect((await repos.sessions.get(sessionId))?.endedAt).not.toBeNull()
+    expect((await repos.sessions.get(newer.id))?.endedAt).toBeNull()
+    expect((await repos.settings.get()).pinnedGameId).toBe(other.id)
   })
 })

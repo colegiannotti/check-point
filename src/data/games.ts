@@ -1,41 +1,224 @@
-// Game lifecycle calls: the lifecycle rules (src/logic/startPlaying.ts)
-// applied to the database. Reached as repos.games.startPlaying, next to the
-// standard calls. P4a.1 adds finish, drop and resume here.
+// Stage moves: the stage rules (src/logic/stages.ts) applied to the database.
+// Reached as repos.games.startPlaying / finish / drop / shelve / placeInQueue /
+// undoMove, next to the standard calls.
+//
+// Each move is one transaction, so a game can't be finished with its session
+// still running. Each returns a StageMove: how things were, for its Undo.
+// A move the rules don't allow is refused and writes nothing.
 
-import { planStartPlaying, type Game, type Id, type Timestamp } from '../logic'
+import {
+  planEnd,
+  planPlaceInQueue,
+  planPlay,
+  planShelve,
+  type Game,
+  type Id,
+  type LifecycleStage,
+  type Playthrough,
+  type PlaythroughOutcome,
+  type Resume,
+  type Session,
+  type ShelfStage,
+  type Timestamp,
+} from '../logic'
 import { DataIntegrityError, RecordNotFoundError } from './errors'
+import type { ClockReadingsRepo } from './clockReadings'
 import type { Repo } from './repo'
+import type { SessionCommands } from './sessions'
+import type { SettingsRepo } from './settings'
+
+/** What a stage move changed, as it was before, for its Undo. */
+export interface StageMove {
+  gameId: Id
+  /** The stage it moved to. Undo refuses once the game has left it. */
+  to: LifecycleStage
+  /** The game, and any queued games that got a new number. */
+  games: Pick<Game, 'id' | 'stage' | 'upNextPosition'>[]
+  playthroughs: Pick<Playthrough, 'id' | 'endedAt' | 'outcome'>[]
+  newPlaythroughId: Id | null
+  /** The running session the move ended, with the end time it got. */
+  endedSession: Pick<Session, 'id' | 'endedAt'> | null
+  unpinned: boolean
+}
 
 export interface GameCommands {
   /**
-   * "Start playing": the game moves to playing and leaves the up-next queue;
-   * a playthrough opens now if none is open, which makes the game current.
-   * One transaction. Refused for a finished, dropped or already playing game.
+   * The game moves to playing and leaves the up-next queue. It goes on with its
+   * open playthrough, or a new one opens now, which makes the game current.
+   * After a drop it needs `resume` (asksToContinue in src/logic says when).
    */
-  startPlaying(id: Id): Promise<Game>
+  startPlaying(id: Id, resume?: Resume): Promise<StageMove>
+  /** Closes the playthrough, ends the running session, removes the pin. Refused for an endless game. */
+  finish(id: Id): Promise<StageMove>
+  /** The same, as dropped. On an endless game this is "Retired". */
+  drop(id: Id): Promise<StageMove>
+  /** To a break, the end of the queue, the backlog or the watchlist. The playthrough stays open. */
+  shelve(id: Id, to: ShelfStage): Promise<StageMove>
+  /** Puts a queued game at a place in the queue (0 = first). */
+  placeInQueue(id: Id, index: number): Promise<void>
+  /**
+   * Takes a move back. Refused once the game has moved again, or when something
+   * was logged on the playthrough the move opened. A session or pin that is
+   * newer than the move stays.
+   */
+  undoMove(move: StageMove): Promise<void>
 }
 
 interface Deps {
   games: Repo<'games'>
   playthroughs: Repo<'playthroughs'>
+  sessions: Repo<'sessions'> & Pick<SessionCommands, 'end'>
+  clockReadings: ClockReadingsRepo
+  logEntries: Repo<'logEntries'>
+  settings: SettingsRepo
   now: () => Timestamp
   inTransaction: <R>(fn: () => Promise<R>) => Promise<R>
 }
 
-export function createGameCommands({ games, playthroughs, now, inTransaction }: Deps): GameCommands {
+/** Run a stage rule; its refusal (plain Error) becomes a DataIntegrityError. */
+function rule<R>(fn: () => R): R {
+  try {
+    return fn()
+  } catch (error) {
+    throw new DataIntegrityError(`games: ${(error as Error).message}`)
+  }
+}
+
+export function createGameCommands(deps: Deps): GameCommands {
+  const { games, playthroughs, sessions, clockReadings, logEntries, settings, now, inTransaction } = deps
+
+  async function getLive(id: Id): Promise<Game> {
+    const game = await games.get(id)
+    if (!game) throw new RecordNotFoundError('games', id)
+    return game
+  }
+
+  const before = ({ id, stage, upNextPosition }: Game) => ({ id, stage, upNextPosition })
+
+  /** I stopped playing this game: end its running session and remove its pin. */
+  async function stop(gameId: Id, runs: Playthrough[], time: Timestamp) {
+    const runIds = new Set(runs.map((p) => p.id))
+    const open = (await sessions.list()).find((s) => s.endedAt === null && runIds.has(s.playthroughId))
+    const ended = open ? await sessions.end(open.id, { endedAt: time }) : null
+    const unpinned = (await settings.get()).pinnedGameId === gameId
+    if (unpinned) await settings.update({ pinnedGameId: null })
+    return { endedSession: ended && { id: ended.id, endedAt: ended.endedAt }, unpinned }
+  }
+
+  function end(id: Id, outcome: PlaythroughOutcome): Promise<StageMove> {
+    return inTransaction(async () => {
+      const time = now()
+      const game = await getLive(id)
+      const runs = await playthroughs.listBy('gameId', id)
+      const plan = rule(() => planEnd(game, runs, time, outcome))
+      const stopped = await stop(id, runs, time)
+      for (const runId of plan.endRunIds) await playthroughs.update(runId, plan.runChanges)
+      await games.update(id, plan.gameChanges)
+      return {
+        gameId: id,
+        to: outcome,
+        games: [before(game)],
+        playthroughs: plan.endRunIds.map((runId) => ({ id: runId, endedAt: null, outcome: null })),
+        newPlaythroughId: null,
+        ...stopped,
+      }
+    })
+  }
+
   return {
-    startPlaying(id) {
+    startPlaying(id, resume) {
       return inTransaction(async () => {
-        const game = await games.get(id)
-        if (!game) throw new RecordNotFoundError('games', id)
-        let plan
-        try {
-          plan = planStartPlaying(game, await playthroughs.list(), now())
-        } catch (error) {
-          throw new DataIntegrityError(`games: ${(error as Error).message}`)
+        const game = await getLive(id)
+        const runs = await playthroughs.listBy('gameId', id)
+        const plan = rule(() => planPlay(game, runs, now(), resume))
+        const reopened = runs.filter((p) => p.id === plan.reopenId)
+        for (const p of reopened) await playthroughs.update(p.id, { endedAt: null, outcome: null })
+        const created = plan.newPlaythrough ? await playthroughs.create(plan.newPlaythrough) : null
+        await games.update(id, plan.gameChanges)
+        return {
+          gameId: id,
+          to: 'playing',
+          games: [before(game)],
+          playthroughs: reopened.map(({ id: runId, endedAt, outcome }) => ({ id: runId, endedAt, outcome })),
+          newPlaythroughId: created?.id ?? null,
+          endedSession: null,
+          unpinned: false,
         }
-        if (plan.newPlaythrough) await playthroughs.create(plan.newPlaythrough)
-        return games.update(id, plan.gameChanges)
+      })
+    },
+
+    finish: (id) => end(id, 'finished'),
+    drop: (id) => end(id, 'dropped'),
+
+    shelve(id, to) {
+      return inTransaction(async () => {
+        const game = await getLive(id)
+        const runs = await playthroughs.listBy('gameId', id)
+        const all = await games.list()
+        const plan = rule(() => planShelve(game, runs, all, to))
+        const stopped = plan.stops ? await stop(id, runs, now()) : { endedSession: null, unpinned: false }
+        for (const { id: other, upNextPosition } of plan.queueChanges) await games.update(other, { upNextPosition })
+        await games.update(id, plan.gameChanges)
+        const renumbered = new Set(plan.queueChanges.map((c) => c.id))
+        return {
+          gameId: id,
+          to,
+          games: [game, ...all.filter((g) => renumbered.has(g.id))].map(before),
+          playthroughs: [],
+          newPlaythroughId: null,
+          ...stopped,
+        }
+      })
+    },
+
+    placeInQueue(id, index) {
+      return inTransaction(async () => {
+        const all = await games.list()
+        const changes = rule(() => planPlaceInQueue(all, id, index))
+        for (const { id: changed, upNextPosition } of changes) await games.update(changed, { upNextPosition })
+      })
+    },
+
+    undoMove(move) {
+      return inTransaction(async () => {
+        const game = await getLive(move.gameId)
+        if (game.stage !== move.to) {
+          throw new DataIntegrityError(`games: "${game.title}" has moved again, so this move can't be undone`)
+        }
+
+        const runId = move.newPlaythroughId
+        if (runId !== null) {
+          // Deleting the playthrough would take these with it.
+          const logged = await Promise.all([
+            sessions.listBy('playthroughId', runId),
+            clockReadings.listBy('playthroughId', runId),
+            logEntries.listBy('playthroughId', runId),
+          ])
+          if (logged.some((records) => records.length > 0)) {
+            throw new DataIntegrityError(`games: you've logged something on "${game.title}" since, so this move can't be undone`)
+          }
+          await playthroughs.softDelete(runId)
+        }
+
+        for (const { id, ...changes } of move.playthroughs) await playthroughs.update(id, changes)
+        for (const { id, stage, upNextPosition } of move.games) {
+          if (id === move.gameId) await games.update(id, { stage, upNextPosition })
+          // A game that has left the queue since has no place to get back.
+          else if ((await games.get(id))?.stage === 'upNext') await games.update(id, { upNextPosition })
+        }
+
+        if (move.endedSession) {
+          const { id, endedAt } = move.endedSession
+          const session = await sessions.get(id)
+          const anotherOpen = (await sessions.list()).some((s) => s.endedAt === null)
+          // An end time I've changed since is my answer, so it stays.
+          if (session && session.endedAt === endedAt && !anotherOpen) {
+            await sessions.update(id, { endedAt: null, endState: 'known' })
+          }
+        }
+        if (move.unpinned && (await settings.get()).pinnedGameId === null) {
+          await settings.update({ pinnedGameId: move.gameId })
+        }
       })
     },
   }

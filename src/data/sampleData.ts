@@ -98,6 +98,7 @@ export async function seedSampleData(db: CheckpointDB, { now, newId }: SampleDat
         reviewText: '',
         tier: null,
         loggingStyle: null,
+        endless: false,
         ...fields,
       })
 
@@ -172,6 +173,7 @@ export async function seedSampleData(db: CheckpointDB, { now, newId }: SampleDat
       stage: 'finished',
       tier: 'A',
       loggingStyle: null,
+      endless: false,
       reviewText: 'Tight parry combat, beautiful art, a story that lands. Some backtracking drags.',
     })
     const nineScores: [string, number][] = [

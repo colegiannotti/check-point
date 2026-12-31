@@ -30,6 +30,7 @@ function game(id: string, extra: Partial<Game> = {}): Game {
     reviewText: '',
     tier: null,
     loggingStyle: null,
+    endless: false,
     ...extra,
   }
 }

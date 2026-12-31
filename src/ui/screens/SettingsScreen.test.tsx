@@ -17,7 +17,7 @@ const exportText = async () =>
 const addGame = (title: string) =>
   repos.games.create({
     title, coverArtUrl: null, stage: 'backlog', upNextPosition: null, releaseDate: null, dayOne: false,
-    completionGoal: 'none', trophyProgressPercent: null, missableNotes: '', reviewText: '', tier: null, loggingStyle: null,
+    completionGoal: 'none', trophyProgressPercent: null, missableNotes: '', reviewText: '', tier: null, loggingStyle: null, endless: false,
   })
 const wipe = async () => {
   for (const table of db.tables) await table.clear()

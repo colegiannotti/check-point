@@ -41,7 +41,7 @@ function game(id: string, extra: Partial<Game> = {}): Game {
   return {
     id, createdAt: T0, updatedAt: T0, deletedAt: null, title: id, coverArtUrl: null, stage: 'playing', upNextPosition: null,
     releaseDate: null, dayOne: false, completionGoal: 'none', trophyProgressPercent: null, missableNotes: '', reviewText: '',
-    tier: null, loggingStyle: null, ...extra,
+    tier: null, loggingStyle: null, endless: false, ...extra,
   }
 }
 

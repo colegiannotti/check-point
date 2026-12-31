@@ -127,15 +127,15 @@ Goal: SPEC development stage 2. Home, Log Entry and sessions working on sample d
 
 **Built before Phase 3** (Cole's choice, 2026-12-30). The tracker import put 52 games in the app, and most have no screen to show on until the Library exists, so it's worth more now than polish. The cost: these screens get the current look first and may need some restyling in Phase 3.
 
-- [ ] **P4a.1 Lifecycle logic.** First decide how games with no ending fit (SPEC, Open questions: Game types). Allowed stage moves, up-next ordering (reorder), finishing/dropping clears a pin on that game. Stage moves open and close playthroughs: "Start playing" opens one if none is open; finish/drop closes it with that outcome; resuming a dropped game offers continue (reopen) or start over (new playthrough). Tests.
+- [x] **P4a.1 Lifecycle logic.** Games with no ending: On break stage and Endless flag (SPEC, Lifecycle rules). Allowed stage moves, up-next ordering (reorder), finishing/dropping clears a pin on that game. Stage moves open and close playthroughs: "Start playing" opens one if none is open; finish/drop closes it with that outcome; resuming a dropped game offers continue (reopen) or start over (new playthrough). Tests.
 Visual target for this phase: `docs/design/figma/` (Library, Game Detail Overview / Journal / Review).
 
-- [ ] **P4a.2 Library screen.** All games, filter by stage, move between stages, long-press to pin.
+- [ ] **P4a.2 Library screen.** All games, filter by stage, move between stages (with Undo), long-press to pin. The rules and calls exist (P4a.1: `stageMoves`, `stageLabel`, `repos.games`). Also: the Endless switch, so Balatro and Rocket League can be marked; and the "continue or start over" question, here and on Home's Start playing, which refuses a queued game that was dropped until then.
 - [ ] **P4a.3 Up-next reorder.** Drag to reorder (check iOS touch support first).
-- [ ] **P4a.4 Add Game (manual).** Title, platform, stage, release date; cover art from sample/placeholder until the game database integration exists.
+- [ ] **P4a.4 Add Game (manual).** Title, platform, stage, release date, Endless; cover art from sample/placeholder until the game database integration exists.
 - [ ] **P4a.11 Add past games.** (Cole's request, 2026-12-21; placed here because it needs the Library and Add Game, and before P4a.8 because it affects the badges.) "Already played" in Add Game saves a game straight to finished or dropped: no sessions, no finish flow. Design: SPEC.md, Planning and Decided. Too big for one session? Split it: schema change first (Dexie version, export version, import migration), then the form.
   Done when: a past game with only a title and outcome, and one with every field, both save and show in the Library; edit and delete + Undo work; hours show as playtime; data and backups from the previous schema version still load (tests).
-- [ ] **P4a.5 Game Detail: header and playtime.** Stage, pin toggle, cover, playtime incl. estimated untracked, logging style picker (P2.19: `Game.loggingStyle`, null = same as Settings). Hide estimated untracked for a game logged only when I stop: all its clock time would count as that.
+- [ ] **P4a.5 Game Detail: header and playtime.** Stage, Endless switch, pin toggle, cover, playtime incl. estimated untracked, logging style picker (P2.19: `Game.loggingStyle`, null = same as Settings). Hide estimated untracked for a game logged only when I stop: all its clock time would count as that.
 - [ ] **P4a.6 Game Detail: sessions and clock readings.** List, add/edit/delete clock readings incl. readings with no session. Editing needs its own checked call next to `record` (P2.20), which also compares with the *next* clock time.
 - [ ] **P4a.7 Game Detail: entries timeline.** Grows out of P2.18's notes list. Grouped by session; entries with no session shown on their own.
 - [ ] **P4a.8 Badge logic.** One badge, "No tier yet", computed from data. Not on past games (P4a.11). Tests.
@@ -169,7 +169,7 @@ Goal: SPEC development stage 3. Tasks here come from P2.13 findings, so they're 
 - [ ] **P4b.2 Rubric Editor.** Categories, subcategories, point values, order.
 - [ ] **P4b.3 Rubric scoring UI.** Opt in to subcategories, award points (snapshot max), rescore offer.
 - [ ] **P4b.4 Tier picker.** S–F, purple-to-blue tier colors.
-- [ ] **P4b.5 Rankings screen.** By score or grouped by tier, both shown on each game.
+- [ ] **P4b.5 Rankings screen.** Finished games, and endless ones with a tier or score. By score or grouped by tier, both shown on each game.
 - [ ] **P4b.6 Share a finished game.** A Share button on a finished game opens the iOS share sheet (`navigator.share`) with a ready-made text post: title, tier, score, short review excerpt. No server, nothing stored. Message building is a pure function in `src/logic` with tests; confirm the share sheet opens on the iPhone (home-screen app).
 - [ ] **P4b.7 Optional Discord webhook auto-post.** Setting for a Discord webhook URL (entered by Cole, stored on device only, never in code, left out of the export file). When set, finishing a game posts an embed to that channel; on failure, an error toast (no retry queue yet). Spike first: prove a direct browser POST to the webhook works from the iPhone (CORS). If it doesn't, strike this task until a serverless function exists.
 

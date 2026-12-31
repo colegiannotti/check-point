@@ -21,6 +21,7 @@ function game(id: string, stage: LifecycleStage, extra: Partial<Game> = {}): Gam
     reviewText: '',
     tier: null,
     loggingStyle: null,
+    endless: false,
     ...extra,
   }
 }
