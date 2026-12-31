@@ -115,26 +115,31 @@ export function LibraryScreen() {
           ) : data.records.games.length === 0 ? (
             <div className="settings-section">
               <p>No games yet.</p>
-              <a className="btn-secondary btn-link" href={routeHash({ screen: 'addGame' })}>
+              <a className="btn-secondary btn-link" href={routeHash({ screen: 'addGame', stage: 'backlog' })}>
                 Add a game
               </a>
             </div>
           ) : (
             <div className="library">
-              <input
-                type="search"
-                className="settings-code-input"
-                aria-label="Search your library"
-                placeholder="Search your library"
-                autoComplete="off"
-                autoCorrect="off"
-                enterKeyHint="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') e.currentTarget.blur() // puts the keyboard away
-                }}
-              />
+              <div className="library-top">
+                <input
+                  type="search"
+                  className="settings-code-input"
+                  aria-label="Search your library"
+                  placeholder="Search your library"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  enterKeyHint="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') e.currentTarget.blur() // puts the keyboard away
+                  }}
+                />
+                <a className="btn-secondary btn-link library-add" href={routeHash({ screen: 'addGame', stage: 'backlog' })} aria-label="Add a game">
+                  + Add
+                </a>
+              </div>
               <div className="library-filters" role="group" aria-label="Filter">
                 {view.filters.map((f) => (
                   <button

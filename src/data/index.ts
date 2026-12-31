@@ -8,7 +8,7 @@
 export { CheckpointDB, DB_NAME, DB_VERSION } from './db'
 export type { TableName, TableRecords } from './db'
 export { ClockDoubtError, createRepos, DataIntegrityError, RecordNotFoundError } from './repo'
-export { LengthDoubtError, SessionLimitError } from './errors'
+export { LengthDoubtError, SameTitleError, SessionLimitError } from './errors'
 export type {
   LinkField,
   NewRecord,

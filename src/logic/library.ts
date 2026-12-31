@@ -62,7 +62,7 @@ export function libraryView(
   const games = input.games.filter((g) => g.deletedAt === null)
   const shown = games.filter((g) => inFilter(g, filter) && titleMatches(g.title, search))
 
-  const allQueuedShown = (filter === 'all' || filter === 'upNext') && plain(search) === ''
+  const allQueuedShown = (filter === 'all' || filter === 'upNext') && plainTitle(search) === ''
 
   return {
     filters: FILTER_ORDER.map((f) => ({
@@ -97,7 +97,7 @@ function inOrder(stage: LifecycleStage, games: Game[]): Game[] {
 function row(game: Game, input: LibraryInput, now: Timestamp): LibraryRow {
   const minutes = gamePlaytime(game.id, input, now).totalMinutes
   const details = [
-    latestPlatform(game.id, input.playthroughs),
+    latestPlatform(game.id, input.playthroughs) ?? game.platform,
     game.releaseDate?.slice(0, 4),
     minutes > 0 ? formatPlaytime(minutes) : null,
   ]
@@ -122,7 +122,7 @@ function latestPlatform(gameId: Id, playthroughs: readonly Playthrough[]): strin
 }
 
 /** Letters and digits only, without capitals or accents: the iPhone types ’ where a title may have '. */
-const plain = (text: string) =>
+export const plainTitle = (text: string) =>
   text
     .normalize('NFD')
     .replace(/[^\p{L}\p{N}]/gu, '')
@@ -130,8 +130,8 @@ const plain = (text: string) =>
 
 /** Every word I typed is somewhere in the title. */
 function titleMatches(title: string, search: string): boolean {
-  const inTitle = plain(title)
-  return search.split(/\s+/).every((word) => inTitle.includes(plain(word)))
+  const inTitle = plainTitle(title)
+  return search.split(/\s+/).every((word) => inTitle.includes(plainTitle(word)))
 }
 
 // ---------------------------------------------------------------------------

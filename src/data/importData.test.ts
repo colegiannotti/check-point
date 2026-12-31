@@ -82,6 +82,7 @@ describe('importJson', () => {
       tier: null,
       loggingStyle: null,
       endless: false,
+      platform: null,
     })
 
     const summary = await importJson(target, await exportText(source))

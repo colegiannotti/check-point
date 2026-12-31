@@ -23,7 +23,6 @@ const SCREEN_COMPONENTS: Record<Screen, () => React.JSX.Element> = {
   library: LibraryScreen,
   entry: EntryScreen,
   settings: SettingsScreen,
-  addGame: AddGameScreen,
   achievements: AchievementsScreen,
 }
 
@@ -33,6 +32,7 @@ function renderScreen(route: Route) {
   if (route.screen === 'startClock') return <StartClockScreen key={route.sessionId} sessionId={route.sessionId} />
   if (route.screen === 'stop') return <StopScreen key={route.sessionId} sessionId={route.sessionId} />
   if (route.screen === 'checkpoint') return <CheckpointScreen key={route.playthroughId} playthroughId={route.playthroughId} />
+  if (route.screen === 'addGame') return <AddGameScreen stage={route.stage} />
   if (route.screen === 'notes') return <NotesScreen gameId={route.gameId} />
   const ScreenComponent = SCREEN_COMPONENTS[route.screen]
   return <ScreenComponent />
@@ -43,7 +43,7 @@ startNavigation()
 
 function App() {
   const route = useRoute()
-  const writing = ['entry', 'editEntry', 'startClock', 'stop', 'checkpoint'].includes(route.screen)
+  const writing = ['entry', 'editEntry', 'addGame', 'startClock', 'stop', 'checkpoint'].includes(route.screen)
   return (
     <ToastProvider>
       <SessionWatch quiet={writing}>{renderScreen(route)}</SessionWatch>

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { CheckpointDraft, NewEntryDraft, StopDraft } from '../logic'
+import { emptyAddGame, type CheckpointDraft, type NewEntryDraft, type StopDraft } from '../logic'
 import { createDraftStore, type DraftStorage } from './drafts'
 
 function memoryStorage(): DraftStorage & { data: Map<string, string> } {
@@ -24,6 +24,17 @@ describe('draft store', () => {
     expect(reloaded.getNew()).toEqual(note)
     expect(reloaded.getEdit('e1')).toEqual(edit)
     expect(reloaded.getEdit('e2')).toBeNull()
+  })
+
+  it('keeps the Add Game form, also through a reload', () => {
+    const storage = memoryStorage()
+    const store = createDraftStore(() => storage)
+    expect(store.getAddGame()).toBeNull()
+    const typed = { ...emptyAddGame('upNext'), title: 'Tun' }
+    store.setAddGame(typed)
+    expect(createDraftStore(() => storage).getAddGame()).toEqual(typed)
+    store.setAddGame(null)
+    expect(storage.data.size).toBe(0)
   })
 
   it('null removes a draft from storage', () => {

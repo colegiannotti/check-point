@@ -20,6 +20,7 @@ export async function seedEverything(repos: Repos, clock: { time: string }, at: 
       tier: null,
       loggingStyle: null,
       endless: false,
+      platform: null,
     })
   const ff7 = await newGame('Final Fantasy VII', 'playing')
   const dropped = await newGame('Deleted Game', 'backlog')

@@ -9,7 +9,7 @@ import { createRepos } from './repo'
 
 const game = (title: string) => ({
   title, coverArtUrl: null, stage: 'backlog' as const, upNextPosition: null, releaseDate: null, dayOne: false,
-  completionGoal: 'none' as const, trophyProgressPercent: null, missableNotes: '', reviewText: '', tier: null, loggingStyle: null, endless: false,
+  completionGoal: 'none' as const, trophyProgressPercent: null, missableNotes: '', reviewText: '', tier: null, loggingStyle: null, endless: false, platform: null,
 })
 function memoryStorage(): DraftStorage {
   const map = new Map<string, string>()

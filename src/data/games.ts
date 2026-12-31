@@ -1,5 +1,6 @@
-// Stage moves: the stage rules (src/logic/stages.ts) applied to the database.
-// Reached as repos.games.startPlaying / finish / drop / shelve / moveTo /
+// Adding a game, and stage moves: the rules in src/logic (addGame.ts,
+// stages.ts) applied to the database.
+// Reached as repos.games.add / undoAdd / startPlaying / finish / drop / shelve / moveTo /
 // placeInQueue / undoMove, next to the standard calls.
 //
 // Each move is one transaction, so a game can't be finished with its session
@@ -11,9 +12,11 @@ import {
   planPlaceInQueue,
   planPlay,
   planShelve,
+  sameTitleText,
   type Game,
   type Id,
   type LifecycleStage,
+  type NewGameInput,
   type Playthrough,
   type PlaythroughOutcome,
   type Resume,
@@ -21,7 +24,7 @@ import {
   type ShelfStage,
   type Timestamp,
 } from '../logic'
-import { DataIntegrityError, RecordNotFoundError } from './errors'
+import { DataIntegrityError, RecordNotFoundError, SameTitleError } from './errors'
 import type { ClockReadingsRepo } from './clockReadings'
 import type { Repo } from './repo'
 import type { SessionCommands } from './sessions'
@@ -42,6 +45,14 @@ export interface StageMove {
 }
 
 export interface GameCommands {
+  /**
+   * Adds a game by hand. Up next puts it at the end of the queue; playing opens
+   * a playthrough, as Start playing does. A title I already have is refused
+   * with SameTitleError until `confirmed`.
+   */
+  add(input: NewGameInput, options?: { confirmed?: boolean }): Promise<{ gameId: Id }>
+  /** Removes a game just added. Refused once something is logged on it. */
+  undoAdd(id: Id): Promise<void>
   /**
    * The game moves to playing and leaves the up-next queue. It goes on with its
    * open playthrough, or a new one opens now, which makes the game current.
@@ -127,7 +138,57 @@ export function createGameCommands(deps: Deps): GameCommands {
     })
   }
 
+  /** Sessions, clock times or notes on this playthrough? */
+  async function loggedOn(runId: Id): Promise<boolean> {
+    const logged = await Promise.all([
+      sessions.listBy('playthroughId', runId),
+      clockReadings.listBy('playthroughId', runId),
+      logEntries.listBy('playthroughId', runId),
+    ])
+    return logged.some((records) => records.length > 0)
+  }
+
   const commands: GameCommands = {
+    add({ title, platform, stage, releaseDate, endless }, { confirmed = false } = {}) {
+      return inTransaction(async () => {
+        const doubt = sameTitleText(await games.list(), title)
+        if (doubt !== null && !confirmed) throw new SameTitleError(doubt)
+        const moves = stage === 'upNext' || stage === 'playing'
+        const { id } = await games.create({
+          title: title.trim(),
+          platform,
+          // From here the stage rules take over, so a new game queues or starts like any other.
+          stage: moves ? 'backlog' : stage,
+          releaseDate,
+          endless,
+          coverArtUrl: null,
+          upNextPosition: null,
+          dayOne: false,
+          completionGoal: 'none',
+          trophyProgressPercent: null,
+          missableNotes: '',
+          reviewText: '',
+          tier: null,
+          loggingStyle: null,
+        })
+        if (moves) await commands.moveTo(id, stage)
+        return { gameId: id }
+      })
+    },
+
+    undoAdd(id) {
+      return inTransaction(async () => {
+        const game = await getLive(id)
+        const runs = await playthroughs.listBy('gameId', id)
+        const onRuns = await Promise.all(runs.map((p) => loggedOn(p.id)))
+        // Deleting the game would take these with it.
+        if (onRuns.includes(true) || (await logEntries.listBy('gameId', id)).length > 0) {
+          throw new DataIntegrityError(`games: you've logged something on "${game.title}" since, so adding it can't be undone`)
+        }
+        await games.softDelete(id)
+      })
+    },
+
     startPlaying(id, resume) {
       return inTransaction(async () => {
         const game = await getLive(id)
@@ -203,12 +264,7 @@ export function createGameCommands(deps: Deps): GameCommands {
         const runId = move.newPlaythroughId
         if (runId !== null) {
           // Deleting the playthrough would take these with it.
-          const logged = await Promise.all([
-            sessions.listBy('playthroughId', runId),
-            clockReadings.listBy('playthroughId', runId),
-            logEntries.listBy('playthroughId', runId),
-          ])
-          if (logged.some((records) => records.length > 0)) {
+          if (await loggedOn(runId)) {
             throw new DataIntegrityError(`games: you've logged something on "${game.title}" since, so this move can't be undone`)
           }
           await playthroughs.softDelete(runId)

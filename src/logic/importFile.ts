@@ -18,6 +18,7 @@
 // either (e.g. trophy % between 0 and 100). Anything the app itself can save
 // must import again, or a real backup could be refused.
 
+import { isCalendarDate } from './calendarDate'
 import { isClockMinutes } from './clockRule'
 import {
   EXPORT_FORMAT,
@@ -97,6 +98,11 @@ export const IMPORT_MIGRATIONS: Readonly<Record<number, (tables: RawTables) => R
     ...tables,
     games: (tables.games ?? []).map((g) => ({ endless: false, ...g })),
   }),
+  // v6 → v7 (P4a.4): games gain platform, which only playthroughs had = null.
+  6: (tables) => ({
+    ...tables,
+    games: (tables.games ?? []).map((g) => ({ platform: null, ...g })),
+  }),
 }
 
 // ---------------------------------------------------------------------------
@@ -110,7 +116,6 @@ interface FieldRule {
 }
 
 const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/
-const CALENDAR_DATE = /^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$/
 
 /** Exactly the shape toISOString() writes, and a real moment (no Feb 30). */
 function isTimestamp(value: unknown): boolean {
@@ -132,7 +137,7 @@ const clockMinutes: FieldRule = {
 }
 const boolean: FieldRule = { ok: (v) => typeof v === 'boolean', expected: 'true or false' }
 const calendarDate: FieldRule = {
-  ok: (v) => typeof v === 'string' && CALENDAR_DATE.test(v),
+  ok: (v) => typeof v === 'string' && isCalendarDate(v),
   expected: 'a date like 2027, 2027-09 or 2027-09-14',
 }
 
@@ -167,6 +172,7 @@ const FIELD_RULES = {
     tier: orNull(oneOf(TIERS)),
     loggingStyle: orNull(oneOf(LOGGING_STYLES)),
     endless: boolean,
+    platform: orNull(text),
   },
   playthroughs: {
     ...BASE_FIELDS,

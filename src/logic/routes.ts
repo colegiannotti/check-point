@@ -10,15 +10,18 @@
 // that game's notes, and '#/start/<session id>'
 // and '#/stop/<session id>' are the screens after Start and End.
 // '#/checkpoint/<playthrough id>' logs a game once I've stopped.
+// '#/add-game' starts on Backlog, '#/add-game/up-next' (from Home) on Up next.
 
+import type { AddStage } from './addGame'
 import type { Id } from './types'
 
-export const SCREENS = ['home', 'library', 'entry', 'settings', 'addGame', 'achievements'] as const
+export const SCREENS = ['home', 'library', 'entry', 'settings', 'achievements'] as const
 export type Screen = (typeof SCREENS)[number]
 
-/** The screens above need nothing but their name; the others also need a record's id. */
+/** The screens above need nothing but their name; the others also need a record's id, or a stage to start on. */
 export type Route =
   | { screen: Screen }
+  | { screen: 'addGame'; stage: Extract<AddStage, 'backlog' | 'upNext'> }
   | { screen: 'editEntry'; entryId: Id }
   | { screen: 'notes'; gameId: Id }
   | { screen: 'startClock' | 'stop'; sessionId: Id }
@@ -29,7 +32,6 @@ const PATHS: Record<Screen, string> = {
   library: 'library',
   entry: 'entry',
   settings: 'settings',
-  addGame: 'add-game',
   achievements: 'achievements',
 }
 
@@ -43,12 +45,15 @@ export function parseRoute(hash: string): Route {
     if (kind.toLowerCase() === 'checkpoint') return { screen: 'checkpoint', playthroughId: id }
     return { screen: kind.toLowerCase() === 'stop' ? 'stop' : 'startClock', sessionId: id }
   }
+  if (path.toLowerCase() === 'add-game') return { screen: 'addGame', stage: 'backlog' }
+  if (path.toLowerCase() === 'add-game/up-next') return { screen: 'addGame', stage: 'upNext' }
   const screen = SCREENS.find((s) => PATHS[s] === path.toLowerCase())
   return { screen: screen ?? 'home' }
 }
 
 /** Writes a route as a location hash, for links and navigation. */
 export function routeHash(route: Route): string {
+  if (route.screen === 'addGame') return route.stage === 'upNext' ? '#/add-game/up-next' : '#/add-game'
   if (route.screen === 'editEntry') return `#/${PATHS.entry}/${route.entryId}`
   if (route.screen === 'notes') return `#/notes/${route.gameId}`
   if (route.screen === 'startClock') return `#/start/${route.sessionId}`

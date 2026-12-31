@@ -31,6 +31,7 @@ function game(id: string, extra: Partial<Game> = {}): Game {
     tier: null,
     loggingStyle: null,
     endless: false,
+    platform: null,
     ...extra,
   }
 }

@@ -23,7 +23,7 @@ import type {
 } from '../logic'
 
 /** Current schema version. Bump EXPORT_SCHEMA_VERSION (src/logic/exportImport.ts) with it; a test checks they match. */
-export const DB_VERSION = 6
+export const DB_VERSION = 7
 
 /** Default database name. Tests pass a unique name so each gets an empty database. */
 export const DB_NAME = 'checkpoint'
@@ -142,6 +142,18 @@ export class CheckpointDB extends Dexie {
           .toCollection()
           .modify((game: Record<string, unknown>) => {
             if (game.endless === undefined) game.endless = false
+          }),
+      )
+    // v7 (P4a.4): games gain platform. Only playthroughs had one before, and
+    // those keep theirs. No index changes.
+    this.version(7)
+      .stores(SCHEMA_V1)
+      .upgrade((tx) =>
+        tx
+          .table('games')
+          .toCollection()
+          .modify((game: Record<string, unknown>) => {
+            if (game.platform === undefined) game.platform = null
           }),
       )
   }

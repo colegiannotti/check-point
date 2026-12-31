@@ -15,7 +15,7 @@
 // The clock and ID generator are passed in (RepoOptions), so tests can use a
 // fake clock and get the same timestamps on every run.
 
-import type { BaseRecord, Id, Timestamp } from '../logic'
+import { gameTitleProblem, isCalendarDate, type BaseRecord, type Id, type Timestamp } from '../logic'
 import type { CheckpointDB, TableName, TableRecords } from './db'
 import { createCheckpointCommands, type CheckpointCommands } from './checkpoints'
 import { createClockReadingsRepo, type ClockReadingsRepo } from './clockReadings'
@@ -92,7 +92,7 @@ export type Repos = { [T in Exclude<RecordTable, 'clockReadings'>]: Repo<T> } & 
   settings: SettingsRepo
   /** Logging a game only when I stop (checkpoints.ts). Not a table: it saves notes, clock times and sessions. */
   checkpoints: CheckpointCommands
-  /** The standard calls plus the stage moves (games.ts). */
+  /** The standard calls plus adding by hand and the stage moves (games.ts). */
   games: Repo<'games'> & GameCommands
   /** The standard calls plus start/end/confirmStillPlaying/autoCloseOverdue (sessions.ts). */
   sessions: Repo<'sessions'> & SessionCommands
@@ -266,7 +266,18 @@ export function createRepos(db: CheckpointDB, options: RepoOptions = {}): Repos 
       if (endedAt === null && record.deletedAt === null) await checkOneOpenSession(record.id)
     }
 
-    // 4. At most one live score per game + subcategory.
+    // 4. Games: a readable title and a real release date. Only what this write
+    //    changes, so a game from an older backup can still be edited.
+    if (name === 'games') {
+      const { title, releaseDate } = record as unknown as { title: string; releaseDate: string | null }
+      const titleProblem = title === previous?.title ? null : gameTitleProblem(title)
+      if (titleProblem !== null) throw new DataIntegrityError(`games: ${titleProblem}`)
+      if (releaseDate !== null && releaseDate !== previous?.releaseDate && !isCalendarDate(releaseDate)) {
+        throw new DataIntegrityError(`games: ${releaseDate} isn't a date`)
+      }
+    }
+
+    // 5. At most one live score per game + subcategory.
     if (name === 'rubricScores') {
       const sameGame = await table('rubricScores').where('gameId').equals(record.gameId as Id).toArray()
       const duplicate = sameGame.find(

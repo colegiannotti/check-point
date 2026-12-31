@@ -3,7 +3,7 @@ import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { currentGameId, type LifecycleStage } from '../logic'
 import { CheckpointDB } from './db'
-import { DataIntegrityError, RecordNotFoundError } from './errors'
+import { DataIntegrityError, RecordNotFoundError, SameTitleError } from './errors'
 import { createRepos, type Repos } from './repo'
 
 const T0 = '2026-12-15T10:00:00.000Z'
@@ -40,6 +40,7 @@ function newGame(title: string, stage: LifecycleStage, upNextPosition: number | 
     tier: null,
     loggingStyle: null,
     endless: false,
+    platform: null,
   })
 }
 
@@ -283,5 +284,70 @@ describe('repos.games.undoMove', () => {
     expect((await repos.sessions.get(sessionId))?.endedAt).not.toBeNull()
     expect((await repos.sessions.get(newer.id))?.endedAt).toBeNull()
     expect((await repos.settings.get()).pinnedGameId).toBe(other.id)
+  })
+})
+
+describe('repos.games.add', () => {
+  const tunic = { title: 'Tunic', platform: null, stage: 'backlog', releaseDate: null, endless: false } as const
+
+  it('saves a game with only a title', async () => {
+    const { gameId } = await repos.games.add(tunic)
+    expect(await repos.games.get(gameId)).toMatchObject({ ...tunic, upNextPosition: null, coverArtUrl: null, loggingStyle: null, tier: null })
+    expect(await repos.playthroughs.list()).toEqual([])
+  })
+
+  it('saves every field, trimmed', async () => {
+    const full = { title: ' Silksong ', platform: 'PS5', stage: 'watchlist', releaseDate: '2027-09', endless: true } as const
+    const { gameId } = await repos.games.add(full)
+    expect(await repos.games.get(gameId)).toMatchObject({ ...full, title: 'Silksong' })
+  })
+
+  it('up next: joins the end of the queue', async () => {
+    await newGame('First', 'upNext', 1)
+    const { gameId } = await repos.games.add({ ...tunic, stage: 'upNext' })
+    expect((await repos.games.get(gameId))?.upNextPosition).toBe(2)
+  })
+
+  it('playing: opens a playthrough on its platform, which makes it current', async () => {
+    const { gameId } = await repos.games.add({ ...tunic, platform: 'PS5', stage: 'playing' })
+    expect(await repos.playthroughs.list()).toMatchObject([{ gameId, platform: 'PS5', startedAt: T0, endedAt: null }])
+    expect(currentGameId(await loadAll())).toBe(gameId)
+  })
+
+  it('a title I already have needs a yes, and writes nothing without it', async () => {
+    await repos.games.add(tunic)
+    await expect(repos.games.add({ ...tunic, title: 'TUNIC' })).rejects.toThrow(SameTitleError)
+    await expect(repos.games.add({ ...tunic, title: 'TUNIC' })).rejects.toThrow(/already in your library/)
+    expect(await repos.games.list()).toHaveLength(1)
+    await repos.games.add({ ...tunic, title: 'TUNIC' }, { confirmed: true })
+    expect(await repos.games.list()).toHaveLength(2)
+  })
+
+  it('refuses an empty title and a date that does not exist, also on an edit', async () => {
+    await expect(repos.games.add({ ...tunic, title: '  ' })).rejects.toThrow(/title/)
+    await expect(repos.games.add({ ...tunic, releaseDate: '2027-02-30' })).rejects.toThrow(/2027-02-30/)
+    expect(await repos.games.list()).toEqual([])
+    const { gameId } = await repos.games.add(tunic)
+    await expect(repos.games.update(gameId, { title: '' })).rejects.toThrow(DataIntegrityError)
+    await expect(repos.games.update(gameId, { releaseDate: '2027-13' })).rejects.toThrow(DataIntegrityError)
+  })
+
+  it('undoAdd removes the game with the playthrough it opened', async () => {
+    const { gameId } = await repos.games.add({ ...tunic, stage: 'playing' })
+    await repos.games.undoAdd(gameId)
+    expect(await repos.games.list()).toEqual([])
+    expect(await repos.playthroughs.list()).toEqual([])
+  })
+
+  it('undoAdd refuses once something is logged on the game', async () => {
+    const { gameId } = await repos.games.add(tunic)
+    await repos.logEntries.create({ gameId, playthroughId: null, sessionId: null, loggedAt: T0, text: 'Looks great', type: null, doneAt: null })
+    await expect(repos.games.undoAdd(gameId)).rejects.toThrow(/logged/)
+    expect(await repos.games.list()).toHaveLength(1)
+
+    const playing = await repos.games.add({ ...tunic, title: 'Hades', stage: 'playing' })
+    const run = (await repos.playthroughs.listBy('gameId', playing.gameId))[0]
+    await repos.sessions.start(run.id)
+    await expect(repos.games.undoAdd(playing.gameId)).rejects.toThrow(/logged/)
   })
 })

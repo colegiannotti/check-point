@@ -23,6 +23,7 @@ function game(stage: LifecycleStage, extra: Partial<Game> = {}): Game {
     tier: null,
     loggingStyle: null,
     endless: false,
+    platform: null,
     ...extra,
   }
 }
@@ -218,5 +219,12 @@ describe('planPlaceInQueue', () => {
 
   it('refuses a game that is not up next', () => {
     expect(() => planPlaceInQueue([...q(1), game('backlog')], 'g', 0)).toThrow(/up next/)
+  })
+})
+
+describe('platform of a new playthrough', () => {
+  it('is the one planned on the game; an open one keeps its own', () => {
+    expect(planPlay(game('backlog', { platform: 'PS5' }), [], NOW).newPlaythrough?.platform).toBe('PS5')
+    expect(planPlay(game('backlog'), [], NOW).newPlaythrough?.platform).toBeNull()
   })
 })

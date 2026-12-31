@@ -37,7 +37,7 @@ describe('EmptyHomeCard', () => {
   it('with an empty queue, offers Add a game linking to the Add Game screen', () => {
     render(<EmptyHomeCard state={{ kind: 'addGame' }} onStartPlaying={() => {}} />)
     expect(screen.queryByRole('button', { name: 'Start playing' })).toBeNull()
-    expect(screen.getByRole('link', { name: 'Add a game' }).getAttribute('href')).toBe('#/add-game')
+    expect(screen.getByRole('link', { name: 'Add a game' }).getAttribute('href')).toBe('#/add-game/up-next')
   })
 
   it('shows an error message when starting failed', () => {

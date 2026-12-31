@@ -39,6 +39,7 @@ const game = (id: string, title: string, deletedAt: string | null = null): Game 
   tier: null,
   loggingStyle: null,
   endless: false,
+  platform: null,
 })
 const session = (id: string, deletedAt: string | null = null): Session => ({
   ...base,

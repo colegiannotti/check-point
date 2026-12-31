@@ -30,6 +30,7 @@ const game = (id: string, extra: Partial<Game> = {}): Game => ({
   tier: null,
   loggingStyle: null,
   endless: false,
+  platform: null,
   ...extra,
 })
 const playthrough = (id: string, gameId: string): Playthrough => ({
@@ -371,6 +372,26 @@ describe('migrations', () => {
       editedText((f) => Object.assign(f.tables.games[0], { endless, stage: 'onBreak' }))
     expect(parseImport(edited(true)).tables.games[0]).toMatchObject({ endless: true, stage: 'onBreak' })
     expect(problemsOf(edited('yes'))).toEqual([expect.stringMatching(/endless must be true or false/)])
+  })
+
+  it('v6 → v7: no platform was known for a game; other fields untouched', () => {
+    const text = editedText((f) => {
+      f.schemaVersion = 6
+      for (const g of f.tables.games) delete g.platform
+    })
+    expect(parseImport(text).tables).toEqual(goodTables())
+  })
+
+  it('keeps the platform of a game, and refuses one that is not text', () => {
+    const edited = (platform: unknown) => editedText((f) => Object.assign(f.tables.games[0], { platform }))
+    expect(parseImport(edited('PS5')).tables.games[0].platform).toBe('PS5')
+    expect(problemsOf(edited(5))).toEqual([expect.stringMatching(/platform must be text, or null/)])
+  })
+
+  it('refuses a release date that is not on the calendar', () => {
+    const edited = (releaseDate: string) => editedText((f) => Object.assign(f.tables.games[0], { releaseDate }))
+    expect(parseImport(edited('2028-02-29')).tables.games[0].releaseDate).toBe('2028-02-29')
+    expect(problemsOf(edited('2027-02-30'))).toEqual([expect.stringMatching(/releaseDate must be a date like/)])
   })
 
   it('a v2 file with a damaged autoClosed is refused, not guessed at', () => {

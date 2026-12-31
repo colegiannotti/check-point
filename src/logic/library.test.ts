@@ -22,6 +22,7 @@ function game(title: string, stage: LifecycleStage, extra: Partial<Game> = {}): 
     tier: null,
     loggingStyle: null,
     endless: false,
+    platform: null,
     ...extra,
   }
 }
@@ -202,4 +203,13 @@ describe('reordering Up next', () => {
   it('needs two games', () => {
     expect(reorderable(input([game('Hades', 'upNext')]))).toEqual([])
   })
+})
+
+it('shows the platform I planned until there is one I played on', () => {
+  const planned = game('Tunic', 'backlog', { platform: 'PC' })
+  const details = (playthroughs: Playthrough[]) =>
+    libraryView({ games: [planned], playthroughs, sessions: [], clockReadings: [], pinnedGameId: null }, { filter: 'all', search: '' }, NOW)
+      .groups[0].rows[0].details
+  expect(details([])).toBe('PC')
+  expect(details([run('p', 'Tunic')])).toBe('PS5')
 })

@@ -45,6 +45,7 @@ async function seedGame(title: string, stage: 'playing' | 'watchlist' = 'playing
     tier: null,
     loggingStyle: null,
     endless: false,
+    platform: null,
   })
   const playthrough = withPlaythrough
     ? await repos.playthroughs.create({
