@@ -9,6 +9,7 @@
 
 import {
   SETTINGS_ID,
+  canPin,
   sessionMaxProblem,
   settingsProblems,
   withDefaults,
@@ -48,7 +49,7 @@ export function createSettingsRepo(db: CheckpointDB, now: () => Timestamp): Sett
         const existing = await db.settings.get(SETTINGS_ID)
         const current = withDefaults(existing)
 
-        // A new pin must point at a live game. An unchanged pin is left alone even
+        // A new pin must point at a live game that hasn't ended. An unchanged pin is left alone even
         // if its game was deleted since (the current-game rule ignores it), so
         // changing another setting never fails because of an old pin.
         const pin = changes.pinnedGameId
@@ -56,6 +57,9 @@ export function createSettingsRepo(db: CheckpointDB, now: () => Timestamp): Sett
           const game = await db.games.get(pin)
           if (!game || game.deletedAt !== null) {
             throw new DataIntegrityError(`settings.pinnedGameId: games ${pin} doesn't exist or is deleted`)
+          }
+          if (!canPin(game)) {
+            throw new DataIntegrityError(`settings.pinnedGameId: "${game.title}" has ended, so it can't be pinned`)
           }
         }
 

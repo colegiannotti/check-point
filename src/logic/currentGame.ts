@@ -37,6 +37,11 @@ export interface CurrentGameInput {
 /** Stages in which a pin no longer counts: the pin lasts until the game ends. */
 const PIN_ENDING_STAGES: ReadonlySet<Game['stage']> = new Set(['finished', 'dropped'])
 
+/** Whether a pin on this game counts. */
+export function canPin(game: Pick<Game, 'stage' | 'deletedAt'>): boolean {
+  return game.deletedAt === null && !PIN_ENDING_STAGES.has(game.stage)
+}
+
 /** Which game is current, or null for the empty state. */
 export function currentGameId(input: CurrentGameInput): Id | null {
   const liveGames = input.games.filter((g) => g.deletedAt === null)
@@ -44,7 +49,7 @@ export function currentGameId(input: CurrentGameInput): Id | null {
   // Step 1: pin.
   if (input.pinnedGameId !== null) {
     const pinned = liveGames.find((g) => g.id === input.pinnedGameId)
-    if (pinned && !PIN_ENDING_STAGES.has(pinned.stage)) return pinned.id
+    if (pinned && canPin(pinned)) return pinned.id
   }
 
   // Step 2: latest activity among playing games.

@@ -1,10 +1,13 @@
 import type { ReactNode } from 'react'
 import { routeHash } from '../logic'
 import { goBack } from './navigation'
+import { TabBar, type Tab } from './TabBar'
 import './Shell.css'
 
 type Props = {
-  /** Sub-screens get a back arrow and their title; Home gets the app name and the gear. */
+  /** A main screen: it gets the gear and the tab bar. The others get a back arrow, and no tabs beside a form. */
+  tab?: Tab
+  /** Left out on Home, which shows the app name. */
   title?: string
   /** A text button opposite the back arrow (Undo). */
   action?: { label: string; onClick: () => void; disabled?: boolean }
@@ -13,20 +16,24 @@ type Props = {
   bottomBar?: ReactNode
 }
 
-export function Shell({ title, action, children, bottomBar }: Props) {
-  const isHome = title === undefined
+export function Shell({ tab, title, action, children, bottomBar }: Props) {
+  const isMain = tab !== undefined
   return (
     <div className="shell">
       <header className="shell-bar">
-        {isHome ? (
-          <span className="shell-brand">Checkpoint</span>
+        {isMain ? (
+          title === undefined ? (
+            <span className="shell-brand">Checkpoint</span>
+          ) : (
+            <h1 className="shell-brand">{title}</h1>
+          )
         ) : (
           <button type="button" className="shell-icon-btn" onClick={goBack} aria-label="Back">
             <BackIcon />
           </button>
         )}
-        {!isHome && <h1 className="shell-title">{title}</h1>}
-        {isHome ? (
+        {!isMain && <h1 className="shell-title">{title}</h1>}
+        {isMain ? (
           <a className="shell-icon-btn" href={routeHash({ screen: 'settings' })} aria-label="Settings">
             <GearIcon />
           </a>
@@ -39,7 +46,12 @@ export function Shell({ title, action, children, bottomBar }: Props) {
         )}
       </header>
       <main className="shell-main">{children}</main>
-      {bottomBar !== undefined && <div className="shell-bottom">{bottomBar}</div>}
+      {(bottomBar !== undefined || isMain) && (
+        <div className="shell-bottom">
+          {bottomBar}
+          {isMain && <TabBar current={tab} />}
+        </div>
+      )}
     </div>
   )
 }

@@ -101,6 +101,29 @@
   padding-bottom: calc(env(safe-area-inset-bottom) + var(--space-6));
 }
 
+/* The tabs, below Home's buttons. The bar's own padding is above them. */
+.tab-bar {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  touch-action: manipulation;
+}
+
+.tab[aria-current] {
+  color: var(--primary-strong);
+  font-weight: var(--weight-semibold);
+}
+
 /*
  * Stays on screen while .shell-main scrolls behind it. Sticky, not fixed: it
  * keeps its own space in the page, so the end of the content is never hidden
@@ -114,4 +137,13 @@
   padding: var(--space-3) var(--space-4) calc(env(safe-area-inset-bottom) + var(--space-2));
   background: var(--bg);
   border-top: 1px solid var(--line);
+}
+
+/* With tabs last, the space around them comes from the tabs. */
+.shell-bottom:has(.tab-bar) {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.shell-bottom:has(.tab-bar:first-child) {
+  padding-top: var(--space-1);
 }

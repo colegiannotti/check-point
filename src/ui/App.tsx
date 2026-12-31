@@ -5,6 +5,7 @@ import { CheckpointScreen } from './screens/CheckpointScreen'
 import { EditEntryScreen } from './screens/EditEntryScreen'
 import { EntryScreen } from './screens/EntryScreen'
 import { HomeScreen } from './screens/HomeScreen'
+import { LibraryScreen } from './screens/LibraryScreen'
 import { NotesScreen } from './screens/NotesScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
 import { StartClockScreen } from './screens/StartClockScreen'
@@ -19,6 +20,7 @@ import './theme.css'
 // src/logic/routes.ts a compile error here until it has a component.
 const SCREEN_COMPONENTS: Record<Screen, () => React.JSX.Element> = {
   home: HomeScreen,
+  library: LibraryScreen,
   entry: EntryScreen,
   settings: SettingsScreen,
   addGame: AddGameScreen,

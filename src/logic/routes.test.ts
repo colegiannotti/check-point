@@ -10,6 +10,7 @@ describe('parseRoute', () => {
 
   it('reads the other screens', () => {
     expect(parseRoute('#/entry')).toEqual({ screen: 'entry' })
+    expect(parseRoute('#/library')).toEqual({ screen: 'library' })
     expect(parseRoute('#/settings')).toEqual({ screen: 'settings' })
     expect(parseRoute('#/add-game')).toEqual({ screen: 'addGame' })
     expect(parseRoute('#/achievements')).toEqual({ screen: 'achievements' })

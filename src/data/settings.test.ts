@@ -114,6 +114,14 @@ describe('settings.update', () => {
     expect((await repos.settings.get()).loggingStyle).toBe('onStop')
   })
 
+  it('refuses to pin a game that has ended', async () => {
+    const game = await repos.games.create(gameInput)
+    for (const stage of ['finished', 'dropped'] as const) {
+      await repos.games.update(game.id, { stage })
+      await expect(repos.settings.update({ pinnedGameId: game.id })).rejects.toThrow(DataIntegrityError)
+    }
+  })
+
   it('refuses a pin to a game that does not exist', async () => {
     await expect(repos.settings.update({ pinnedGameId: 'no-such-game' })).rejects.toThrow(DataIntegrityError)
     expect(await db.settings.count()).toBe(0)

@@ -13,7 +13,7 @@
 
 import type { Id } from './types'
 
-export const SCREENS = ['home', 'entry', 'settings', 'addGame', 'achievements'] as const
+export const SCREENS = ['home', 'library', 'entry', 'settings', 'addGame', 'achievements'] as const
 export type Screen = (typeof SCREENS)[number]
 
 /** The screens above need nothing but their name; the others also need a record's id. */
@@ -26,6 +26,7 @@ export type Route =
 
 const PATHS: Record<Screen, string> = {
   home: '',
+  library: 'library',
   entry: 'entry',
   settings: 'settings',
   addGame: 'add-game',

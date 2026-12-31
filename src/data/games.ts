@@ -1,6 +1,6 @@
 // Stage moves: the stage rules (src/logic/stages.ts) applied to the database.
-// Reached as repos.games.startPlaying / finish / drop / shelve / placeInQueue /
-// undoMove, next to the standard calls.
+// Reached as repos.games.startPlaying / finish / drop / shelve / moveTo /
+// placeInQueue / undoMove, next to the standard calls.
 //
 // Each move is one transaction, so a game can't be finished with its session
 // still running. Each returns a StageMove: how things were, for its Undo.
@@ -54,6 +54,8 @@ export interface GameCommands {
   drop(id: Id): Promise<StageMove>
   /** To a break, the end of the queue, the backlog or the watchlist. The playthrough stays open. */
   shelve(id: Id, to: ShelfStage): Promise<StageMove>
+  /** Any of the above, picked by the stage it goes to: for a screen that lists the moves. */
+  moveTo(id: Id, to: LifecycleStage, resume?: Resume): Promise<StageMove>
   /** Puts a queued game at a place in the queue (0 = first). */
   placeInQueue(id: Id, index: number): Promise<void>
   /**
@@ -125,7 +127,7 @@ export function createGameCommands(deps: Deps): GameCommands {
     })
   }
 
-  return {
+  const commands: GameCommands = {
     startPlaying(id, resume) {
       return inTransaction(async () => {
         const game = await getLive(id)
@@ -169,6 +171,18 @@ export function createGameCommands(deps: Deps): GameCommands {
           ...stopped,
         }
       })
+    },
+
+    moveTo(id, to, resume) {
+      switch (to) {
+        case 'playing':
+          return commands.startPlaying(id, resume)
+        case 'finished':
+        case 'dropped':
+          return end(id, to)
+        default:
+          return commands.shelve(id, to)
+      }
     },
 
     placeInQueue(id, index) {
@@ -222,4 +236,5 @@ export function createGameCommands(deps: Deps): GameCommands {
       })
     },
   }
+  return commands
 }
