@@ -19,6 +19,11 @@ Session handoff notes. Claude starts each session with no memory of the last one
 
 ---
 
+## 2026-12-31 — P4a.2: Library screen
+**Done:** `src/logic/library.ts` (groups, filters, search, the menu), `canPin` in `currentGame.ts` (now also enforced by `repos.settings.update`), `repos.games.moveTo`. `LibraryScreen` (`#/library`) with `GameMenu`; `ResumeQuestion` there and on Home's Start playing. `TabBar` in the shell, on Home and Library only. `useLongPress` is back from before P2.16, for the pin. No schema change. SPEC updated. Logic and data tests seen failing first; the screen tests were written with the screen. Browser check (Chromium, touch) at 393×852 and 375×667, with the sample data and with 52 games. Screenshots: `docs/screenshots/p4a.2-*.png`. P4a.2 checked off.
+**Broke / learned:** nothing. Not tried on an iPhone yet: 👤 hold a game (it should pin, with no text selected), and mark Balatro and Rocket League Endless.
+**Next:** P4a.3 (Up-next reorder; check iOS touch support for dragging first).
+
 ## 2026-12-30 — P4a.1: Lifecycle logic and endless games
 **Done:** stage On break and `endless` on games: Dexie version 6, export version 6, import migration. `src/logic/stages.ts` (was `startPlaying.ts`) holds the table of allowed moves and what each one changes; `repos.games` has `startPlaying`, `finish`, `drop`, `shelve`, `placeInQueue` and `undoMove`. Dropped reads "Retired" on an endless game. New tests seen failing first. No screens. PLAN.md: Phase 4a now stands before Phase 3, with the reason. SPEC updated (Lifecycle rules). P4a.1 checked off.
 **Broke / learned:** Home's Start playing refuses a queued game whose last run was dropped, because it can't ask "continue or start over" yet. Nothing in the app can queue such a game before P4a.2, which adds the question. A backup made from now on doesn't open in an older copy of the app.

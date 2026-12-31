@@ -999,3 +999,169 @@
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
+
+/* Library (P4a.2). Look: docs/design/figma/library.jpg */
+.library {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* One line that scrolls sideways, out to the screen's edges. */
+.library-filters {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0 calc(-1 * var(--space-4));
+  padding: 0 var(--space-4);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.library-filter {
+  flex: none;
+  min-height: var(--tap);
+  padding: 0 var(--space-4);
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.library-filter[aria-pressed='true'] {
+  border-color: var(--primary);
+  background: var(--primary-glow);
+  color: var(--text);
+}
+
+.library-count {
+  margin-left: var(--space-1);
+  font-size: var(--text-sm);
+  opacity: 0.75;
+}
+
+.library-heading {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.library-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.library-list li {
+  border-bottom: 1px solid var(--line);
+}
+
+/* Held to pin it, so no text selection and no iOS preview on a hold. */
+.library-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3) 0;
+  border: none;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.library-row:active {
+  opacity: 0.6;
+}
+
+.library-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.library-title {
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.library-details {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.library-tag {
+  flex: none;
+  padding: 2px var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.library-pinned {
+  border-color: var(--primary);
+  color: var(--primary-strong);
+}
+
+/* The menu on a game */
+.game-menu-moves {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.game-menu-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--tap);
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.game-menu-hint {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.switch {
+  flex: none;
+  width: 51px;
+  height: 31px;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  transition: background var(--fast) var(--ease);
+}
+
+.switch::before {
+  content: '';
+  display: block;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  background: var(--text);
+  transition: transform var(--fast) var(--ease);
+}
+
+[aria-checked='true'] > .switch {
+  background: var(--primary);
+}
+
+[aria-checked='true'] > .switch::before {
+  transform: translateX(20px);
+}

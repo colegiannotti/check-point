@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { getAppData } from '../../data'
-import { asksStartClock, currentGameId, homeDashboard, homeEmptyState, liveSession, openSessions, quickActions, routeHash, waitingCheckpoints, waitingNote, waitingSessions, waitingStops, type Id, type SessionAction } from '../../logic'
+import { asksStartClock, asksToContinue, currentGameId, homeDashboard, homeEmptyState, liveSession, openSessions, quickActions, routeHash, waitingCheckpoints, waitingNote, waitingSessions, waitingStops, type Id, type Resume, type SessionAction } from '../../logic'
 import { appAutoBackup } from '../autoBackup'
 import { useLiveData } from '../useLiveData'
 import { useCheckpointDrafts, useNewDraft, useStopDrafts } from '../useDrafts'
 import { useMinuteNow } from '../useMinuteNow'
+import { Sheet } from '../Sheet'
 import { Shell } from '../Shell'
 import { useTapGuard } from '../useTapGuard'
 import { useToast } from '../useToast'
@@ -15,6 +16,7 @@ import { EmptyHomeCard } from './EmptyHomeCard'
 import { ForgottenRow } from './ForgottenRow'
 import { loadHomeRecords, type HomeRecords } from './loadHomeRecords'
 import { QuickActionRow } from './QuickActionRow'
+import { ResumeQuestion } from './ResumeQuestion'
 import { SessionStrip } from './SessionStrip'
 import { UnsavedNote } from './UnsavedNote'
 import { UpdateRow } from './UpdateRow'
@@ -50,11 +52,20 @@ export function HomeScreen() {
   // Start playing saves, then the live query above swaps in the dashboard.
   const [starting, setStarting] = useState(false)
   const [startError, setStartError] = useState<string | null>(null)
-  async function startPlaying(gameId: Id) {
-    setStarting(true)
+  // A queued game I dropped before: which save? (P4a.2)
+  const [askingId, setAskingId] = useState<Id | null>(null)
+  const asking = data?.records.games.find((g) => g.id === askingId)
+  async function startPlaying(gameId: Id, resume?: Resume) {
     setStartError(null)
+    const game = data?.records.games.find((g) => g.id === gameId)
+    if (resume === undefined && data && game && asksToContinue(game, data.records.playthroughs)) {
+      setAskingId(gameId)
+      return
+    }
+    setStarting(true)
     try {
-      await repos.games.startPlaying(gameId)
+      await repos.games.startPlaying(gameId, resume)
+      setAskingId(null)
     } catch (error) {
       setStartError(`Couldn't start playing: ${(error as Error).message}`)
     } finally {
@@ -129,60 +140,76 @@ export function HomeScreen() {
   }
 
   return (
-    <Shell
-      bottomBar={
-        home && (
-          <>
-            {home.live && <SessionStrip live={home.live} />}
-            <QuickActionRow
-              actions={home.actions}
-              onSession={() => void tapSession(home.actions.session, data.records)}
-              busy={sessionBusy}
-              error={sessionError}
+    <>
+      <div className="screen-layer" inert={asking !== undefined}>
+        <Shell
+          tab="home"
+          bottomBar={
+            home && (
+              <>
+                {home.live && <SessionStrip live={home.live} />}
+                <QuickActionRow
+                  actions={home.actions}
+                  onSession={() => void tapSession(home.actions.session, data.records)}
+                  busy={sessionBusy}
+                  error={sessionError}
+                />
+              </>
+            )
+          }
+        >
+          {home !== undefined && waiting !== null && (
+            <UnsavedNote label="Unsaved note" title={waiting.title} text={waiting.text} href={routeHash({ screen: 'entry' })} />
+          )}
+          {stops.map((s) => (
+            <UnsavedNote
+              key={s.sessionId}
+              label={UNSAVED_LABEL[s.kind]}
+              title={s.title}
+              text={s.text}
+              href={routeHash({ screen: 'stop', sessionId: s.sessionId })}
             />
-          </>
-        )
-      }
-    >
-      {home !== undefined && waiting !== null && (
-        <UnsavedNote label="Unsaved note" title={waiting.title} text={waiting.text} href={routeHash({ screen: 'entry' })} />
+          ))}
+          {checkpoints.map((c) => (
+            <UnsavedNote
+              key={c.playthroughId}
+              label={UNSAVED_LABEL[c.kind]}
+              title={c.title}
+              text={c.text}
+              href={routeHash({ screen: 'checkpoint', playthroughId: c.playthroughId })}
+            />
+          ))}
+          {data !== undefined && forgotten.length > 0 && (
+            <ForgottenRow waiting={forgotten} now={data.readAt} onOpen={openWaiting} />
+          )}
+          {appAutoBackup !== null && now !== undefined && <AutoBackupRow backup={appAutoBackup} now={now} />}
+          <UpdateRow />
+          {home === undefined ? (
+            <p className="muted">Loading…</p>
+          ) : home.kind === 'dashboard' ? (
+            <DashboardCard dashboard={home.dashboard} onDone={(id) => void markDone(id)} />
+          ) : (
+            <EmptyHomeCard
+              state={home.empty}
+              onStartPlaying={(id) => void startPlaying(id)}
+              busy={starting}
+              error={startError}
+            />
+          )}
+        </Shell>
+      </div>
+      {asking !== undefined && (
+        <Sheet label="Continue your old save?" onClose={() => setAskingId(null)}>
+          <ResumeQuestion
+            title={asking.title}
+            onAnswer={(resume) => void startPlaying(asking.id, resume)}
+            onCancel={() => setAskingId(null)}
+            busy={starting}
+            error={startError}
+          />
+        </Sheet>
       )}
-      {stops.map((s) => (
-        <UnsavedNote
-          key={s.sessionId}
-          label={UNSAVED_LABEL[s.kind]}
-          title={s.title}
-          text={s.text}
-          href={routeHash({ screen: 'stop', sessionId: s.sessionId })}
-        />
-      ))}
-      {checkpoints.map((c) => (
-        <UnsavedNote
-          key={c.playthroughId}
-          label={UNSAVED_LABEL[c.kind]}
-          title={c.title}
-          text={c.text}
-          href={routeHash({ screen: 'checkpoint', playthroughId: c.playthroughId })}
-        />
-      ))}
-      {data !== undefined && forgotten.length > 0 && (
-        <ForgottenRow waiting={forgotten} now={data.readAt} onOpen={openWaiting} />
-      )}
-      {appAutoBackup !== null && now !== undefined && <AutoBackupRow backup={appAutoBackup} now={now} />}
-      <UpdateRow />
-      {home === undefined ? (
-        <p className="muted">Loading…</p>
-      ) : home.kind === 'dashboard' ? (
-        <DashboardCard dashboard={home.dashboard} onDone={(id) => void markDone(id)} />
-      ) : (
-        <EmptyHomeCard
-          state={home.empty}
-          onStartPlaying={(id) => void startPlaying(id)}
-          busy={starting}
-          error={startError}
-        />
-      )}
-    </Shell>
+    </>
   )
 }
 

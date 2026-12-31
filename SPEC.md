@@ -49,7 +49,7 @@ I currently track games in a phone spreadsheet, which is too slow for capturing 
 - **The back arrow goes back one step** in the history instead of adding one, or to Home when there is nothing to go back to.
 
 **Current game rule:**
-1. **Pin (provisional).** I can pin a game by hand (long-press it, or tap a pin icon). A pinned game is the current game, overriding step 2. The pin lasts until that game leaves "playing" (on break, back in the queue or backlog), is finished or dropped, or another game is pinned, which replaces it. Only one game can be pinned.
+1. **Pin (provisional).** I can pin a game by hand (hold it in the Library, or "Pin to Home" in its menu there). A pinned game is the current game, overriding step 2. The pin lasts until that game leaves "playing" (on break, back in the queue or backlog), is finished or dropped, or another game is pinned, which replaces it. Only one game can be pinned.
 2. **Latest activity.** With no pin, the current game is the game in "playing" with the most recent session or log entry. Several games can be in "playing" at once; this rule picks one without asking.
    - *Activity* means a playthrough starting, a session starting or ending, a clock reading, or a log entry (with or without a session). Playthrough start counts so that "Start playing" makes the game current before it has any sessions or notes. A "playing" game with no activity still qualifies, ranked last; ties go to the lowest game ID so the result is stable.
    - Deleted records are ignored. A session or clock reading whose playthrough is deleted is ignored; an entry whose session was deleted still counts on its own time.
@@ -188,13 +188,24 @@ Everything here is built. What's left of the review is in PLAN.md: the logging s
 | Checkpoint | For "Only when I stop": "What were you about to do?", the in-game clock or how long I played, Done. Opened by Checkpoint on Home. |
 | Your notes | All of one game's notes, newest first, each with its day, type and whether its step is done. Tapping one opens Edit Entry; going back returns to the same place in the list. Opened from Home. |
 | Edit Entry | One entry's text, type and session; delete with Undo. Opened by tapping an entry. |
-| Library | All games, filterable by lifecycle stage. Long-press a game to pin it as current. Move games between stages, reorder up next, Add Game (search a game database). |
+| Library | All games, grouped by stage, with filters and a title search. Tapping a game opens its menu: move it, Endless, pin. Holding a game pins it. Still to come: reorder up next (P4a.3), Add Game (P4a.4). See Library, below. |
 | Game Detail | One game's full history: stage, pin toggle, "No tier yet" badge, cover art, playtime (incl. estimated untracked), sessions, clock readings (add/edit), entries timeline grouped by session (entries with no session shown on their own), plan notes, review, rubric scoring, tier, trophy progress. |
 | Rankings | Finished games, and rated endless ones, by score or by tier. |
 | Rubric Editor | Manage categories, subcategories, point values. |
 | Release Tracker | Watchlist games by upcoming release date, with countdown and day-one flag. |
 | Settings | How I log and session limit (a list, saved when picked), Automatic backup, Export, Import with its confirm pop-up. |
 | Achievements | Current game's completion goal, progress, missable notes. Opened from Home and Game Detail. |
+
+**Moving between screens:** a tab bar (Home, Library) at the very bottom of those two screens; on Home it sits below the three buttons. Rankings and Releases join it when they exist. Every other screen has a back arrow and no tabs, so nothing sits next to a form to tap by mistake.
+
+### Library
+The rules are `src/logic/library.ts`.
+- **Order:** playing, on break, up next, backlog, watchlist, finished, dropped. Up next is in queue order, every other group goes by title.
+- **Filters:** All, then only the stages that have games, each with its count. **Endless** shows the endless games I could pick up again; retired ones are left out, and stand under Dropped with a "Retired" tag.
+- **Search:** by title, inside the chosen filter. It ignores capitals, accents and punctuation (the iPhone types a curly apostrophe).
+- **A row:** cover or letter, title, and what is known of platform, release year and playtime.
+- **The menu** offers only the moves the lifecycle rules allow. Moves and pins have Undo; the Endless switch is its own undo.
+- **Holding a pinned game** unpins it. A game that has ended can't be pinned.
 
 ### Home screen detail
 **Top half — dashboard for the current game:**
@@ -267,7 +278,7 @@ The row stays fixed at the bottom of the screen while the dashboard scrolls behi
 **Settings** — one record of app settings, always with the same fixed ID (a valid UUID) on every device, so a later sync sees one record instead of one per device
 - session max (minutes, default 240), pinned game ID (empty when nothing is pinned; provisional, see Current game rule), logging style (default: start and end)
 - Defaults are not saved on read: a fresh install reads the defaults without writing, and the first saved change creates the record. A field missing from a stored record reads as its default, so the app needs no migration for a new setting. The export file does, because import wants every field.
-- Session max is a whole number of minutes, at least 1. A new pin must point at a live game; a pin whose game was deleted later stays stored and is ignored by the current-game rule.
+- Session max is a whole number of minutes, at least 1. A new pin must point at a live game that hasn't ended (`canPin`); a pin whose game was deleted later stays stored and is ignored by the current-game rule.
 
 **Clock reading** — belongs to a playthrough; optionally belongs to a session
 - in-game time (stored as minutes), when it was taken, source (session start | session end | manual)
@@ -375,7 +386,6 @@ The row stays fixed at the bottom of the screen while the dashboard scrolls behi
 New questions from using the prototype go here.
 
 From the Figma mockup (2026-12-17); decide each when its task comes up:
-- **Bottom tab bar** (Home, Library, Rankings, Releases)? The mockup has one; the SPEC doesn't say how to move between screens. Decide at P4a.2, when there's a second main screen to go to.
 - **Plan notes with checkboxes** (mark one done)? Needs a new field on log entries, so a Dexie version + export migration. Decide at P4a.6/P4a.7.
 - **Platinum after finishing.** The app offers platinum once a tier is B or better, but by then the game has left "playing", and there is no way to go on with the same save. Decide at P4a.9.
 - **Display font** for headings (mockup uses a geometric display face) vs. the system font. A web font must be bundled for offline use. Decide at P3.4.
@@ -414,6 +424,7 @@ From the Figma mockup (2026-12-17); decide each when its task comes up:
 - *"Still playing?" and auto-close pop-ups (2026-12-22, P2.10):* both are pop-ups over whatever screen is showing; the screen stays as it was underneath, so a half-typed note survives. They have no close button because each can be answered with one tap. The first version asked for the end time; after trying it, Cole changed it to the in-game clock or how long I played, because the end time is the hardest thing to remember. The boxes start empty, because an estimate would include hours I may not have played. The auto-closed flag now means "this end time hasn't been checked" (auto-close, or No to "Are you still playing?"): the pop-up keeps coming back, even after iOS kills the app, until I answer, which clears the flag. No schema change; the cost is that a checked session no longer shows it was auto-closed. No pop-ups or auto-close on the End session screen, where I'm already ending it.
 - *"Session live" strip (2026-12-22, P2.9):* kept, above the buttons in Home's bottom bar, counting whole minutes rather than the mockup's seconds: a forgotten session is easy to spot without a number that never stops moving, and Home redraws once a minute. Home's playtime moves with it. The redraw is timed from the session's start, and also runs when the app returns from the background (iOS pauses timers there). Cole chose minutes.
 - *Games with no ending (2026-12-30, P4a.1):* a stage **On break** plus an **Endless** flag. The flag says what kind of game it is, the stage says where it is now; the flag alone would still leave a stopped game with nowhere to go. Cole chose both. He also wanted to tell endless games he might pick up again from ones he's over (Mobile Legends), so the dropped stage reads **Retired** on an endless game. Not a third stage: it would behave exactly like dropped. Endless games can't be finished, because that would record an ending that didn't happen.
+- *Tab bar and Library menu (2026-12-31, P4a.2):* two tabs now, Home and Library, and only on those screens: on a writing screen tabs would take room from the note and invite a wrong tap. The cost is a strip of Home's height. A game's moves are in a menu that slides up, not the mockup's dropdown on each row: there is room for Endless and the pin as well, and it lists only the moves the rules allow. When Game Detail exists, a tap can open that instead. Cole OK'd.
 - *Past games (2026-12-21, approved design for P4a.11, not built):* saved as a normal Game plus one ended Playthrough, so Library, Rankings and playtime need no special case.
   - *Data change needed:* today `Playthrough.startedAt` is required and an empty `endedAt` means "ongoing", which can't say "finished some time in 2019". Planned: `startedAt` may be empty (not known); a new `endedOn` holds the rough end date (year, month or day precision, like release dates; empty = not known); `outcome` alone decides whether a run is over. Needs the next Dexie version, an export `schemaVersion` bump and an import migration (existing playthroughs get an empty `endedOn`). The Data model section above describes the current schema until then.
   - *Hours* are stored as one manual clock reading with no session, so total playtime follows the existing rule.

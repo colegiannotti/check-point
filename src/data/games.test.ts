@@ -214,6 +214,23 @@ describe('stage moves', () => {
   })
 })
 
+describe('repos.games.moveTo', () => {
+  it('goes to any stage the right way, so finishing closes the playthrough and a break does not', async () => {
+    const game = await newGame('Balatro', 'backlog')
+    await repos.games.moveTo(game.id, 'playing')
+    await repos.games.moveTo(game.id, 'onBreak')
+    expect(await repos.playthroughs.list()).toMatchObject([{ endedAt: null, outcome: null }])
+    const { to } = await repos.games.moveTo(game.id, 'dropped')
+    expect(to).toBe('dropped')
+    expect(await repos.playthroughs.list()).toMatchObject([{ outcome: 'dropped' }])
+
+    await expect(repos.games.moveTo(game.id, 'playing')).rejects.toThrow('continue the old save')
+    await repos.games.moveTo(game.id, 'playing', 'continue')
+    await repos.games.moveTo(game.id, 'finished')
+    expect(await repos.playthroughs.list()).toMatchObject([{ outcome: 'finished' }])
+  })
+})
+
 describe('repos.games.undoMove', () => {
   it('puts everything back after each way of stopping', async () => {
     const { id } = await playingGame()
