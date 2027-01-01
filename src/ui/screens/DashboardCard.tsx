@@ -30,7 +30,12 @@ export function DashboardCard({ dashboard: d, onDone }: Props) {
       <CoverArt title={d.title} url={d.coverArtUrl} />
       <div className="hero-body">
         <p className="eyebrow">Now playing</p>
-        <h2 className="hero-title">{d.title}</h2>
+        <h2 className="hero-title">
+          <a className="hero-title-link" href={routeHash({ screen: 'game', gameId: d.gameId })}>
+            {d.title}
+            <ChevronIcon />
+          </a>
+        </h2>
         <p className="dash-stats">
           <span className="dash-stat-strong">{formatPlaytime(d.totalMinutes)}</span>
           {d.week !== null && (

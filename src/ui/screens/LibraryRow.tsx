@@ -7,7 +7,7 @@ type Props = {
   onHold: () => void
 }
 
-/** One game in the Library. A tap opens its menu, holding it pins it. */
+/** One game in the Library. A tap opens its page, holding it pins it. */
 export function LibraryRow({ row, onOpen, onHold }: Props) {
   const press = useLongPress({ onTap: onOpen, onHold })
   return (

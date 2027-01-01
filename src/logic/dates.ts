@@ -1,7 +1,7 @@
 // How dates and ages read on screen. timeZone defaults to the device's own;
 // tests pass one so they give the same answer everywhere.
 
-import type { Timestamp } from './types'
+import type { CalendarDate, Timestamp } from './types'
 
 const DAY_MS = 24 * 60 * 60_000
 
@@ -30,6 +30,14 @@ function formatDate(time: Timestamp, now: Timestamp, clock: Intl.DateTimeFormatO
     .format(date)
     // Some engines put a narrow no-break space before AM/PM.
     .replace(/\u202f/g, ' ')
+}
+
+/** A calendar date for display, as precisely as it's known: "2019", "Aug 2019" or "Aug 1, 2019". */
+export function formatCalendarDate(date: CalendarDate): string {
+  const [year, month, day] = date.split('-')
+  if (month === undefined) return year
+  return new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'short', ...(day !== undefined && { day: 'numeric' }), timeZone: 'UTC' })
+    .format(Date.UTC(Number(year), Number(month) - 1, Number(day ?? 1)))
 }
 
 /**

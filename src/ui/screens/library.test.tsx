@@ -14,6 +14,7 @@ beforeEach(async () => {
   for (const g of await repos.games.list()) await repos.games.softDelete(g.id)
   await repos.settings.update({ pinnedGameId: null })
   window.location.hash = '#/library'
+  history.replaceState(null, '') // a kept filter would carry over to the next test
 })
 afterEach(cleanup)
 
@@ -24,13 +25,6 @@ const newGame = (title: string, stage: LifecycleStage, extra: Partial<Game> = {}
   })
 const wait = (ms: number) => act(() => new Promise((resolve) => setTimeout(resolve, ms)))
 const button = (name: string | RegExp) => screen.findByRole('button', { name })
-/** Opens a game's menu and waits until a tap there no longer counts as a double tap. */
-async function openMenu(title: string) {
-  fireEvent.click(await button(new RegExp(`^.?${title}`)))
-  const menu = await screen.findByRole('dialog')
-  await wait(420)
-  return within(menu)
-}
 const stageOf = async (id: string) => (await repos.games.get(id))?.stage
 const pinned = async () => (await repos.settings.get()).pinnedGameId
 
@@ -56,51 +50,16 @@ test('filters and searches the list', async () => {
   screen.getByText('No games here match “zelda”.')
 })
 
-test('a move from the menu saves, and Undo takes it back', async () => {
-  const game = await newGame('Nioh 2', 'backlog')
+test('a game opens its page, and the list keeps its filter for when I come back', async () => {
+  const game = await newGame('Soma', 'dropped')
+  await newGame('Silksong', 'playing')
   render(<App />)
-  const menu = await openMenu('Nioh 2')
-  fireEvent.click(menu.getByRole('button', { name: 'Up next' }))
-  await screen.findByText('Moved to Up next')
-  expect(screen.queryByRole('dialog')).toBeNull()
-  expect(await stageOf(game.id)).toBe('upNext')
-  fireEvent.click(await button('Undo'))
-  await waitFor(async () => expect(await stageOf(game.id)).toBe('backlog'))
-})
-
-test('the second tap of a double tap does nothing in the menu', async () => {
-  const game = await newGame('Nioh 2', 'backlog')
-  render(<App />)
-  fireEvent.click(await button(/Nioh 2/))
-  fireEvent.click(await button('Playing'))
-  await wait(50)
-  expect(await stageOf(game.id)).toBe('backlog')
-})
-
-test('marking a game endless changes the moves at once', async () => {
-  const game = await newGame('Balatro', 'playing')
-  render(<App />)
-  const menu = await openMenu('Balatro')
-  menu.getByRole('button', { name: 'Finished' })
-  fireEvent.click(menu.getByRole('switch', { name: /Endless/ }))
-  await menu.findByRole('button', { name: 'Retired' })
-  expect(menu.queryByRole('button', { name: 'Finished' })).toBeNull()
-  expect((await repos.games.get(game.id))?.endless).toBe(true)
-})
-
-test('playing a dropped game asks which save', async () => {
-  const game = await newGame('Soma', 'backlog')
-  await repos.games.startPlaying(game.id)
-  await repos.games.drop(game.id)
-  render(<App />)
-  const menu = await openMenu('Soma')
-  fireEvent.click(menu.getByRole('button', { name: 'Playing' }))
-  await screen.findByRole('dialog', { name: 'Continue your old save?' })
-  expect(await stageOf(game.id)).toBe('dropped')
-  await wait(420)
-  fireEvent.click(await button('Start over'))
-  await screen.findByText('Moved to Playing')
-  expect(await repos.playthroughs.listBy('gameId', game.id)).toHaveLength(2)
+  fireEvent.click(await button(/^Dropped/))
+  fireEvent.click(await button(/Soma/))
+  await screen.findByRole('heading', { name: 'Soma' })
+  expect(window.location.hash).toBe(`#/game/${game.id}`)
+  // Going back itself is in navigation.test.ts: happy-dom's history differs from a real browser's.
+  expect(history.state).toMatchObject({ view: { filter: 'dropped', search: '' } })
 })
 
 test("Home's Start playing asks the same for a queued game", async () => {
@@ -119,7 +78,7 @@ test("Home's Start playing asks the same for a queued game", async () => {
   expect(await repos.playthroughs.listBy('gameId', game.id)).toMatchObject([{ endedAt: null, endedOn: null, outcome: null }])
 })
 
-test('holding a game pins it without opening the menu; Undo brings the old pin back', async () => {
+test('holding a game pins it without opening it; Undo brings the old pin back', async () => {
   const old = await newGame('Silksong', 'playing')
   const game = await newGame('Nioh 2', 'playing')
   await repos.settings.update({ pinnedGameId: old.id })
@@ -130,7 +89,7 @@ test('holding a game pins it without opening the menu; Undo brings the old pin b
   fireEvent.pointerUp(row)
   fireEvent.click(row)
   await screen.findByText('Pinned to Home')
-  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(window.location.hash).toBe('#/library')
   expect(await pinned()).toBe(game.id)
   fireEvent.click(await button('Undo'))
   await waitFor(async () => expect(await pinned()).toBe(old.id))
@@ -217,7 +176,7 @@ describe('dragging in Up next', () => {
     fireEvent.pointerUp(handle, finger(330))
     fireEvent.click(handle)
     expect(await pinned()).toBeNull()
-    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(window.location.hash).toBe('#/library')
   })
 
   test('the arrow keys move a game too', async () => {

@@ -99,18 +99,6 @@ export function DateField({ label, value, onChange }: { label: string; value: Da
   )
 }
 
-export function EndlessSwitch({ on, onChange }: { on: boolean; onChange: (endless: boolean) => void }) {
-  return (
-    <button type="button" role="switch" aria-checked={on} className="game-menu-switch" onClick={() => onChange(!on)}>
-      <span>
-        Endless
-        <span className="game-menu-hint">A game with no ending, like Balatro</span>
-      </span>
-      <span className="switch" aria-hidden="true" />
-    </button>
-  )
-}
-
 type PastProps = { value: PastFields; onChange: (change: Partial<PastFields>) => void }
 
 export function OutcomeField({ value, onChange, endless, stored }: PastProps & { endless: boolean; stored?: PlaythroughOutcome }) {

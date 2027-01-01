@@ -5,6 +5,7 @@ import { CheckpointScreen } from './screens/CheckpointScreen'
 import { EditEntryScreen } from './screens/EditEntryScreen'
 import { EditGameScreen } from './screens/EditGameScreen'
 import { EntryScreen } from './screens/EntryScreen'
+import { GameDetailScreen } from './screens/GameDetailScreen'
 import { HomeScreen } from './screens/HomeScreen'
 import { LibraryScreen } from './screens/LibraryScreen'
 import { NotesScreen } from './screens/NotesScreen'
@@ -36,6 +37,7 @@ function renderScreen(route: Route) {
   if (route.screen === 'stop') return <StopScreen key={route.sessionId} sessionId={route.sessionId} />
   if (route.screen === 'checkpoint') return <CheckpointScreen key={route.playthroughId} playthroughId={route.playthroughId} />
   if (route.screen === 'addGame') return <AddGameScreen stage={route.stage} />
+  if (route.screen === 'game') return <GameDetailScreen key={route.gameId} gameId={route.gameId} />
   if (route.screen === 'editGame') return <EditGameScreen key={route.gameId} gameId={route.gameId} />
   if (route.screen === 'notes') return <NotesScreen gameId={route.gameId} />
   const ScreenComponent = SCREEN_COMPONENTS[route.screen]

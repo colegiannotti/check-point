@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { daysAgo, formatAgo, formatDay } from './dates'
+import { daysAgo, formatAgo, formatCalendarDate, formatDay } from './dates'
 
 const NY = 'America/New_York'
 const NOW = '2026-12-28T21:00:00.000Z' // Mon, Dec 28, 4 PM in New York
@@ -44,5 +44,13 @@ describe('formatAgo', () => {
     [800, '2 years ago'],
   ])('%s days → %s', (days, text) => {
     expect(formatAgo(days)).toBe(text)
+  })
+})
+
+describe('formatCalendarDate', () => {
+  it('reads as precisely as the date is known', () => {
+    expect(formatCalendarDate('2019')).toBe('2019')
+    expect(formatCalendarDate('2019-08')).toBe('Aug 2019')
+    expect(formatCalendarDate('2019-08-01')).toBe('Aug 1, 2019')
   })
 })

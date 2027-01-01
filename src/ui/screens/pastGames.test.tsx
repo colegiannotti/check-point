@@ -94,7 +94,7 @@ test('an end that is still to come is refused', async () => {
   expect(await repos.games.list()).toEqual([])
 })
 
-test('a waiting game: the menu opens Edit, which changes title, platform and release date and asks nothing about its end', async () => {
+test('a waiting game: its page opens Edit, which changes title, platform and release date and asks nothing about its end', async () => {
   const { gameId } = await repos.games.add(tunic)
   render(<App />)
   await tap(/Tunic/)

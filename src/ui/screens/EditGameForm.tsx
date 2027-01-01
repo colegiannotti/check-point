@@ -2,7 +2,8 @@ import { useRef } from 'react'
 import type { EditableGame, EditGameForm as Form } from '../../logic'
 import { LAST_WORDS_MS } from '../lastWords'
 import { putKeyboardAway } from '../putKeyboardAway'
-import { DateField, EndlessSwitch, OutcomeField, PastDetailFields, PlatformField, TitleField } from './GameFields'
+import { DateField, OutcomeField, PastDetailFields, PlatformField, TitleField } from './GameFields'
+import { EndlessSwitch } from './Switch'
 
 type Props = {
   editable: EditableGame

@@ -129,3 +129,14 @@ test('Settings offers it, with the day to ask on', async () => {
   fireEvent.change(await screen.findByRole('combobox', { name: 'Ask me on' }), { target: { value: '1' } })
   await waitFor(async () => expect(await repos.settings.get()).toMatchObject({ loggingStyle: 'weekly', weeklyDay: 1 }))
 })
+
+test('Settings has the day too when only one game is logged once a week (P4a.5)', async () => {
+  await repos.settings.update({ loggingStyle: 'startEnd' })
+  const [game] = await repos.games.list()
+  await repos.games.update(game.id, { loggingStyle: 'weekly' })
+  window.location.hash = '#/settings'
+  render(<App />)
+  fireEvent.change(await screen.findByRole('combobox', { name: 'Weekly check-in on' }), { target: { value: '3' } })
+  await waitFor(async () => expect((await repos.settings.get()).weeklyDay).toBe(3))
+  await repos.games.update(game.id, { loggingStyle: null })
+})

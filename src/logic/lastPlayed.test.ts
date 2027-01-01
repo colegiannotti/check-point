@@ -31,6 +31,11 @@ describe('lastPlayedDaysAgo', () => {
     expect(days({ sessions: [session(at(5), at(5, 14))], clockReadings: [reading(at(20))] })).toBe(8)
   })
 
+  it('skips the hours I typed for a game I played before adding it: that says nothing about when', () => {
+    const past = run('p', 'g', { startedAt: null, endedOn: '2019', outcome: 'finished' })
+    expect(days({ playthroughs: [past], clockReadings: [reading(at(20))] })).toBeNull()
+  })
+
   it('is null while a session is running', () => {
     expect(days({ sessions: [session(at(5), null)] })).toBeNull()
   })

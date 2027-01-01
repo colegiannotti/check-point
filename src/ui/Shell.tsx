@@ -28,7 +28,7 @@ export function Shell({ tab, title, action, children, bottomBar }: Props) {
             <h1 className="shell-brand">{title}</h1>
           )
         ) : (
-          <button type="button" className="shell-icon-btn" onClick={goBack} aria-label="Back">
+          <button type="button" className="shell-icon-btn" onClick={() => goBack()} aria-label="Back">
             <BackIcon />
           </button>
         )}

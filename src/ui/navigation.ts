@@ -14,7 +14,7 @@ import { routeHash } from '../logic'
 
 /** The parts of `window` used here, so tests can pass a stand-in. */
 export interface NavigatorWindow {
-  history: { readonly state: unknown; replaceState(state: unknown, unused: string, url?: string): void; back(): void }
+  history: { readonly state: unknown; replaceState(state: unknown, unused: string, url?: string): void; go(delta: number): void }
   addEventListener(type: 'hashchange', listener: () => void): void
   dispatchEvent(event: Event): boolean
   readonly scrollY: number
@@ -22,7 +22,8 @@ export interface NavigatorWindow {
 }
 
 export interface Navigator {
-  goBack(): void
+  /** Back one step, or `steps` when the screen in between is gone too. Home when there aren't that many. */
+  goBack(steps?: number): void
   /** Keep how far this screen is scrolled, for when I come back to it, and what it showed (`view`). */
   keepScroll(view?: unknown): void
   /** Scroll back to where I left this screen. A screen opened anew stays at the top. */
@@ -52,12 +53,12 @@ export function createNavigator(win: NavigatorWindow): Navigator {
   win.addEventListener('hashchange', readStep)
 
   return {
-    goBack() {
+    goBack(steps = 1) {
       // The browser goes back a moment later; a second tap until then would go too far.
       if (goingBack) return
-      if (step > 0) {
+      if (step >= steps) {
         goingBack = true
-        win.history.back()
+        win.history.go(-steps)
       } else {
         win.history.replaceState({ step: 0 }, '', routeHash({ screen: 'home' }))
         win.dispatchEvent(new Event('hashchange')) // replaceState doesn't send one
@@ -82,7 +83,7 @@ export function startNavigation(): Navigator {
   return navigator
 }
 
-/** Back one step, or Home when there is nothing to go back to. */
-export function goBack(): void {
-  startNavigation().goBack()
+/** Back one step (or more), or Home when there is nothing to go back to. */
+export function goBack(steps?: number): void {
+  startNavigation().goBack(steps)
 }

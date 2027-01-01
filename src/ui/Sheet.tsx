@@ -9,7 +9,7 @@ type Props = {
 }
 
 // A pop-up card over a dimmed screen: the session questions (SessionWatch) and
-// the import check (Settings), and the menu on a game (Library). Whoever shows it puts `inert` on the screen below.
+// the import check (Settings), and where to move a game (its page). Whoever shows it puts `inert` on the screen below.
 export function Sheet({ label, onClose, children }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   // Takes focus from the screen below, which also puts the iPhone keyboard away.

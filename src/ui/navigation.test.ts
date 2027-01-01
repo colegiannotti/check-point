@@ -20,11 +20,11 @@ function fakeWindow(hash: string) {
       replaceState: (state, _unused, url) => {
         steps[at] = { hash: url ?? steps[at].hash, state }
       },
-      back: () => {
-        if (at === 0) return
+      go: (delta) => {
+        if (at + delta < 0) return
         // Real browsers go back a moment later, not at once.
         queueMicrotask(() => {
-          at--
+          at += delta
           changed()
         })
       },
@@ -86,6 +86,26 @@ test('a double tap goes back once', async () => {
   await settle()
   expect(w.current()).toBe('#/settings')
   nav.goBack()
+  await settle()
+  expect(w.current()).toBe('#/')
+})
+
+test('can skip the screen in between: after deleting a game, its page is gone too', async () => {
+  const w = fakeWindow('#/library')
+  const nav = createNavigator(w.win)
+  w.tapLink('#/game/g')
+  w.tapLink('#/edit-game/g')
+  nav.goBack(2)
+  await settle()
+  expect(w.current()).toBe('#/library')
+  expect(w.hashes()).toHaveLength(3)
+})
+
+test('with fewer steps behind it than it has to go, back becomes Home', async () => {
+  const w = fakeWindow('#/game/g')
+  const nav = createNavigator(w.win)
+  w.tapLink('#/edit-game/g')
+  nav.goBack(2)
   await settle()
   expect(w.current()).toBe('#/')
 })

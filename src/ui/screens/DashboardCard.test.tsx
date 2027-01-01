@@ -70,7 +70,7 @@ describe('DashboardCard', () => {
     )
     expect(screen.queryByText(/Trophies|Last played|Where you left off|Your notes/)).toBeNull()
     expect(screen.queryByRole('button')).toBeNull()
-    expect(screen.queryByRole('link')).toBeNull()
+    expect(screen.getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['#/game/g']) // only the title
   })
 
   it('links each note to its edit screen, and the count to the list', () => {
