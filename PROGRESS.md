@@ -19,6 +19,11 @@ Session handoff notes. Claude starts each session with no memory of the last one
 
 ---
 
+## 2027-01-01 — P2.22 follow-up: "New save?"
+**Done:** the weekly check-in asks whether a game started since the last check-in is a new save, so its first week counts (Cole's yes). Ticked, `repos.weekly.save` also saves 0:00 at the playthrough's start. No schema change. Tests for the rule and saving seen failing first. SPEC updated.
+**Broke / learned:** the gap about new games in the entry below is closed.
+**Next:** P4a.11 (Add past games; schema change first).
+
 ## 2027-01-01 — P2.22: Weekly check-in
 **Done:** a third way to log, "Once a week" (Cole's request, done before P4a.11). `src/logic/weekly.ts` (when it's due, the list, the draft) and `weeklyPlay.ts` (what the week came to), `repos.weekly.save` / `undo`, `WeeklyScreen` (`#/weekly`) with `WeeklyForm`, `WeeklyRow` on Home, the day in Settings. Dexie version 8, export version 8, import migration. `currentGame.ts` breaks a tie by the clock that gained most. `ClockBox` and `clockNote` moved out of `ClockCard` to be shared. SPEC updated. Logic and data tests seen failing first; the screen tests were written with the screen. Browser check (Chromium, touch) at 393×852 and 375×667 with three games: a doubtful clock time, a reload halfway, Done. Screenshots: `docs/screenshots/p2.22-*.png`. P2.22 checked off.
 **Broke / learned:** a backup made from now on doesn't open in an older copy of the app. Two gaps: a game started new during the week shows no week's play at its first check-in, and a game finished during the week is off the list, so check in before finishing it. Past weeks can't be looked up until P4a.6. Not tried on an iPhone yet: 👤 type in the boxes, and reach Done with the keyboard open.

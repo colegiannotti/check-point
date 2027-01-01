@@ -82,6 +82,20 @@ test('a clock time that looks wrong needs Save anyway', async () => {
   expect(await clocks()).toEqual([30, 505, 1862])
 })
 
+test('a game started this week can count its whole clock', async () => {
+  const [old] = await repos.clockReadings.listBy('playthroughId', runs.Balatro)
+  await repos.clockReadings.softDelete(old.id)
+  await open()
+  expect(screen.queryByRole('checkbox')).toBeNull()
+  type('Balatro', '0', '03')
+  expect(screen.getByText('Starting point')).toBeTruthy()
+  fireEvent.click(screen.getByRole('checkbox', { name: 'New save? Count all of it' }))
+  expect(screen.getByText('+3m')).toBeTruthy()
+  await tap('Done')
+  await screen.findByText('Check-in saved')
+  expect(await clocks()).toEqual([0, 3, 505])
+})
+
 test('leaving keeps what was typed, and Home says so', async () => {
   await open()
   type('FF7', '10', '35')

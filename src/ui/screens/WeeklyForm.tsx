@@ -6,6 +6,7 @@ type Props = {
   /** What's typed so far; null = nothing. */
   draft: WeeklyDraft | null
   onChange: (playthroughId: Id, fields: ClockFields) => void
+  onNewSave: (playthroughId: Id, isNew: boolean) => void
   onDone: () => void
   /** null = no check-in is due, so there is nothing to skip. */
   onSkip: (() => void) | null
@@ -18,7 +19,7 @@ type Props = {
 // The weekly check-in's list (P2.22). Display and typing only; WeeklyScreen
 // keeps the draft and does the saving. What the clock gained shows while typing,
 // because in a whole week a typo can still look possible.
-export function WeeklyForm({ answer, draft, onChange, onDone, onSkip, showWarnings, busy, error }: Props) {
+export function WeeklyForm({ answer, draft, onChange, onNewSave, onDone, onSkip, showWarnings, busy, error }: Props) {
   return (
     <form
       className="entry-form weekly-form"
@@ -54,6 +55,16 @@ export function WeeklyForm({ answer, draft, onChange, onDone, onSkip, showWarnin
               <p className="weekly-gain" aria-live="polite">
                 {row.gain ?? clockNote(fields, true)}
               </p>
+              {row.asksNewSave && (
+                <label className="weekly-new">
+                  <input
+                    type="checkbox"
+                    checked={row.newSave}
+                    onChange={(e) => onNewSave(row.playthroughId, e.target.checked)}
+                  />
+                  New save? Count all of it
+                </label>
+              )}
               {showWarnings && row.warning !== null && (
                 <p className="form-error" role="alert">
                   {row.warning}

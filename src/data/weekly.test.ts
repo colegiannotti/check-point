@@ -66,6 +66,25 @@ describe('weekly.save', () => {
     expect(await readings()).toEqual([30, 505, 635, 1862])
   })
 
+  it('a new save also gets 0:00 at the moment I started playing, so the whole clock counts', async () => {
+    clock.time = on(3)
+    const saved = await repos.weekly.save({ readAt: on(3), clocks: [{ playthroughId: runs[0], minutes: 300, newSave: true }] })
+    expect(await repos.clockReadings.listBy('playthroughId', runs[0])).toMatchObject([
+      { inGameMinutes: 0, takenAt: on(1), source: 'weekly' },
+      { inGameMinutes: 300, takenAt: on(3), source: 'weekly' },
+    ])
+    await repos.weekly.undo(saved)
+    expect(await readings()).toEqual([])
+  })
+
+  it('refuses a new save on a run that has a clock time', async () => {
+    clock.time = on(3)
+    await repos.weekly.save(checkIn(3, 505, 1862))
+    const again = { readAt: on(3), clocks: [{ playthroughId: runs[0], minutes: 600, newSave: true }] }
+    await expect(repos.weekly.save(again, { confirmed: true })).rejects.toThrow(DataIntegrityError)
+    expect(await readings()).toEqual([505, 1862])
+  })
+
   it('refuses a time that is not up to now', async () => {
     for (const readAt of [on(2), 'x']) {
       await expect(repos.weekly.save({ readAt, clocks: [] })).rejects.toThrow(DataIntegrityError)

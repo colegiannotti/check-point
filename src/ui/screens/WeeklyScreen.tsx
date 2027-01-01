@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getAppData, type SavedWeekly } from '../../data'
-import { nextWeeklyDraft, routeHash, weeklyAnswer, weeklyChanges, weeklyDue, type WeeklyChanges, type WeeklyDraft } from '../../logic'
+import { nextWeeklyDraft, routeHash, weeklyAnswer, weeklyChanges, weeklyDue, withNewSave, type WeeklyChanges, type WeeklyDraft } from '../../logic'
 import { goBack } from '../navigation'
 import { Shell } from '../Shell'
 import { useClockWarning } from '../useClockWarning'
@@ -39,7 +39,7 @@ export function WeeklyScreen() {
 
   const answer = opened && weeklyAnswer(opened.records, draft, opened.at)
   const doubts = answer?.rows.flatMap((r) => r.warning ?? []) ?? []
-  const warning = useClockWarning(JSON.stringify(draft?.fields), doubts.length > 0 ? doubts.join(' ') : null)
+  const warning = useClockWarning(JSON.stringify([draft?.fields, draft?.newSaves]), doubts.length > 0 ? doubts.join(' ') : null)
 
   async function save(changes: WeeklyChanges, typed: WeeklyDraft | null, message: string) {
     setBusy(true)
@@ -98,6 +98,7 @@ export function WeeklyScreen() {
           onChange={(playthroughId, fields) =>
             drafts.setWeekly(nextWeeklyDraft(drafts.getWeekly(), playthroughId, fields, isoNow()))
           }
+          onNewSave={(playthroughId, isNew) => draft && drafts.setWeekly(withNewSave(draft, playthroughId, isNew))}
           onDone={done}
           onSkip={weeklyDue(opened.records, opened.at) ? skip : null}
           showWarnings={warning.shown !== null}

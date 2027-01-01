@@ -3,7 +3,8 @@
 
 import type { Id, Timestamp, WeeklyChanges } from '../logic'
 import type { ClockReadingsRepo } from './clockReadings'
-import { DataIntegrityError } from './errors'
+import { DataIntegrityError, RecordNotFoundError } from './errors'
+import type { Repo } from './repo'
 import type { SettingsRepo } from './settings'
 
 /** What a check-in saved, for its Undo. */
@@ -25,13 +26,27 @@ export interface WeeklyCommands {
 }
 
 interface Deps {
+  playthroughs: Repo<'playthroughs'>
   clockReadings: ClockReadingsRepo
   settings: SettingsRepo
   now: () => Timestamp
   inTransaction: <R>(fn: () => Promise<R>) => Promise<R>
 }
 
-export function createWeeklyCommands({ clockReadings, settings, now, inTransaction }: Deps): WeeklyCommands {
+export function createWeeklyCommands({ playthroughs, clockReadings, settings, now, inTransaction }: Deps): WeeklyCommands {
+  /** A new save's clock time at the moment I started playing. */
+  async function recordStart(playthroughId: Id): Promise<Id> {
+    const run = await playthroughs.get(playthroughId)
+    if (!run) throw new RecordNotFoundError('playthroughs', playthroughId)
+    if ((await clockReadings.listBy('playthroughId', playthroughId)).length > 0) {
+      throw new DataIntegrityError(`weekly: playthrough ${playthroughId} has a clock time, so it isn't a new save`)
+    }
+    const reading = await clockReadings.record({
+      playthroughId, sessionId: null, inGameMinutes: 0, takenAt: run.startedAt, source: 'weekly',
+    })
+    return reading.id
+  }
+
   return {
     save({ readAt, clocks }, { confirmed = false } = {}) {
       return inTransaction(async () => {
@@ -42,7 +57,8 @@ export function createWeeklyCommands({ clockReadings, settings, now, inTransacti
         }
         const { weeklyCheckedAt: previousCheckedAt } = await settings.get()
         const readingIds: Id[] = []
-        for (const { playthroughId, minutes } of clocks) {
+        for (const { playthroughId, minutes, newSave } of clocks) {
+          if (newSave) readingIds.push(await recordStart(playthroughId))
           const reading = await clockReadings.record(
             { playthroughId, sessionId: null, inGameMinutes: minutes, takenAt: readAt, source: 'weekly' },
             { clockConfirmed: confirmed },
