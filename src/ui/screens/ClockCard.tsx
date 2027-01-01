@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { clockFields, parseClock, stepClock, type ClockFields } from '../../logic'
+import { clockFields, clockNote, parseClock, stepClock, type ClockFields } from '../../logic'
+import { ClockBox } from './ClockBox'
 
 type Props = {
   /** Default: the in-game clock. */
@@ -81,36 +82,5 @@ export function ClockCard({
       )}
       {children}
     </fieldset>
-  )
-}
-
-function clockNote(fields: ClockFields, optional: boolean): string {
-  if (parseClock(fields) !== null) return ''
-  if (Number(fields.minutes) > 59) return 'Minutes go from 0 to 59.'
-  if (optional && fields.hours === '' && fields.minutes === '') return ''
-  return 'Enter the hours and minutes.'
-}
-
-type BoxProps = { label: string; value: string; maxLength: number; onChange: (value: string) => void }
-
-function ClockBox({ label, value, maxLength, onChange }: BoxProps) {
-  return (
-    <label className="clock-box">
-      <input
-        className="clock-input"
-        aria-label={label}
-        type="text"
-        inputMode="numeric"
-        autoComplete="off"
-        maxLength={maxLength}
-        value={value}
-        // Select it all, so typing replaces the old number instead of adding to it.
-        onFocus={(e) => e.target.select()}
-        onChange={(e) => onChange(e.target.value)}
-      />
-      <span className="clock-unit" aria-hidden="true">
-        {label}
-      </span>
-    </label>
   )
 }

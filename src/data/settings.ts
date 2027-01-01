@@ -27,7 +27,7 @@ export interface SettingsRepo {
   update(changes: Partial<SettingsValues>): Promise<SettingsValues>
 }
 
-const EDITABLE_FIELDS: readonly string[] = ['sessionMaxMinutes', 'pinnedGameId', 'loggingStyle'] satisfies (keyof SettingsValues)[]
+const EDITABLE_FIELDS: readonly string[] = ['sessionMaxMinutes', 'pinnedGameId', 'loggingStyle', 'weeklyDay', 'weeklyCheckedAt'] satisfies (keyof SettingsValues)[]
 
 export function createSettingsRepo(db: CheckpointDB, now: () => Timestamp): SettingsRepo {
   return {

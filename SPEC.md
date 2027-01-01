@@ -51,7 +51,7 @@ I currently track games in a phone spreadsheet, which is too slow for capturing 
 **Current game rule:**
 1. **Pin (provisional).** I can pin a game by hand (hold it in the Library, or "Pin to Home" in its menu there). A pinned game is the current game, overriding step 2. The pin lasts until that game leaves "playing" (on break, back in the queue or backlog), is finished or dropped, or another game is pinned, which replaces it. Only one game can be pinned.
 2. **Latest activity.** With no pin, the current game is the game in "playing" with the most recent session or log entry. Several games can be in "playing" at once; this rule picks one without asking.
-   - *Activity* means a playthrough starting, a session starting or ending, a clock reading, or a log entry (with or without a session). Playthrough start counts so that "Start playing" makes the game current before it has any sessions or notes. A "playing" game with no activity still qualifies, ranked last; ties go to the lowest game ID so the result is stable.
+   - *Activity* means a playthrough starting, a session starting or ending, a clock reading, or a log entry (with or without a session). Playthrough start counts so that "Start playing" makes the game current before it has any sessions or notes. A "playing" game with no activity still qualifies, ranked last; ties go to the clock that gained most (the clock times of one weekly check-in share a moment), then to the lowest game ID so the result is stable. A weekly check-in's starting point isn't activity.
    - Deleted records are ignored. A session or clock reading whose playthrough is deleted is ignored; an entry whose session was deleted still counts on its own time.
    - A pin can point at a game in any stage except finished or dropped. A pin to a finished, dropped, deleted or missing game is stale: it stays stored but is ignored.
 3. **Empty.** If nothing is pinned and no game is in "playing," Home shows the empty state (see Home screen detail).
@@ -59,7 +59,7 @@ I currently track games in a phone spreadsheet, which is too slow for capturing 
 The pin is **provisional**: I may replace it after real use. Keep it isolated so it can be swapped out without touching the rest: one pure function in the current-game module decides the current game, and the pin is a single stored setting (the pinned game's ID), not a field spread across Game records. Removing the pin means deleting that setting and step 1.
 
 ### 2. Sessions and playtime
-**Two ways to log.** Settings has **"How I log"**:
+**Three ways to log.** Settings has **"How I log"**:
 - **Start and End** (default): the timer described below.
 - **Only when I stop:** no timer. A **Checkpoint** button takes Start's place and opens the Checkpoint screen. No 4-hour question and no forgotten sessions, and it never reminds me to log anything, so not using it is the same as turning sessions off.
   - **"What were you about to do?"** and one number, all optional, but Done needs at least one of them. Nothing is saved before Done, which has Undo. Leaving without Done keeps what I typed, on Home's "Unsaved note" line.
@@ -67,8 +67,17 @@ The pin is **provisional**: I may replace it after real use. Keep it isolated so
   - **A clock time is saved without a session:** the app doesn't know when I started, and total playtime follows the clock anyway. It is checked like any other clock time.
   - **A length is saved as a session** that ended when I typed it. It looks wrong, and needs **Save anyway**, when it overlaps play already logged by more than 5 minutes (no minute counts twice), or is over 12 hours (it may be a clock time).
   - The note is dated when I started it, the number when I last changed it.
+- **Once a week:** no timer and nothing to tap while playing. Once a week I type what each in-game clock says, and the app works out how much I played. For play in scraps of a few minutes, where a session doesn't feel real. The rules are `src/logic/weekly.ts` and `weeklyPlay.ts`.
+  - **The check-in** is one list of every game I'm playing that is logged this way, each with its last clock time and two boxes. A game I didn't play stays blank. Done needs at least one clock time; everything is saved together, with Undo.
+  - **When:** Home shows a **"Weekly check-in"** row from the day picked in Settings (default Sunday) until I do it or tap **Skip this week**. The very first one is due at once, because it gives the starting points. A late one doesn't move the day. One up to two days early counts for the coming day. A **Check-in** button in Start's place opens it at any time.
+  - **The week's play** is this check-in's clock time minus the one before, e.g. "2h 10m last week" on Home, for a week. A missed check-in gives "5h 10m in 2 weeks"; it is never split. The first check-in counts from the last clock time there was; with none, it is only a starting point.
+  - **Typing shows the gain** ("+2h 10m") and the total of all games, because in a whole week a typo can still look possible. Clock times are checked like everywhere else; Done then asks for Save anyway.
+  - **The same clock time as last time** means I didn't play, so it isn't saved.
+  - **Home's game** after a check-in is the one played most, unless one is pinned. A starting point doesn't count as playing.
+  - Leaving without Done keeps what I typed, on Home's row. Notes work as always.
+  - Games with no in-game clock can't use it yet.
 - **Which games:** the setting goes for every game that has no choice of its own, not only for new games. The picker on a game comes with P4a.5.
-- **Switching is safe at any time**, because total playtime follows the in-game clock in both. A session still running when I switch ends the normal way, with its 4-hour question, and a forgotten one still asks. Checkpoint appears after that.
+- **Switching is safe at any time**, because total playtime follows the in-game clock in all of them. A session still running when I switch ends the normal way, with its 4-hour question, and a forgotten one still asks. Checkpoint or Check-in appears after that.
 
 - Start/End Session button tracks real-world session time.
 - **Start is one tap**: the session begins at once, with Undo. Only when the playthrough has no clock time yet, it then asks for the **in-game clock**, which can be skipped. The answer counts from the session's start.
@@ -198,6 +207,7 @@ Everything here is built. What's left of the review is in PLAN.md: the logging s
 | Start clock | Asks for the in-game clock right after Start, only while the playthrough has no clock time. Skip or Undo. |
 | Stop screen | The session just ended (game, length, end time), "What were you about to do?", the in-game clock, Done and Undo. Opened by End session. |
 | Checkpoint | For "Only when I stop": "What were you about to do?", the in-game clock or how long I played, Done. Opened by Checkpoint on Home. |
+| Weekly check-in | For "Once a week": every game I'm playing with its last clock time, two boxes and what it gained; Done, Skip this week. Opened by Home's row and by Check-in. |
 | Your notes | All of one game's notes, newest first, each with its day, type and whether its step is done. Tapping one opens Edit Entry; going back returns to the same place in the list. Opened from Home. |
 | Edit Entry | One entry's text, type and session; delete with Undo. Opened by tapping an entry. |
 | Library | All games, grouped by stage, with filters and a title search. Tapping a game opens its menu: move it, Endless, pin. Holding a game pins it. Up next can be dragged into another order. Add opens Add Game. See Library, below. |
@@ -206,7 +216,7 @@ Everything here is built. What's left of the review is in PLAN.md: the logging s
 | Rankings | Finished games, and rated endless ones, by score or by tier. |
 | Rubric Editor | Manage categories, subcategories, point values. |
 | Release Tracker | Watchlist games by upcoming release date, with countdown and day-one flag. |
-| Settings | How I log and session limit (a list, saved when picked), Automatic backup, Export, Import with its confirm pop-up. |
+| Settings | How I log (with the day of the weekly check-in) and session limit (a list, saved when picked), Automatic backup, Export, Import with its confirm pop-up. |
 | Achievements | Current game's completion goal, progress, missable notes. Opened from Home and Game Detail. |
 
 **Moving between screens:** a tab bar (Home, Library) at the very bottom of those two screens; on Home it sits below the three buttons. Rankings and Releases join it when they exist. Every other screen has a back arrow and no tabs, so nothing sits next to a form to tap by mistake.
@@ -224,10 +234,11 @@ The rules are `src/logic/library.ts`.
 ### Home screen detail
 **Top half — dashboard for the current game:**
 - Above it, only while a new note is typed but not saved: the **"Unsaved note"** line with its game and text
+- Also above it, only when one is due or half typed: the **"Weekly check-in"** row
 - Also above it, only while a session was put off with Later: the **"Forgotten session"** row
 - Also above it, only when the automatic backup needs me: **"Last backup was 4 days ago"**, with a link to Settings
 - Cover art, fading out towards the bottom with the title on the faded part
-- Total playtime (and how many untimed sessions it is missing) and session count, which is hidden while there are none
+- Total playtime (and how many untimed sessions it is missing) and session count, which is hidden while there are none; after a weekly check-in also what it came to, for a week
 - **"Last played 3 weeks ago"**, from a week after I last played. Playing means a session or a clock time, not a note. Hidden while a session runs.
 - **"Where you left off"**: the newest next-session note with its age and a **Done** button, until it's done. An older one doesn't take its place.
 - **"Your notes"**: the last two other notes with their day, and a link to all of them
@@ -244,7 +255,7 @@ Home must be useful **without AI**: everything above the AI line works from loca
 **Bottom half — three buttons in a symmetrical row:**
 - Center (largest): **New Entry**
 - Above the buttons, only while a session is open: the **"Session live" strip** with whole minutes played and the estimated in-game clock, when there is one (and the game's name if it isn't the current game).
-- Left: **Start/End Session**, or **Checkpoint** for a game logged only when I stop
+- Left: **Start/End Session**, or **Checkpoint** for a game logged only when I stop, or **Check-in** for one logged once a week
 - Right: **Achievements**
 
 The row stays fixed at the bottom of the screen while the dashboard scrolls behind it.
@@ -268,7 +279,7 @@ The row stays fixed at the bottom of the screen while the dashboard scrolls behi
 - title, cover art, lifecycle stage, up-next position (empty unless in up next), release date, day-one flag
 - completion goal (platinum/100% | none), trophy progress %, missable-trophy notes
 - review text, gut-feel tier
-- logging style (start and end | only when I stop; empty = same as Settings; schema version 5)
+- logging style (start and end | only when I stop | once a week, schema version 8; empty = same as Settings; schema version 5)
 - endless flag (schema version 6, together with the stage "on break")
 - platform: where I plan to play it (schema version 7; empty = not set). What I really played on is the playthrough's.
 - Cover art, platforms and release date come from a game database lookup (sample data until the integration exists).
@@ -292,11 +303,12 @@ The row stays fixed at the bottom of the screen while the dashboard scrolls behi
 
 **Settings** — one record of app settings, always with the same fixed ID (a valid UUID) on every device, so a later sync sees one record instead of one per device
 - session max (minutes, default 240), pinned game ID (empty when nothing is pinned; provisional, see Current game rule), logging style (default: start and end)
+- weekly check-in (schema version 8): its day (0 = Sunday to 6, default 0), and when I last did or skipped one (empty = never). Stored, because a skipped week leaves no clock time to tell by.
 - Defaults are not saved on read: a fresh install reads the defaults without writing, and the first saved change creates the record. A field missing from a stored record reads as its default, so the app needs no migration for a new setting. The export file does, because import wants every field.
 - Session max is a whole number of minutes, at least 1. A new pin must point at a live game that hasn't ended (`canPin`); a pin whose game was deleted later stays stored and is ignored by the current-game rule.
 
 **Clock reading** — belongs to a playthrough; optionally belongs to a session
-- in-game time (stored as minutes), when it was taken, source (session start | session end | manual)
+- in-game time (stored as minutes), when it was taken, source (session start | session end | manual | weekly, schema version 8)
 - Editable and deletable like any record. A reading can exist with no session.
 
 **Log entry** — belongs to a game; optionally belongs to a playthrough and to a session
@@ -319,6 +331,7 @@ The row stays fixed at the bottom of the screen while the dashboard scrolls behi
 - A game's finished or dropped date: its playthroughs' end times.
 - Untimed sessions missing from the total: sessions without a known end since the latest clock reading.
 - Session duration and session count.
+- A week's play: the last weekly check-in's clock time minus the one before.
 - Current game (see the Current game rule).
 - Score: sum of points ÷ sum of max points at scoring.
 - "Rubric changed" notice: any score whose max points at scoring differs from the subcategory's current max.
@@ -459,6 +472,7 @@ From the Figma mockup (2026-12-17); decide each when its task comes up:
 - *Clock times are checked (2026-12-28, P2.20):* typing 0:30 after 8:25 in the forgotten-session pop-up was saved and dropped the playtime to 30m. Each screen had its own version of the check, and none was enforced. Now one rule and one way in, like a C# property with a private setter. Not a clock class with a validating setter: the check needs the earlier clock times, and the database stores plain records. The confirmation isn't stored, because nothing reads it.
   - *Both logging styles:* some games suit a timer and some don't. No separate "sessions off", since "Only when I stop" never nags.
   - *Two ways to log, built (2026-12-29, P2.19):* a game stores `null` for "same as Settings", so changing the setting reaches it, like the other defaults. Copying the setting into each new game was the first idea, but it would leave the games I already have behind. Schema and export version 5. A made-up session for a clock time was ruled out: it stores a start nobody knows. The cost: such games have no session count, and their play will show as estimated untracked (P4a.5 should hide that for them). Whether a game has a clock isn't stored: it follows from having a clock time. Cole OK'd.
+  - *Once a week (2027-01-01, P2.22):* Cole plays in scraps of about 7 minutes between the kids' needs, where starting and stopping a session isn't worth it; the week's total is as useful to him as each day's. A third choice, not a change to "Only when I stop": that one promises never to remind me, and logs one game at a time. Both older ways stay. The reminder is a row on Home, because a push needs a server. Clock times get their own source, `weekly`, so the week is counted from check-in to check-in even if I type a clock time in between. Schema and export version 8. Not solved yet: a game started new during the week has no clock time before, so its first check-in shows no week's play; the app can't tell it from an old save that was already at 30 hours. Cole OK'd.
   - *Not taken for now:* moving Add Game earlier, replacing the pin with a game switcher, and replacing Home's Achievements button. I'm only testing PRs so far, not using the app for real.
 - *Log entry attaching (2026-12-16, P1.8):* an open session on another game is never attached (it would credit the note to the wrong game's session); a session past its auto-close deadline is treated as closed (it's about to end before the note's time). Cole approved.
 - **Game database licensing:** confirm IGDB's current commercial-use terms (partnership, attribution) before relying on it.

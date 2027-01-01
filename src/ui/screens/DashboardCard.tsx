@@ -33,14 +33,26 @@ export function DashboardCard({ dashboard: d, onDone }: Props) {
         <h2 className="hero-title">{d.title}</h2>
         <p className="dash-stats">
           <span className="dash-stat-strong">{formatPlaytime(d.totalMinutes)}</span>
-          {/* With untimed sessions the count goes on its own line: all three don't fit on one. */}
+          {d.week !== null && (
+            <>
+              <span className="muted" aria-hidden="true">
+                ·
+              </span>
+              <span className="muted">
+                {formatPlaytime(d.week.minutes)} {d.week.span}
+              </span>
+            </>
+          )}
+          {/* With untimed sessions or a week's play, the count goes on its own line: it doesn't all fit on one. */}
           {/* No "0 sessions": a game logged by its clock only never has any (P2.19). */}
           {d.sessionCount > 0 && (
             <>
-              <span className="muted" aria-hidden={d.untimedCount === 0}>
-                {d.untimedCount === 0 ? '·' : `+ ${d.untimedCount} untimed ${d.untimedCount === 1 ? 'session' : 'sessions'}`}
-              </span>
-              <span className={d.untimedCount === 0 ? 'muted' : 'muted dash-stat-line'}>
+              {(d.untimedCount > 0 || d.week === null) && (
+                <span className="muted" aria-hidden={d.untimedCount === 0}>
+                  {d.untimedCount === 0 ? '·' : `+ ${d.untimedCount} untimed ${d.untimedCount === 1 ? 'session' : 'sessions'}`}
+                </span>
+              )}
+              <span className={d.untimedCount === 0 && d.week === null ? 'muted' : 'muted dash-stat-line'}>
                 {d.sessionCount} {d.sessionCount === 1 ? 'session' : 'sessions'}
               </span>
             </>

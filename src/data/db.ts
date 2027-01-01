@@ -23,7 +23,7 @@ import type {
 } from '../logic'
 
 /** Current schema version. Bump EXPORT_SCHEMA_VERSION (src/logic/exportImport.ts) with it; a test checks they match. */
-export const DB_VERSION = 7
+export const DB_VERSION = 8
 
 /** Default database name. Tests pass a unique name so each gets an empty database. */
 export const DB_NAME = 'checkpoint'
@@ -154,6 +154,20 @@ export class CheckpointDB extends Dexie {
           .toCollection()
           .modify((game: Record<string, unknown>) => {
             if (game.platform === undefined) game.platform = null
+          }),
+      )
+    // v8 (P2.22): settings gain the weekly check-in, on Sunday and never done.
+    // The new logging style and clock reading source 'weekly' need no change to
+    // stored records. No index changes.
+    this.version(8)
+      .stores(SCHEMA_V1)
+      .upgrade((tx) =>
+        tx
+          .table('settings')
+          .toCollection()
+          .modify((settings: Record<string, unknown>) => {
+            if (settings.weeklyDay === undefined) settings.weeklyDay = 0
+            if (settings.weeklyCheckedAt === undefined) settings.weeklyCheckedAt = null
           }),
       )
   }

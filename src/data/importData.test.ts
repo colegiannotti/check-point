@@ -60,7 +60,7 @@ describe('round trip', () => {
 
     expect((await imported.games.list()).map((g) => g.title)).toEqual(['Final Fantasy VII'])
     expect(await imported.games.get(seeded.dropped.id)).toBeUndefined()
-    expect(await imported.settings.get()).toEqual({ sessionMaxMinutes: 180, pinnedGameId: null, loggingStyle: 'startEnd' })
+    expect(await imported.settings.get()).toEqual({ sessionMaxMinutes: 180, pinnedGameId: null, loggingStyle: 'startEnd', weeklyDay: 0, weeklyCheckedAt: null })
   })
 })
 

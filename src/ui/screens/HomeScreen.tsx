@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { getAppData } from '../../data'
-import { asksStartClock, asksToContinue, currentGameId, homeDashboard, homeEmptyState, liveSession, openSessions, quickActions, routeHash, waitingCheckpoints, waitingNote, waitingSessions, waitingStops, type Id, type Resume, type SessionAction } from '../../logic'
+import { asksStartClock, asksToContinue, currentGameId, homeDashboard, homeEmptyState, liveSession, openSessions, quickActions, routeHash, waitingCheckpoints, waitingNote, waitingSessions, waitingStops, weeklyRow, type Id, type Resume, type SessionAction } from '../../logic'
 import { appAutoBackup } from '../autoBackup'
 import { useLiveData } from '../useLiveData'
-import { useCheckpointDrafts, useNewDraft, useStopDrafts } from '../useDrafts'
+import { useCheckpointDrafts, useNewDraft, useStopDrafts, useWeeklyDraft } from '../useDrafts'
 import { useMinuteNow } from '../useMinuteNow'
 import { Sheet } from '../Sheet'
 import { Shell } from '../Shell'
@@ -20,6 +20,7 @@ import { ResumeQuestion } from './ResumeQuestion'
 import { SessionStrip } from './SessionStrip'
 import { UnsavedNote } from './UnsavedNote'
 import { UpdateRow } from './UpdateRow'
+import { WeeklyRow } from './WeeklyRow'
 import './screens.css'
 
 const UNSAVED_LABEL = { note: 'Unsaved note', clock: 'Unsaved clock time', length: 'Unsaved play time' }
@@ -47,6 +48,8 @@ export function HomeScreen() {
   const forgotten = data ? waitingSessions(data.records) : []
   const openWaiting = useOpenWaitingSession()
   const now = data && (data.readAt > minuteNow ? data.readAt : minuteNow)
+  const weeklyDraft = useWeeklyDraft()
+  const weekly = data && weeklyRow(data.records, weeklyDraft, now ?? data.readAt)
   const home = data && homeView(data.records, now ?? data.readAt)
 
   // Start playing saves, then the live query above swaps in the dashboard.
@@ -84,6 +87,10 @@ export function HomeScreen() {
     if (action.kind === 'unavailable' || guard.isStray()) return
     if (action.kind === 'checkpoint') {
       window.location.hash = routeHash({ screen: 'checkpoint', playthroughId: action.playthroughId })
+      return
+    }
+    if (action.kind === 'weekly') {
+      window.location.hash = routeHash({ screen: 'weekly' })
       return
     }
     setSessionBusy(true)
@@ -179,6 +186,7 @@ export function HomeScreen() {
               href={routeHash({ screen: 'checkpoint', playthroughId: c.playthroughId })}
             />
           ))}
+          {weekly && <WeeklyRow state={weekly} />}
           {data !== undefined && forgotten.length > 0 && (
             <ForgottenRow waiting={forgotten} now={data.readAt} onOpen={openWaiting} />
           )}

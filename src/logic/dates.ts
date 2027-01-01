@@ -37,20 +37,25 @@ function formatDate(time: Timestamp, now: Timestamp, clock: Intl.DateTimeFormatO
  * ago. A time in the future (the phone's clock was changed) counts as today.
  */
 export function daysAgo(time: Timestamp, now: Timestamp, timeZone?: string): number {
-  return Math.max(0, dayNumber(now, timeZone) - dayNumber(time, timeZone))
+  return Math.max(0, localDayNumber(now, timeZone) - localDayNumber(time, timeZone))
 }
 
 /** The local calendar day, e.g. "2026-12-30". */
 export function localDay(time: Timestamp, timeZone?: string): string {
-  return new Date(dayNumber(time, timeZone) * DAY_MS).toISOString().slice(0, 10)
+  return new Date(localDayNumber(time, timeZone) * DAY_MS).toISOString().slice(0, 10)
 }
 
 /** The local calendar day as a count of days, so subtracting two is safe across clock changes. */
-function dayNumber(time: Timestamp, timeZone?: string): number {
+export function localDayNumber(time: Timestamp, timeZone?: string): number {
   const parts = new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'numeric', day: 'numeric', timeZone })
     .formatToParts(new Date(time))
   const part = (type: string) => Number(parts.find((p) => p.type === type)?.value)
   return Date.UTC(part('year'), part('month') - 1, part('day')) / DAY_MS
+}
+
+/** The local day of the week: 0 = Sunday … 6 = Saturday. */
+export function localWeekday(time: Timestamp, timeZone?: string): number {
+  return (localDayNumber(time, timeZone) + 4) % 7 // Day 0, 1970-01-01, was a Thursday.
 }
 
 /** An age for display, rounded down: 0 → "today", 1 → "yesterday", 21 → "3 weeks ago". */

@@ -2,9 +2,10 @@
 //
 // Playing means a session or a clock time. A note isn't playing: I can write
 // one on the couch. A session counts by its end, or by its start when the end
-// is only a guess. Records of a deleted playthrough are skipped.
+// is only a guess. A weekly check-in's starting point isn't playing. Records of a deleted playthrough are skipped.
 
 import { daysAgo } from './dates'
+import { isStartingPoint } from './playtime'
 import type { ClockReading, Id, Playthrough, Session, Timestamp } from './types'
 
 export interface LastPlayedInput {
@@ -21,7 +22,9 @@ export function lastPlayedDaysAgo(gameId: Id, input: LastPlayedInput, now: Times
   const runs = new Set(input.playthroughs.filter((p) => p.gameId === gameId && p.deletedAt === null).map((p) => p.id))
   const isLive = (r: Session | ClockReading) => r.deletedAt === null && runs.has(r.playthroughId)
 
-  const times: Timestamp[] = input.clockReadings.filter(isLive).map((r) => r.takenAt)
+  const times: Timestamp[] = input.clockReadings
+    .filter((r) => isLive(r) && !isStartingPoint(r, input.clockReadings))
+    .map((r) => r.takenAt)
   for (const s of input.sessions.filter(isLive)) {
     if (s.endedAt === null) return null
     times.push(s.endState === 'known' ? s.endedAt : s.startedAt)

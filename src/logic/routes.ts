@@ -15,7 +15,7 @@
 import type { AddStage } from './addGame'
 import type { Id } from './types'
 
-export const SCREENS = ['home', 'library', 'entry', 'settings', 'achievements'] as const
+export const SCREENS = ['home', 'library', 'entry', 'settings', 'achievements', 'weekly'] as const
 export type Screen = (typeof SCREENS)[number]
 
 /** The screens above need nothing but their name; the others also need a record's id, or a stage to start on. */
@@ -33,6 +33,7 @@ const PATHS: Record<Screen, string> = {
   entry: 'entry',
   settings: 'settings',
   achievements: 'achievements',
+  weekly: 'weekly',
 }
 
 /** Reads a location hash ('', '#', '#/entry', ...) into a route. */

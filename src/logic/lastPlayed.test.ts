@@ -54,3 +54,11 @@ describe('lastPlayedDaysAgo', () => {
     ).toBe(23)
   })
 })
+
+describe('lastPlayedDaysAgo: weekly check-ins', () => {
+  it("a starting point isn't playing; the next check-in is", () => {
+    const first = reading(at(10), { source: 'weekly' })
+    expect(days({ clockReadings: [first] })).toBeNull()
+    expect(days({ clockReadings: [first, reading(at(17), { id: 'r2', source: 'weekly', inGameMinutes: 90 })] })).toBe(11)
+  })
+})

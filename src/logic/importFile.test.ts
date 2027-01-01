@@ -90,7 +90,7 @@ function goodTables(): ExportTables {
     rubricCategories: [{ ...base('cat1'), name: 'Story', displayOrder: 1 }],
     rubricSubcategories: [{ ...base('sub1'), categoryId: 'cat1', name: 'Writing', maxPoints: 10, displayOrder: 1 }],
     rubricScores: [score('r1')],
-    settings: [{ ...base(SETTINGS_ID), sessionMaxMinutes: 180, pinnedGameId: 'g2', loggingStyle: 'startEnd' }],
+    settings: [{ ...base(SETTINGS_ID), sessionMaxMinutes: 180, pinnedGameId: 'g2', loggingStyle: 'startEnd', weeklyDay: 0, weeklyCheckedAt: null }],
   }
 }
 
@@ -354,8 +354,8 @@ describe('migrations', () => {
     const { games, settings } = parseImport(styled('onStop', 'onStop')).tables
     expect([games[0].loggingStyle, games[1].loggingStyle, settings[0].loggingStyle]).toEqual(['onStop', null, 'onStop'])
     expect(problemsOf(styled('never', null))).toEqual([
-      expect.stringMatching(/^games g1: loggingStyle must be one of startEnd, onStop, or null/),
-      expect.stringMatching(/^settings .*: loggingStyle must be one of startEnd, onStop \(got null\)/),
+      expect.stringMatching(/^games g1: loggingStyle must be one of startEnd, onStop, weekly, or null/),
+      expect.stringMatching(/^settings .*: loggingStyle must be one of startEnd, onStop, weekly \(got null\)/),
     ])
   })
 
@@ -386,6 +386,29 @@ describe('migrations', () => {
     const edited = (platform: unknown) => editedText((f) => Object.assign(f.tables.games[0], { platform }))
     expect(parseImport(edited('PS5')).tables.games[0].platform).toBe('PS5')
     expect(problemsOf(edited(5))).toEqual([expect.stringMatching(/platform must be text, or null/)])
+  })
+
+  it('v7 → v8: settings gain the weekly check-in, on Sunday and not done yet; other fields untouched', () => {
+    const text = editedText((f) => {
+      f.schemaVersion = 7
+      for (const s of f.tables.settings) {
+        delete s.weeklyDay
+        delete s.weeklyCheckedAt
+      }
+    })
+    expect(parseImport(text).tables).toEqual(goodTables())
+  })
+
+  it('keeps a weekly check-in, and refuses a day that is none', () => {
+    const edited = (weeklyDay: unknown) =>
+      editedText((f) => {
+        Object.assign(f.tables.settings[0], { loggingStyle: 'weekly', weeklyDay, weeklyCheckedAt: T })
+        f.tables.clockReadings[0].source = 'weekly'
+      })
+    const { settings, clockReadings } = parseImport(edited(6)).tables
+    expect(settings[0]).toMatchObject({ loggingStyle: 'weekly', weeklyDay: 6, weeklyCheckedAt: T })
+    expect(clockReadings[0].source).toBe('weekly')
+    expect(problemsOf(edited(7))).toEqual([expect.stringMatching(/weeklyDay must be/)])
   })
 
   it('refuses a release date that is not on the calendar', () => {

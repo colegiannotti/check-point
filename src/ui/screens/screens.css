@@ -1235,3 +1235,78 @@
   grid-template-columns: 1fr 1.6fr 1fr;
   gap: var(--space-2);
 }
+
+/* Weekly check-in (P2.22): one row per game, smaller boxes than the clock card's. */
+.weekly-form {
+  gap: var(--space-4);
+}
+
+.weekly-list {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.weekly-game {
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: none;
+}
+
+.weekly-game + .weekly-game {
+  border-top: 1px solid var(--line);
+}
+
+.weekly-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.weekly-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.weekly-title {
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.weekly-was,
+.weekly-gain {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+/* Always one line high, so the list doesn't move while typing. */
+.weekly-gain {
+  min-height: calc(1em * var(--leading));
+  margin-top: var(--space-1);
+  color: var(--text);
+  text-align: right;
+}
+
+.weekly-form .clock-boxes {
+  flex: none;
+}
+
+.weekly-form .clock-input,
+.weekly-form .clock-colon {
+  font-size: var(--text-xl);
+}
+
+.weekly-form .clock-input {
+  min-height: var(--tap);
+}
+
+.weekly-total {
+  color: var(--text-muted);
+  text-align: right;
+  padding-right: var(--space-4);
+}

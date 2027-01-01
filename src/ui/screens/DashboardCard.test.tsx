@@ -10,6 +10,7 @@ const full: HomeDashboard = {
   coverArtUrl: 'https://example.test/cover.jpg',
   trophyProgressPercent: 18,
   totalMinutes: 505,
+  week: null,
   sessionCount: 3,
   untimedCount: 0,
   lastPlayed: '3 weeks ago',

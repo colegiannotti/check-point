@@ -167,3 +167,15 @@ describe('quickActions: New Entry', () => {
     expect(quickActions(input({ currentGameId: null }), NOW).newEntry).toEqual({ enabled: false, reason: 'noGame' })
   })
 })
+
+describe('quickActions: "Once a week"', () => {
+  it('offers the check-in instead of Start, for the setting or the game', () => {
+    expect(quickActions(input({ loggingStyle: 'weekly' }), NOW).session).toEqual({ kind: 'weekly' })
+    expect(quickActions(input({ games: [game('g1', { loggingStyle: 'weekly' })] }), NOW).session).toEqual({ kind: 'weekly' })
+  })
+
+  it('a running session still ends the normal way', () => {
+    const sessions = [session('s1', 'p1', '2026-12-01T11:00:00.000Z')]
+    expect(quickActions(input({ loggingStyle: 'weekly', sessions }), NOW).session.kind).toBe('end')
+  })
+})

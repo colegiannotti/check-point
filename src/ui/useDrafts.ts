@@ -3,7 +3,7 @@
 
 import { useSyncExternalStore } from 'react'
 import { getAppData } from '../data'
-import type { AddGameDraft, CheckpointDraft, EntryDraft, Id, NewEntryDraft, StopDraft } from '../logic'
+import type { AddGameDraft, CheckpointDraft, EntryDraft, Id, NewEntryDraft, StopDraft, WeeklyDraft } from '../logic'
 
 export function useNewDraft(): NewEntryDraft | null {
   const { drafts } = getAppData()
@@ -23,6 +23,11 @@ export function useStopDrafts(): readonly StopDraft[] {
 export function useCheckpointDrafts(): readonly CheckpointDraft[] {
   const { drafts } = getAppData()
   return useSyncExternalStore(drafts.subscribe, drafts.getCheckpoints)
+}
+
+export function useWeeklyDraft(): WeeklyDraft | null {
+  const { drafts } = getAppData()
+  return useSyncExternalStore(drafts.subscribe, drafts.getWeekly)
 }
 
 export function useAddGameDraft(): AddGameDraft | null {

@@ -16,6 +16,7 @@ import { LAST_PLAYED_FROM_DAYS, lastPlayedDaysAgo } from './lastPlayed'
 import { homeNotes } from './notes'
 import { gamePlaytime, type PlaytimeInput } from './playtime'
 import type { Id, Timestamp } from './types'
+import { weeklyPlay, type WeeklyPlay } from './weeklyPlay'
 
 export type HomeDashboardInput = CurrentGameInput & PlaytimeInput
 
@@ -31,6 +32,8 @@ export interface HomeDashboard {
   /** Sessions of unknown length that totalMinutes is missing. */
   untimedCount: number
   sessionCount: number
+  /** What the last weekly check-in came to; null = none, or it's a week old. */
+  week: WeeklyPlay | null
   /** e.g. "3 weeks ago"; null = less than a week ago, never, or playing right now. */
   lastPlayed: string | null
   /** The next step, with its age, e.g. "yesterday". null = none, or it's done. */
@@ -61,6 +64,7 @@ export function homeDashboard(input: HomeDashboardInput, now: Timestamp, timeZon
     totalMinutes: playtime.totalMinutes,
     untimedCount: playtime.untimedCount,
     sessionCount: playtime.sessionCount,
+    week: weeklyPlay(gameId, input, now, timeZone),
     lastPlayed: lastPlayed !== null && lastPlayed >= LAST_PLAYED_FROM_DAYS ? formatAgo(lastPlayed) : null,
     leftOff: leftOff && { id: leftOff.id, text: leftOff.text, ago: formatAgo(daysAgo(leftOff.loggedAt, now, timeZone)) },
     recentNotes: recent.map((n) => ({ id: n.id, text: n.text, day: formatDay(n.loggedAt, now, timeZone) })),

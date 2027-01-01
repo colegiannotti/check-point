@@ -386,7 +386,7 @@ describe('schema migrations', () => {
 
     const current = new CheckpointDB(name)
     expect(await current.games.get('g1')).toEqual({ ...game, loggingStyle: null, endless: false, platform: null })
-    expect(await current.settings.toArray()).toEqual([{ ...settings, loggingStyle: 'startEnd' }])
+    expect(await current.settings.toArray()).toEqual([{ ...settings, loggingStyle: 'startEnd', weeklyDay: 0, weeklyCheckedAt: null }])
     await current.delete()
   })
 
@@ -413,6 +413,19 @@ describe('schema migrations', () => {
 
     const current = new CheckpointDB(name)
     expect(await current.games.get('g1')).toEqual({ ...game, platform: null })
+    await current.delete()
+  })
+
+  it('version 7: saved settings get Sunday and no check-in yet, and keep everything else', async () => {
+    const name = `checkpoint-migration-test-${++dbCount}`
+    const settings = { id: SETTINGS_ID, sessionMaxMinutes: 180, pinnedGameId: null, loggingStyle: 'onStop', updatedAt: at(20) }
+    const v7 = new Dexie(name)
+    v7.version(7).stores(SCHEMA_V1)
+    await v7.table('settings').add(settings)
+    v7.close()
+
+    const current = new CheckpointDB(name)
+    expect(await current.settings.toArray()).toEqual([{ ...settings, weeklyDay: 0, weeklyCheckedAt: null }])
     await current.delete()
   })
 })

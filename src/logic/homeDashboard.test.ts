@@ -108,6 +108,16 @@ describe('homeDashboard: playtime', () => {
   })
 })
 
+describe('homeDashboard: weekly check-in', () => {
+  it('shows what the last one came to', () => {
+    const weekly = (id: string, d: number, minutes: number): ClockReading => ({ ...reading(id, 'p', at(d, 12), minutes), source: 'weekly' })
+    expect(dash({ clockReadings: [weekly('a', 13, 505), weekly('b', 20, 635)] })).toMatchObject({
+      totalMinutes: 635, week: { minutes: 130, span: 'last week' },
+    })
+    expect(dash({})?.week).toBeNull()
+  })
+})
+
 describe('homeDashboard: notes', () => {
   it('puts the next step on top with its age, and dates the other notes', () => {
     const d = dash({

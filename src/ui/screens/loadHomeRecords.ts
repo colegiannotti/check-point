@@ -12,8 +12,7 @@ export async function loadHomeRecords(repos: Repos) {
     repos.clockReadings.list(),
     repos.settings.get(),
   ])
-  const { pinnedGameId, sessionMaxMinutes, loggingStyle } = settings
-  return { games, playthroughs, sessions, entries, clockReadings, pinnedGameId, sessionMaxMinutes, loggingStyle }
+  return { games, playthroughs, sessions, entries, clockReadings, ...settings }
 }
 
 export type HomeRecords = Awaited<ReturnType<typeof loadHomeRecords>>

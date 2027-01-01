@@ -62,14 +62,14 @@ describe('settings.get', () => {
       pinnedGameId: null,
     } as unknown as Settings
     await db.settings.put(old)
-    expect(await repos.settings.get()).toEqual({ sessionMaxMinutes: 240, pinnedGameId: null, loggingStyle: 'startEnd' })
+    expect(await repos.settings.get()).toEqual({ sessionMaxMinutes: 240, pinnedGameId: null, loggingStyle: 'startEnd', weeklyDay: 0, weeklyCheckedAt: null })
   })
 })
 
 describe('settings.update', () => {
   it('saves a change, creating the one record with the fixed id', async () => {
     const result = await repos.settings.update({ sessionMaxMinutes: 180 })
-    expect(result).toEqual({ sessionMaxMinutes: 180, pinnedGameId: null, loggingStyle: 'startEnd' })
+    expect(result).toEqual({ sessionMaxMinutes: 180, pinnedGameId: null, loggingStyle: 'startEnd', weeklyDay: 0, weeklyCheckedAt: null })
     expect(await repos.settings.get()).toEqual(result)
 
     const stored = await db.settings.toArray()
@@ -79,6 +79,8 @@ describe('settings.update', () => {
         sessionMaxMinutes: 180,
         pinnedGameId: null,
         loggingStyle: 'startEnd',
+        weeklyDay: 0,
+        weeklyCheckedAt: null,
         createdAt: '2026-12-15T12:00:00.000Z',
         updatedAt: '2026-12-15T12:00:00.000Z',
         deletedAt: null,
@@ -91,7 +93,7 @@ describe('settings.update', () => {
     await repos.settings.update({ sessionMaxMinutes: 180 })
     await repos.settings.update({ pinnedGameId: game.id })
 
-    expect(await repos.settings.get()).toEqual({ sessionMaxMinutes: 180, pinnedGameId: game.id, loggingStyle: 'startEnd' })
+    expect(await repos.settings.get()).toEqual({ sessionMaxMinutes: 180, pinnedGameId: game.id, loggingStyle: 'startEnd', weeklyDay: 0, weeklyCheckedAt: null })
     const stored = await db.settings.toArray()
     expect(stored).toHaveLength(1)
     expect(stored[0].createdAt).toBe('2026-12-15T12:00:01.000Z')
@@ -143,6 +145,8 @@ describe('settings.update', () => {
       sessionMaxMinutes: 120,
       pinnedGameId: game.id,
       loggingStyle: 'startEnd',
+      weeklyDay: 0,
+      weeklyCheckedAt: null,
     })
   })
 
