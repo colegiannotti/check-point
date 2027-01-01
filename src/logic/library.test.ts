@@ -28,7 +28,7 @@ function game(title: string, stage: LifecycleStage, extra: Partial<Game> = {}): 
 }
 
 const run = (id: string, gameId: string, extra: Partial<Playthrough> = {}): Playthrough => ({
-  ...base(id), gameId, platform: 'PS5', label: '', startedAt: T0, endedAt: null, outcome: null, ...extra,
+  ...base(id), gameId, platform: 'PS5', label: '', startedAt: T0, endedAt: null, endedOn: null, outcome: null, ...extra,
 })
 
 const input = (games: Game[], extra: Partial<LibraryInput> = {}): LibraryInput => ({
@@ -203,6 +203,15 @@ describe('reordering Up next', () => {
   it('needs two games', () => {
     expect(reorderable(input([game('Hades', 'upNext')]))).toEqual([])
   })
+})
+
+it('shows the platform a waiting game is planned for, over one I played it on before', () => {
+  const old = run('p', 'Tunic', { platform: 'PS4', endedOn: '2019', outcome: 'finished' })
+  const details = (stage: LifecycleStage, platform: string | null) =>
+    view(input([game('Tunic', stage, { platform })], { playthroughs: [old] })).groups[0].rows[0].details
+  expect(details('upNext', 'PC')).toBe('PC')
+  expect(details('upNext', null)).toBe('PS4')
+  expect(details('finished', 'PC')).toBe('PS4')
 })
 
 it('shows the platform I planned until there is one I played on', () => {

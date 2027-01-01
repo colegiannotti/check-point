@@ -157,7 +157,7 @@ export async function seedSampleData(db: CheckpointDB, { now, newId }: SampleDat
       label: '',
       startedAt: at(60),
       endedAt: null,
-      outcome: null,
+      endedOn: null, outcome: null,
     })
     await playSession(nineRun.id, at(60), 150, 0, 150, [
       { gameId: nineSols.id, afterMinutes: 40, text: 'Parry timing feels like Sekiro. Love it.', type: 'thought' },
@@ -202,7 +202,7 @@ export async function seedSampleData(db: CheckpointDB, { now, newId }: SampleDat
       label: '',
       startedAt: at(40),
       endedAt: null,
-      outcome: null,
+      endedOn: null, outcome: null,
     })
     await playSession(factorioRun.id, at(40), 230, 0, 230, [
       { gameId: factorio.id, afterMinutes: 220, text: 'Base is pure spaghetti. Not the right time for this one.', type: 'thought' },
@@ -226,7 +226,7 @@ export async function seedSampleData(db: CheckpointDB, { now, newId }: SampleDat
       label: '',
       startedAt: at(10),
       endedAt: null,
-      outcome: null,
+      endedOn: null, outcome: null,
     })
     await playSession(ff7Run.id, at(10), 125, 0, 125, [
       { gameId: ff7.id, afterMinutes: 60, text: 'The Midgar intro still holds up.', type: 'thought' },

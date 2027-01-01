@@ -22,7 +22,7 @@ export type {
 export type { ClockOptions, ClockReadingCommands, ClockReadingsRepo } from './clockReadings'
 export type { CheckpointCommands, SavedCheckpoint } from './checkpoints'
 export type { SavedWeekly, WeeklyCommands } from './weekly'
-export type { GameCommands, StageMove } from './games'
+export type { AddedGame, GameCommands, StageMove } from './games'
 export type { EntryEdit, LogEntryCommands, NewEntryInput } from './logEntries'
 export type { FinishedStop, SessionCommands, UntimedSession } from './sessions'
 export type { SettingsRepo } from './settings'

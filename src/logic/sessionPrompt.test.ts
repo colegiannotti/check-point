@@ -19,7 +19,7 @@ const game = (id: string, title: string): Game => ({
   completionGoal: 'none', trophyProgressPercent: null, missableNotes: '', reviewText: '', tier: null, loggingStyle: null, endless: false, platform: null,
 })
 const run = (id: string, gameId: string): Playthrough => ({
-  ...base(id), gameId, platform: null, label: '', startedAt: at(0), endedAt: null, outcome: null,
+  ...base(id), gameId, platform: null, label: '', startedAt: at(0), endedAt: null, endedOn: null, outcome: null,
 })
 const session = (id: string, startedAt: string, extra: Partial<Session> = {}): Session => ({
   ...base(id), playthroughId: 'p1', startedAt, endedAt: null, endState: 'known', stillPlayingAt: null, ...extra,

@@ -116,7 +116,7 @@ test("Home's Start playing asks the same for a queued game", async () => {
   fireEvent.click(await button('Continue'))
   await waitFor(async () => expect(await stageOf(game.id)).toBe('playing'))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  expect(await repos.playthroughs.listBy('gameId', game.id)).toMatchObject([{ endedAt: null, outcome: null }])
+  expect(await repos.playthroughs.listBy('gameId', game.id)).toMatchObject([{ endedAt: null, endedOn: null, outcome: null }])
 })
 
 test('holding a game pins it without opening the menu; Undo brings the old pin back', async () => {

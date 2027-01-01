@@ -10,7 +10,7 @@
 // drafts still work until the app closes, and isSafe() turns false so the
 // form can say so.
 
-import { readAddGameDraft, readCheckpointDrafts, readEditDraft, readNewDraft, readStopDrafts, readWeeklyDraft, type AddGameDraft, type CheckpointDraft, type EntryDraft, type Id, type NewEntryDraft, type StopDraft, type WeeklyDraft } from '../logic'
+import { readAddGameDraft, readCheckpointDrafts, readEditGameDraft, readEditDraft, readNewDraft, readStopDrafts, readWeeklyDraft, type AddGameDraft, type CheckpointDraft, type EditGameForm, type EntryDraft, type Id, type NewEntryDraft, type StopDraft, type WeeklyDraft } from '../logic'
 
 export type DraftStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
@@ -35,6 +35,9 @@ export interface DraftStore {
   /** What's typed on Add Game. The same object until it changes. */
   getAddGame(): AddGameDraft | null
   setAddGame(draft: AddGameDraft | null): void
+  /** The unfinished edit of a game. The same object until it changes. */
+  getEditGame(gameId: Id): EditGameForm | null
+  setEditGame(gameId: Id, draft: EditGameForm | null): void
   /** False when the last write failed: the text would not survive closing the app. */
   isSafe(): boolean
   /** Calls back after every change. Returns the function that stops it. */
@@ -49,6 +52,8 @@ const CHECKPOINTS_KEY = 'checkpoint.draft.checkpoints'
 const WEEKLY_KEY = 'checkpoint.draft.weekly'
 const ADD_GAME_KEY = 'checkpoint.draft.addGame'
 const editKey = (entryId: Id) => `checkpoint.draft.edit.${entryId}`
+
+const editGameKey = (gameId: Id) => `checkpoint.draft.editGame.${gameId}`
 
 /** getStorage is a function because merely touching localStorage throws when the browser blocks it. */
 export function createDraftStore(getStorage: () => DraftStorage = () => localStorage): DraftStore {
@@ -108,6 +113,8 @@ export function createDraftStore(getStorage: () => DraftStorage = () => localSto
     setWeekly: (draft) => write(WEEKLY_KEY, draft),
     getAddGame: () => read(ADD_GAME_KEY, readAddGameDraft),
     setAddGame: (draft) => write(ADD_GAME_KEY, draft),
+    getEditGame: (gameId) => read(editGameKey(gameId), readEditGameDraft),
+    setEditGame: (gameId, draft) => write(editGameKey(gameId), draft),
     isSafe: () => safe,
     subscribe(listener) {
       listeners.add(listener)

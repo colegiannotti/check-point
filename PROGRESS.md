@@ -19,6 +19,11 @@ Session handoff notes. Claude starts each session with no memory of the last one
 
 ---
 
+## 2027-01-01 — P4a.11: Add past games, edit any game
+**Done:** "Already played" in Add Game, and Edit game (`#/edit-game/<game id>`) with Delete, from the Library menu. `src/logic/runs.ts` (only the outcome says a run is over; which runs count as past), `pastGame.ts`, `editGame.ts`; `repos.games.add` takes finished and dropped, `repos.games.edit`; `GameFields` has the fields both forms share. Dexie version 9, export version 9, import migration: `endedOn` on playthroughs, and `startedAt` may be empty. The Library comes back with its filter, search and place after Edit. SPEC updated. Logic and data tests seen failing first; the screen tests were written with the screens. Browser check (Chromium, touch) at 393×852 and 375×667, on a database made by the previous version from Cole's tracker file: all 52 games and 45 playthroughs unchanged. Screenshots: `docs/screenshots/p4a.11-*.png`. P4a.11 checked off.
+**Broke / learned:** the planned way to spot a past game (no start time) would have missed the tracker games, which have one; it goes by "ended before it was added" now. A waiting game with an old run shows the platform I plan, no longer the one I played on. A backup made from now on doesn't open in an older copy of the app. Not tried on an iPhone yet: 👤 add two past games in a row, and dictate a review.
+**Next:** P4a.5 (Game Detail: header and playtime).
+
 ## 2027-01-01 — P2.22 follow-up: "New save?"
 **Done:** the weekly check-in asks whether a game started since the last check-in is a new save, so its first week counts (Cole's yes). Ticked, `repos.weekly.save` also saves 0:00 at the playthrough's start. No schema change. Tests for the rule and saving seen failing first. SPEC updated.
 **Broke / learned:** the gap about new games in the entry below is closed.

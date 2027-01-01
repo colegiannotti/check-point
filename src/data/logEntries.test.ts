@@ -54,7 +54,7 @@ async function seedGame(title: string, stage: 'playing' | 'watchlist' = 'playing
         label: '',
         startedAt: clock.time,
         endedAt: null,
-        outcome: null,
+        endedOn: null, outcome: null,
       })
     : null
   return { game, playthrough }
@@ -152,7 +152,7 @@ describe('edit', () => {
       label: '',
       startedAt: at(19),
       endedAt: null,
-      outcome: null,
+      endedOn: null, outcome: null,
     })
     const session = await repos.sessions.start(run.id)
     const moved = await repos.logEntries.edit(e.id, { sessionId: session.id })

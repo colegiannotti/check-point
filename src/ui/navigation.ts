@@ -23,10 +23,12 @@ export interface NavigatorWindow {
 
 export interface Navigator {
   goBack(): void
-  /** Keep how far this screen is scrolled, for when I come back to it. */
-  keepScroll(): void
+  /** Keep how far this screen is scrolled, for when I come back to it, and what it showed (`view`). */
+  keepScroll(view?: unknown): void
   /** Scroll back to where I left this screen. A screen opened anew stays at the top. */
   restoreScroll(): void
+  /** The `view` kept for this screen, if I came back to it. */
+  keptView(): unknown
 }
 
 export function createNavigator(win: NavigatorWindow): Navigator {
@@ -61,13 +63,14 @@ export function createNavigator(win: NavigatorWindow): Navigator {
         win.dispatchEvent(new Event('hashchange')) // replaceState doesn't send one
       }
     },
-    keepScroll() {
-      win.history.replaceState({ step, scrollY: win.scrollY }, '')
+    keepScroll(view) {
+      win.history.replaceState({ step, scrollY: win.scrollY, view }, '')
     },
     restoreScroll() {
       const kept = (win.history.state as { scrollY?: unknown } | null)?.scrollY
       if (typeof kept === 'number') win.scrollTo(0, kept)
     },
+    keptView: () => (win.history.state as { view?: unknown } | null)?.view,
   }
 }
 

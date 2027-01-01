@@ -38,6 +38,9 @@ export function createWeeklyCommands({ playthroughs, clockReadings, settings, no
   async function recordStart(playthroughId: Id): Promise<Id> {
     const run = await playthroughs.get(playthroughId)
     if (!run) throw new RecordNotFoundError('playthroughs', playthroughId)
+    if (run.startedAt === null) {
+      throw new DataIntegrityError(`weekly: nobody knows when playthrough ${playthroughId} started, so it isn't a new save`)
+    }
     if ((await clockReadings.listBy('playthroughId', playthroughId)).length > 0) {
       throw new DataIntegrityError(`weekly: playthrough ${playthroughId} has a clock time, so it isn't a new save`)
     }

@@ -7,7 +7,7 @@ const base = (id: string) => ({ id, createdAt: at(1), updatedAt: at(1), deletedA
 const NOW = at(28)
 
 const run = (id: string, gameId: string, extra: Partial<Playthrough> = {}): Playthrough => ({
-  ...base(id), gameId, platform: null, label: '', startedAt: at(1), endedAt: null, outcome: null, ...extra,
+  ...base(id), gameId, platform: null, label: '', startedAt: at(1), endedAt: null, endedOn: null, outcome: null, ...extra,
 })
 const session = (startedAt: string, endedAt: string | null, extra: Partial<Session> = {}): Session => ({
   ...base('s'), playthroughId: 'p', startedAt, endedAt, endState: 'known', stillPlayingAt: null, ...extra,

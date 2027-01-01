@@ -1,18 +1,18 @@
-import { useRef, type ReactNode } from 'react'
-import { ADD_STAGES, stageLabel, type AddGameDraft } from '../../logic'
+import { useRef } from 'react'
+import { ADD_STAGES, stageLabel, type AddChoice, type AddGameDraft, type PastFields } from '../../logic'
 import { LAST_WORDS_MS } from '../lastWords'
+import { putKeyboardAway } from '../putKeyboardAway'
+import { Chip, DateField, EndlessSwitch, Group, OutcomeField, PastDetailFields, PlatformField, TitleField } from './GameFields'
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-/** More than this and the buttons push the rest of the form down. */
-const PLATFORM_CHIPS = 5
+const CHOICES: readonly AddChoice[] = [...ADD_STAGES, 'alreadyPlayed']
 
 type Props = {
   form: AddGameDraft
   /** Platforms I already use, most used first. */
   platforms: readonly string[]
   onChange: (change: Partial<AddGameDraft>) => void
-  /** Gets the title as it is once dictation has finished. */
-  onSave: (title: string) => void
+  /** Gets the title and review as they are once dictation has finished. */
+  onSave: (last: { title: string; review: string | null }) => void
   canSave: boolean
   /** The title is in the library already: Save becomes Add anyway. */
   sameTitle: string | null
@@ -20,128 +20,50 @@ type Props = {
   error: string | null
 }
 
-// The Add Game form (P4a.4). Display and typing only; AddGameScreen keeps the
-// draft and does the saving.
+// The Add Game form (P4a.4, P4a.11). Display and typing only; AddGameScreen
+// keeps the draft and does the saving.
 export function AddGameForm({ form, platforms, onChange, onSave, canSave, sameTitle, busy, error }: Props) {
   const titleRef = useRef<HTMLInputElement>(null)
-  const { date } = form
-  const setDate = (change: Partial<typeof date>) => onChange({ date: { ...date, ...change } })
+  const reviewRef = useRef<HTMLTextAreaElement>(null)
+  const { past, endless } = form
+  const played = form.stage === 'alreadyPlayed'
+  const changePast = (change: Partial<PastFields>) => onChange({ past: { ...past, ...change } })
 
   return (
     <form
       className="entry-form"
       noValidate
-      onKeyDown={(e) => {
-        // The keyboard's Done key puts it away. Sending the form would skip the fields below.
-        if (e.key === 'Enter' && e.target instanceof HTMLInputElement) {
-          e.preventDefault()
-          e.target.blur()
-        }
-      }}
+      onKeyDown={putKeyboardAway}
       onSubmit={(e) => {
         e.preventDefault()
         if (busy || !canSave) return
         if (document.activeElement instanceof HTMLElement) document.activeElement.blur() // ends dictation
         setTimeout(() => {
-          if (titleRef.current !== null) onSave(titleRef.current.value) // null = left meanwhile
+          // null = left meanwhile
+          if (titleRef.current !== null) onSave({ title: titleRef.current.value, review: reviewRef.current?.value ?? null })
         }, LAST_WORDS_MS)
       }}
     >
-      <div>
-        <label className="entry-types-legend add-game-label" htmlFor="add-game-title">
-          Title
-        </label>
-        <input
-          ref={titleRef}
-          id="add-game-title"
-          className="settings-code-input"
-          autoCapitalize="words"
-          autoComplete="off"
-          enterKeyHint="done"
-          value={form.title}
-          onChange={(e) => onChange({ title: e.target.value })}
-        />
-      </div>
+      <TitleField inputRef={titleRef} value={form.title} onChange={(title) => onChange({ title })} />
 
       <Group label="Stage">
         <div className="entry-chips">
-          {ADD_STAGES.map((stage) => (
+          {CHOICES.map((stage) => (
             <Chip key={stage} pressed={form.stage === stage} onClick={() => onChange({ stage })}>
-              {stageLabel({ stage, endless: form.endless })}
+              {stage === 'alreadyPlayed' ? 'Already played' : stageLabel({ stage, endless })}
             </Chip>
           ))}
         </div>
       </Group>
 
-      <Group label="Platform" optional>
-        {platforms.length > 0 && (
-          <div className="entry-chips add-game-platforms">
-            {platforms.slice(0, PLATFORM_CHIPS).map((platform) => {
-              const pressed = form.platform.trim().toLowerCase() === platform.toLowerCase()
-              return (
-                <Chip key={platform} pressed={pressed} onClick={() => onChange({ platform: pressed ? '' : platform })}>
-                  {platform}
-                </Chip>
-              )
-            })}
-          </div>
-        )}
-        <input
-          className="settings-code-input"
-          aria-label="Platform"
-          placeholder={platforms.length > 0 ? 'Or type another' : 'PS5, Switch, PC…'}
-          autoComplete="off"
-          autoCorrect="off"
-          enterKeyHint="done"
-          value={form.platform}
-          onChange={(e) => onChange({ platform: e.target.value })}
-        />
-      </Group>
-
-      <Group label="Release date" optional>
-        <div className="add-game-date">
-          <input
-            className="settings-code-input"
-            aria-label="Year"
-            placeholder="Year"
-            inputMode="numeric"
-            autoComplete="off"
-            maxLength={4}
-            value={date.year}
-            onChange={(e) => setDate({ year: e.target.value })}
-          />
-          <select className="entry-session-select" aria-label="Month" value={date.month} onChange={(e) => setDate({ month: e.target.value })}>
-            <option value="">Month</option>
-            {MONTHS.map((name, i) => (
-              <option key={name} value={i + 1}>
-                {name}
-              </option>
-            ))}
-          </select>
-          <select className="entry-session-select" aria-label="Day" value={date.day} onChange={(e) => setDate({ day: e.target.value })}>
-            <option value="">Day</option>
-            {Array.from({ length: 31 }, (_, i) => (
-              <option key={i} value={i + 1}>
-                {i + 1}
-              </option>
-            ))}
-          </select>
-        </div>
-      </Group>
-
-      <button
-        type="button"
-        role="switch"
-        aria-checked={form.endless}
-        className="game-menu-switch"
-        onClick={() => onChange({ endless: !form.endless })}
-      >
-        <span>
-          Endless
-          <span className="game-menu-hint">A game with no ending, like Balatro</span>
-        </span>
-        <span className="switch" aria-hidden="true" />
-      </button>
+      {played && <OutcomeField value={past} onChange={changePast} endless={endless} />}
+      <PlatformField value={form.platform} platforms={platforms} onChange={(platform) => onChange({ platform })} />
+      {played ? (
+        <PastDetailFields value={past} onChange={changePast} reviewRef={reviewRef} />
+      ) : (
+        <DateField label="Release date" value={form.date} onChange={(date) => onChange({ date })} />
+      )}
+      <EndlessSwitch on={endless} onChange={(on) => onChange({ endless: on })} />
 
       {(error ?? sameTitle) !== null && (
         <p className="form-error" role="alert">
@@ -155,24 +77,5 @@ export function AddGameForm({ form, platforms, onChange, onSave, canSave, sameTi
         </button>
       </div>
     </form>
-  )
-}
-
-function Group({ label, optional = false, children }: { label: string; optional?: boolean; children: ReactNode }) {
-  return (
-    <fieldset className="entry-types">
-      <legend className="entry-types-legend">
-        {label} {optional && <span className="muted">Optional</span>}
-      </legend>
-      {children}
-    </fieldset>
-  )
-}
-
-function Chip({ pressed, onClick, children }: { pressed: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button type="button" className="entry-chip" aria-pressed={pressed} onClick={onClick}>
-      {children}
-    </button>
   )
 }

@@ -38,7 +38,7 @@ function game(id: string, stage: LifecycleStage = 'playing', extra: Partial<Game
 }
 
 function playthrough(id: string, gameId: string, startedAt: string): Playthrough {
-  return { id, createdAt: T0, updatedAt: T0, deletedAt: null, gameId, platform: null, label: '', startedAt, endedAt: null, outcome: null }
+  return { id, createdAt: T0, updatedAt: T0, deletedAt: null, gameId, platform: null, label: '', startedAt, endedAt: null, endedOn: null, outcome: null }
 }
 
 function input(extra: Partial<CurrentGameInput> = {}): CurrentGameInput {

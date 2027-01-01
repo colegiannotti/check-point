@@ -63,7 +63,7 @@ const playthrough = {
   label: '',
   startedAt: '2026-12-01T20:00:00.000Z',
   endedAt: null,
-  outcome: null,
+  endedOn: null, outcome: null,
 } satisfies Playthrough
 
 const session = {

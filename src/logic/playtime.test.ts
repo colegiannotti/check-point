@@ -19,7 +19,7 @@ const NOW = at(20, 12)
 const DELETED = { deletedAt: at(19, 0) }
 
 function playthrough(id: string, gameId = 'g', extra: Partial<Playthrough> = {}): Playthrough {
-  return { ...base(id), gameId, platform: null, label: '', startedAt: at(1, 0), endedAt: null, outcome: null, ...extra }
+  return { ...base(id), gameId, platform: null, label: '', startedAt: at(1, 0), endedAt: null, endedOn: null, outcome: null, ...extra }
 }
 
 function session(id: string, startedAt: string, endedAt: string | null, extra: Partial<Session> = {}): Session {

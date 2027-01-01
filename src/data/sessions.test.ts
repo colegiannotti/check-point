@@ -55,7 +55,7 @@ async function seedPlaythrough(title = 'Final Fantasy VII') {
     label: '',
     startedAt: at(1),
     endedAt: null,
-    outcome: null,
+    endedOn: null, outcome: null,
   })
   return { game, playthrough }
 }
@@ -387,6 +387,20 @@ describe('schema migrations', () => {
     const current = new CheckpointDB(name)
     expect(await current.games.get('g1')).toEqual({ ...game, loggingStyle: null, endless: false, platform: null })
     expect(await current.settings.toArray()).toEqual([{ ...settings, loggingStyle: 'startEnd', weeklyDay: 0, weeklyCheckedAt: null }])
+    await current.delete()
+  })
+
+  it('version 8: playthroughs get no rough end date, and keep everything else', async () => {
+    const name = `checkpoint-migration-test-${++dbCount}`
+    const done = { id: 'p1', gameId: 'g1', platform: 'PS5', label: 'NG+', startedAt: at(18), endedAt: at(20), outcome: 'finished', updatedAt: at(20) }
+    const going = { ...done, id: 'p2', endedAt: null, outcome: null }
+    const v8 = new Dexie(name)
+    v8.version(8).stores(SCHEMA_V1)
+    await v8.table('playthroughs').bulkAdd([done, going])
+    v8.close()
+
+    const current = new CheckpointDB(name)
+    expect(await current.playthroughs.toArray()).toEqual([{ ...done, endedOn: null }, { ...going, endedOn: null }])
     await current.delete()
   })
 

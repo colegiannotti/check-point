@@ -1236,6 +1236,37 @@
   gap: var(--space-2);
 }
 
+/* A game I already played (P4a.11). Six tiers fit one line on the smallest phone. */
+.game-tiers {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: var(--space-2);
+}
+
+.game-tiers .entry-chip {
+  padding: 0;
+}
+
+.game-tiers .entry-chip[aria-pressed='true']::before {
+  content: none;
+}
+
+.game-hours {
+  max-width: 8rem;
+}
+
+.game-review {
+  display: block;
+  padding: var(--space-3);
+  line-height: var(--leading);
+  resize: none;
+}
+
+.game-delete-hint {
+  text-align: center;
+  font-size: var(--text-sm);
+}
+
 /* Weekly check-in (P2.22): one row per game, smaller boxes than the clock card's. */
 .weekly-form {
   gap: var(--space-4);

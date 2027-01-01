@@ -104,7 +104,19 @@ test('a long list comes back where I left it, but opens at the top the first tim
   await settle()
   nav.restoreScroll()
   expect(w.win.scrollY).toBe(900)
+  expect(nav.keptView()).toBeUndefined()
   nav.goBack()
   await settle()
   expect(w.current()).toBe('#/') // the step count survived
+})
+
+test('a filtered list comes back filtered, but not when I open it anew', async () => {
+  const w = fakeWindow('#/library')
+  const nav = createNavigator(w.win)
+  nav.keepScroll({ filter: 'finished' })
+  w.tapLink('#/edit-game/g')
+  expect(nav.keptView()).toBeUndefined()
+  nav.goBack()
+  await settle()
+  expect(nav.keptView()).toEqual({ filter: 'finished' })
 })

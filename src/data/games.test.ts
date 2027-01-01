@@ -1,7 +1,7 @@
 // Node has no IndexedDB, so this import installs an in-memory one (fake-indexeddb).
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { currentGameId, type LifecycleStage } from '../logic'
+import { currentGameId, gamePlaytime, type LifecycleStage } from '../logic'
 import { CheckpointDB } from './db'
 import { DataIntegrityError, RecordNotFoundError, SameTitleError } from './errors'
 import { createRepos, type Repos } from './repo'
@@ -88,7 +88,7 @@ describe('repos.games.startPlaying', () => {
       label: '',
       startedAt: T0,
       endedAt: null,
-      outcome: null,
+      endedOn: null, outcome: null,
     })
     clock.time = NOW
     await repos.games.startPlaying(game.id)
@@ -145,7 +145,7 @@ describe('stage moves', () => {
     const { id, runId, sessionId } = await playingGame()
     await repos.games.shelve(id, 'onBreak')
     expect((await repos.games.get(id))?.stage).toBe('onBreak')
-    expect(await repos.playthroughs.get(runId)).toMatchObject({ endedAt: null, outcome: null })
+    expect(await repos.playthroughs.get(runId)).toMatchObject({ endedAt: null, endedOn: null, outcome: null })
     expect((await repos.sessions.get(sessionId))?.endedAt).toBe(clock.time)
     expect(currentGameId(await loadAll())).toBeNull()
 
@@ -185,7 +185,7 @@ describe('stage moves', () => {
     await expect(repos.games.startPlaying(id)).rejects.toThrow(/continue/)
 
     const move = await repos.games.startPlaying(id, 'continue')
-    expect(await repos.playthroughs.get(runId)).toMatchObject({ endedAt: null, outcome: null })
+    expect(await repos.playthroughs.get(runId)).toMatchObject({ endedAt: null, endedOn: null, outcome: null })
     await repos.games.undoMove(move)
     expect(await repos.playthroughs.get(runId)).toMatchObject({ endedAt: clock.time, outcome: 'dropped' })
 
@@ -220,7 +220,7 @@ describe('repos.games.moveTo', () => {
     const game = await newGame('Balatro', 'backlog')
     await repos.games.moveTo(game.id, 'playing')
     await repos.games.moveTo(game.id, 'onBreak')
-    expect(await repos.playthroughs.list()).toMatchObject([{ endedAt: null, outcome: null }])
+    expect(await repos.playthroughs.list()).toMatchObject([{ endedAt: null, endedOn: null, outcome: null }])
     const { to } = await repos.games.moveTo(game.id, 'dropped')
     expect(to).toBe('dropped')
     expect(await repos.playthroughs.list()).toMatchObject([{ outcome: 'dropped' }])
@@ -349,5 +349,125 @@ describe('repos.games.add', () => {
     const run = (await repos.playthroughs.listBy('gameId', playing.gameId))[0]
     await repos.sessions.start(run.id)
     await expect(repos.games.undoAdd(playing.gameId)).rejects.toThrow(/logged/)
+  })
+})
+
+describe('a game I already played', () => {
+  const nothing = { endedOn: null, minutes: null, tier: null, reviewText: '' }
+  const ico = { title: 'Ico', platform: null, stage: 'finished', releaseDate: null, endless: false, past: nothing } as const
+  const full = { ...ico, platform: 'PS2', stage: 'dropped', past: { endedOn: '2009-08', minutes: 540, tier: 'A', reviewText: 'Lovely.' } } as const
+  const onlyRun = async (gameId: string) => (await repos.playthroughs.listBy('gameId', gameId))[0]
+  const minutes = async (gameId: string) => gamePlaytime(gameId, await loadAll(), clock.time).totalMinutes
+
+  it('saves with only a title and how it ended: one run that is over, and nothing made up', async () => {
+    const { gameId, readingId } = await repos.games.add(ico)
+    expect(await repos.games.get(gameId)).toMatchObject({ title: 'Ico', stage: 'finished', tier: null, reviewText: '' })
+    expect(await repos.playthroughs.list()).toMatchObject([{ gameId, platform: null, startedAt: null, endedAt: null, endedOn: null, outcome: 'finished' }])
+    expect(readingId).toBeNull()
+    expect(await repos.clockReadings.list()).toEqual([])
+  })
+
+  it('saves every field, and the hours are its playtime', async () => {
+    const { gameId } = await repos.games.add(full)
+    expect(await repos.games.get(gameId)).toMatchObject({ stage: 'dropped', tier: 'A', reviewText: 'Lovely.' })
+    expect(await onlyRun(gameId)).toMatchObject({ platform: 'PS2', endedOn: '2009-08', outcome: 'dropped' })
+    expect(await minutes(gameId)).toBe(540)
+    expect(await repos.sessions.list()).toEqual([])
+  })
+
+  it('refuses a finished endless game and an end that is still to come, and writes nothing', async () => {
+    await expect(repos.games.add({ ...ico, endless: true })).rejects.toThrow(/endless/)
+    await expect(repos.games.add({ ...ico, past: { ...nothing, endedOn: '2027' } })).rejects.toThrow(/still to come/)
+    expect(await repos.games.list()).toEqual([])
+  })
+
+  it('undoAdd takes it away with its hours, but not with anything logged since', async () => {
+    const first = await repos.games.add(full)
+    await repos.games.undoAdd(first.gameId, first)
+    expect(await repos.games.list()).toEqual([])
+    expect(await repos.clockReadings.list()).toEqual([])
+    const second = await repos.games.add(full)
+    await repos.logEntries.create({ gameId: second.gameId, playthroughId: null, sessionId: null, loggedAt: T0, text: 'x', type: null, doneAt: null })
+    await expect(repos.games.undoAdd(second.gameId, second)).rejects.toThrow(/logged/)
+  })
+
+  it('can be picked up again, and Undo gives back its rough end', async () => {
+    const { gameId } = await repos.games.add(full)
+    const move = await repos.games.startPlaying(gameId, 'continue')
+    expect(await onlyRun(gameId)).toMatchObject({ endedOn: null, outcome: null })
+    await repos.games.undoMove(move)
+    expect(await onlyRun(gameId)).toMatchObject({ endedOn: '2009-08', outcome: 'dropped' })
+  })
+
+  it('an end without an outcome is refused', async () => {
+    const { gameId } = await repos.games.add(full)
+    const { id } = await onlyRun(gameId)
+    await expect(repos.playthroughs.update(id, { outcome: null })).rejects.toThrow(/outcome/)
+  })
+
+  it('edit changes how it ended, its hours, tier and review', async () => {
+    const { gameId } = await repos.games.add(full)
+    clock.time = NOW
+    await repos.games.edit(gameId, { platform: 'PS3', past: { outcome: 'finished', endedOn: '2011', minutes: 600, tier: null, reviewText: 'Still lovely.' } })
+    expect(await repos.games.get(gameId)).toMatchObject({ stage: 'finished', tier: null, reviewText: 'Still lovely.' })
+    expect(await onlyRun(gameId)).toMatchObject({ platform: 'PS3', endedAt: null, endedOn: '2011', outcome: 'finished' })
+    expect(await minutes(gameId)).toBe(600)
+    expect(await repos.clockReadings.list()).toHaveLength(1)
+    await repos.games.edit(gameId, { past: { minutes: null } })
+    expect(await minutes(gameId)).toBe(0)
+  })
+
+  it('edit gives a game from my tracker a rougher end instead of its exact one', async () => {
+    const game = await newGame('Lies of P', 'finished')
+    clock.time = NOW
+    await repos.playthroughs.create({
+      gameId: game.id, platform: 'PS5', label: '', startedAt: '2024-09-07T16:00:00.000Z', endedAt: '2024-10-22T16:00:00.000Z', endedOn: null, outcome: 'finished',
+    })
+    await repos.games.edit(game.id, { past: { tier: 'S' } })
+    expect(await onlyRun(game.id)).toMatchObject({ endedAt: '2024-10-22T16:00:00.000Z', endedOn: null })
+    await expect(repos.games.edit(game.id, { past: { endedOn: '2023' } })).rejects.toThrow(/before you started/)
+    await repos.games.edit(game.id, { past: { endedOn: '2024-11' } })
+    expect(await onlyRun(game.id)).toMatchObject({ endedAt: null, endedOn: '2024-11' })
+  })
+})
+
+describe('repos.games.edit', () => {
+  const tunic = { title: 'Tunic', platform: 'PC', stage: 'backlog', releaseDate: null, endless: false } as const
+
+  it('changes title, platform, release date and endless, and deleting can be undone', async () => {
+    const { gameId } = await repos.games.add(tunic)
+    await repos.games.edit(gameId, { title: ' Tunic 2 ', platform: 'PS5', releaseDate: '2028', endless: true })
+    expect(await repos.games.get(gameId)).toMatchObject({ title: 'Tunic 2', platform: 'PS5', releaseDate: '2028', endless: true })
+    await repos.games.softDelete(gameId)
+    await repos.games.restore(gameId)
+    expect(await repos.games.get(gameId)).toMatchObject({ title: 'Tunic 2' })
+  })
+
+  it('asks about a title another game has, but not about its own', async () => {
+    const { gameId } = await repos.games.add(tunic)
+    await repos.games.add({ ...tunic, title: 'Hades' })
+    await repos.games.edit(gameId, { title: 'TUNIC' })
+    await expect(repos.games.edit(gameId, { title: 'hades' })).rejects.toThrow(SameTitleError)
+    await repos.games.edit(gameId, { title: 'hades' }, { confirmed: true })
+    expect((await repos.games.get(gameId))?.title).toBe('hades')
+  })
+
+  it('on a started game the platform is the one I play on, and a separate plan stays', async () => {
+    const { gameId } = await repos.games.add({ ...tunic, stage: 'playing' })
+    await repos.games.edit(gameId, { platform: 'PS5' })
+    expect((await repos.games.get(gameId))?.platform).toBe('PS5') // it was the same one
+    expect((await repos.playthroughs.list())[0].platform).toBe('PS5')
+    await repos.games.update(gameId, { platform: 'Switch' })
+    await repos.games.edit(gameId, { platform: 'PC' })
+    expect((await repos.games.get(gameId))?.platform).toBe('Switch')
+    expect((await repos.playthroughs.list())[0].platform).toBe('PC')
+  })
+
+  it('refuses to change the end of a game I ended here, and writes nothing', async () => {
+    const { gameId } = await repos.games.add({ ...tunic, stage: 'playing' })
+    clock.time = NOW
+    await repos.games.finish(gameId)
+    await expect(repos.games.edit(gameId, { title: 'X', past: { endedOn: '2019' } })).rejects.toThrow(DataIntegrityError)
+    expect((await repos.games.get(gameId))?.title).toBe('Tunic')
   })
 })

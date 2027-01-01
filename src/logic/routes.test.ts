@@ -42,6 +42,14 @@ describe('edit entry address', () => {
   })
 })
 
+describe('edit game address', () => {
+  it('carries the game id', () => {
+    expect(routeHash({ screen: 'editGame', gameId: 'g-1' })).toBe('#/edit-game/g-1')
+    expect(parseRoute('#/edit-game/g-1')).toEqual({ screen: 'editGame', gameId: 'g-1' })
+    expect(parseRoute('#/edit-game')).toEqual({ screen: 'home' })
+  })
+})
+
 describe('session addresses', () => {
   it('carry the session id, so a reload stays on that session', () => {
     expect(routeHash({ screen: 'startClock', sessionId: 's-1' })).toBe('#/start/s-1')

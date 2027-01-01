@@ -26,7 +26,7 @@ const game = (id: string, extra: Partial<Game> = {}): Game => ({
   endless: false, platform: null, ...extra,
 })
 const run = (gameId: string, extra: Partial<Playthrough> = {}): Playthrough => ({
-  ...base(`p-${gameId}`), gameId, platform: null, label: '', startedAt: at(1), endedAt: null, outcome: null, ...extra,
+  ...base(`p-${gameId}`), gameId, platform: null, label: '', startedAt: at(1), endedAt: null, endedOn: null, outcome: null, ...extra,
 })
 const reading = (id: string, playthroughId: string, takenAt: string, inGameMinutes: number, extra: Partial<ClockReading> = {}): ClockReading => ({
   ...base(id), playthroughId, sessionId: null, inGameMinutes, takenAt, source: 'weekly', ...extra,
