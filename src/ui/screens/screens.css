@@ -1165,7 +1165,73 @@
   cursor: grabbing;
 }
 
-/* The menu on a game */
+/* A game's page (P4a.5). Look: docs/design/figma/game-detail-overview.jpg */
+.game-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* Looks like a pill, and says with its arrow that it opens something. */
+.game-stage {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  margin-top: var(--space-2);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--primary);
+  border-radius: 999px;
+  background: var(--surface-raised);
+  color: var(--text);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+.game-stage svg {
+  color: var(--text-muted);
+  transform: rotate(90deg);
+}
+
+.game-playtime {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  line-height: 1.2;
+}
+
+/* My own line breaks stay. */
+.game-review-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: var(--leading);
+}
+
+.game-options {
+  gap: var(--space-4);
+}
+
+/* Two classes, to win from .game-menu-hint further down. */
+.game-menu-hint.game-logging-note {
+  margin-top: var(--space-2);
+}
+
+/* The title on Home opens the game's page. */
+.hero-title-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: inherit;
+  text-decoration: none;
+}
+
+.hero-title-link svg {
+  flex: none;
+  color: var(--text-muted);
+}
+
+/* Moving a game, and the switches */
 .game-menu-moves {
   display: grid;
   grid-template-columns: 1fr 1fr;

@@ -10,7 +10,7 @@ type Props = {
 }
 
 // Before playing a dropped game again (P4a.2): the app can't know which save
-// I'll load. Asked from the Library's menu and from Home's Start playing.
+// I'll load. Asked from the game's page and from Home's Start playing.
 export function ResumeQuestion({ title, onAnswer, onCancel, busy, error }: Props) {
   const guard = useTapGuard()
   const answer = (resume: Resume) => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { libraryMenu, libraryView, type LibraryFilter, type LibraryInput } from './library'
+import { libraryView, type LibraryFilter, type LibraryInput } from './library'
 import type { ClockReading, Game, LifecycleStage, Playthrough } from './types'
 
 const T0 = '2026-12-01T00:00:00.000Z'
@@ -147,34 +147,6 @@ describe('library search', () => {
   it('searches inside the chosen filter and leaves the counts alone', () => {
     expect(titles('marvel', 'dropped')).toEqual(["Marvel's Guardians of the Galaxy"])
     expect(view(games, 'all', 'zelda').filters[0].count).toBe(4)
-  })
-})
-
-describe('libraryMenu', () => {
-  it('offers the allowed moves by name, the endless switch and the pin', () => {
-    const g = game('Balatro', 'playing', { endless: true })
-    expect(libraryMenu(g, [], null)).toEqual({
-      stage: 'Playing',
-      moves: [
-        { to: 'onBreak', label: 'On break', asks: false },
-        { to: 'dropped', label: 'Retired', asks: false },
-        { to: 'upNext', label: 'Up next', asks: false },
-        { to: 'backlog', label: 'Backlog', asks: false },
-      ],
-      endless: true,
-      pin: 'pin',
-    })
-    expect(libraryMenu(g, [], 'Balatro').pin).toBe('unpin')
-  })
-
-  it('has no pin for a game that has ended', () => {
-    expect(libraryMenu(game('A', 'finished'), [], null).pin).toBeNull()
-    expect(libraryMenu(game('A', 'dropped'), [], 'A').pin).toBeNull()
-  })
-
-  it('says when playing has to ask about the old save', () => {
-    const old = run('p', 'A', { endedAt: T0, outcome: 'dropped' })
-    expect(libraryMenu(game('A', 'dropped'), [old], null).moves[0]).toEqual({ to: 'playing', label: 'Playing', asks: true })
   })
 })
 

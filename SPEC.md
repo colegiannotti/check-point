@@ -49,7 +49,7 @@ I currently track games in a phone spreadsheet, which is too slow for capturing 
 - **The back arrow goes back one step** in the history instead of adding one, or to Home when there is nothing to go back to.
 
 **Current game rule:**
-1. **Pin (provisional).** I can pin a game by hand (hold it in the Library, or "Pin to Home" in its menu there). A pinned game is the current game, overriding step 2. The pin lasts until that game leaves "playing" (on break, back in the queue or backlog), is finished or dropped, or another game is pinned, which replaces it. Only one game can be pinned.
+1. **Pin (provisional).** I can pin a game by hand (hold it in the Library, or "Pin to Home" on its page). A pinned game is the current game, overriding step 2. The pin lasts until that game leaves "playing" (on break, back in the queue or backlog), is finished or dropped, or another game is pinned, which replaces it. Only one game can be pinned.
 2. **Latest activity.** With no pin, the current game is the game in "playing" with the most recent session or log entry. Several games can be in "playing" at once; this rule picks one without asking.
    - *Activity* means a playthrough starting, a session starting or ending, a clock reading, or a log entry (with or without a session). Playthrough start counts so that "Start playing" makes the game current before it has any sessions or notes. A "playing" game with no activity still qualifies, ranked last; ties go to the clock that gained most (the clock times of one weekly check-in share a moment), then to the lowest game ID so the result is stable. A weekly check-in's starting point isn't activity.
    - Deleted records are ignored. A session or clock reading whose playthrough is deleted is ignored; an entry whose session was deleted still counts on its own time.
@@ -77,7 +77,7 @@ The pin is **provisional**: I may replace it after real use. Keep it isolated so
   - **Home's game** after a check-in is the one played most, unless one is pinned. A starting point doesn't count as playing.
   - Leaving without Done keeps what I typed, on Home's row. Notes work as always.
   - Games with no in-game clock can't use it yet.
-- **Which games:** the setting goes for every game that has no choice of its own, not only for new games. The picker on a game comes with P4a.5.
+- **Which games:** the setting goes for every game that has no choice of its own, not only for new games. A game's own choice is on its page (Game Detail). With only such a game logged once a week, Settings still has the day of the check-in.
 - **Switching is safe at any time**, because total playtime follows the in-game clock in all of them. A session still running when I switch ends the normal way, with its 4-hour question, and a forgotten one still asks. Checkpoint or Check-in appears after that.
 
 - Start/End Session button tracks real-world session time.
@@ -170,12 +170,12 @@ The pin is **provisional**: I may replace it after real use. Keep it isolated so
 - **No "No tier yet" badge** on past games. I can still add any of those later.
 - Rubric scores come with P4b, and cover art with the game database lookup.
 
-**Edit game** (P4a.11; the rules are `src/logic/editGame.ts`): "Edit or delete" in a game's Library menu, for every game.
+**Edit game** (P4a.11; the rules are `src/logic/editGame.ts`): "Edit or delete" on a game's page, for every game.
 - **Every game:** title, platform, release date, Endless. **A finished or dropped past game** also: how it ended, when, hours, tier, review.
 - **Platform** is the one the Library shows: where I play or played the game, or where I plan to play it while it waits for a new run. Changing where I played it leaves a different plan alone.
 - **Hours** can change only while they are all that's known about the run's playtime. One number can't replace sessions or several clock times, so then the box isn't there.
 - **An end date I change** replaces an exact one; it can't be before a known start.
-- **Unsaved changes stay** when I leave; "Use saved" drops them, with Undo. Save and Delete go back to the Library as I left it: same filter, search and place.
+- **Unsaved changes stay** when I leave; "Use saved" drops them, with Undo. Save goes back to the game's page. Delete goes past it, back to where I opened it from.
 - **Delete** takes the game's notes, sessions and clock times with it, says so, and has Undo.
 
 ### 4. Review
@@ -207,7 +207,7 @@ The pin is **provisional**: I may replace it after real use. Keep it isolated so
 
 From the UX review. Sections 1 and 2, Screens and Home screen detail describe the app as built today. Each task below moves its part into them when it's built. Built and moved so far: P2.15 (protect the note), P2.16 (start and stop), P2.17 (forgotten sessions; still provisional, revisit in P3.6), P2.18 (notes on Home), P2.19 (two ways to log).
 
-Everything here is built. What's left of the review is in PLAN.md: the logging style picker on a game (P4a.5) and the finish flow (P4a.9).
+Everything here is built. What's left of the review is in PLAN.md: the finish flow (P4a.9).
 
 ## Screens
 
@@ -221,10 +221,10 @@ Everything here is built. What's left of the review is in PLAN.md: the logging s
 | Weekly check-in | For "Once a week": every game I'm playing with its last clock time, two boxes and what it gained; Done, Skip this week. Opened by Home's row and by Check-in. |
 | Your notes | All of one game's notes, newest first, each with its day, type and whether its step is done. Tapping one opens Edit Entry; going back returns to the same place in the list. Opened from Home. |
 | Edit Entry | One entry's text, type and session; delete with Undo. Opened by tapping an entry. |
-| Library | All games, grouped by stage, with filters and a title search. Tapping a game opens its menu: move it, Endless, pin. Holding a game pins it. Up next can be dragged into another order. Add opens Add Game. See Library, below. |
+| Library | All games, grouped by stage, with filters and a title search. Tapping a game opens its page (Game Detail). Holding a game pins it. Up next can be dragged into another order. Add opens Add Game. See Library, below. |
 | Add Game | Title, stage, platform, release date, Endless; or "Already played" with how it ended. Opened from the Library, and from Home when nothing is queued. See Planning, Add Game. |
-| Edit game | A saved game's title, platform, release date and Endless; for a past game also how it ended, hours, tier and review. Delete with Undo. Opened from the game's menu in the Library. See Planning, Edit game. |
-| Game Detail | One game's full history: stage, pin toggle, "No tier yet" badge, cover art, playtime (incl. estimated untracked), sessions, clock readings (add/edit), entries timeline grouped by session (entries with no session shown on their own), plan notes, review, rubric scoring, tier, trophy progress. |
+| Edit game | A saved game's title, platform, release date and Endless; for a past game also how it ended, hours, tier and review. Delete with Undo. Opened from the game's page. See Planning, Edit game. |
+| Game Detail | One game's full history: stage, pin toggle, "No tier yet" badge, cover art, playtime (incl. estimated untracked), sessions, clock readings (add/edit), entries timeline grouped by session (entries with no session shown on their own), plan notes, review, rubric scoring, tier, trophy progress. Opened from the Library, and from the title on Home. Built so far: see Game Detail, below. |
 | Rankings | Finished games, and rated endless ones, by score or by tier. |
 | Rubric Editor | Manage categories, subcategories, point values. |
 | Release Tracker | Watchlist games by upcoming release date, with countdown and day-one flag. |
@@ -239,9 +239,21 @@ The rules are `src/logic/library.ts`.
 - **Filters:** All, then only the stages that have games, each with its count. **Endless** shows the endless games I could pick up again; retired ones are left out, and stand under Dropped with a "Retired" tag.
 - **Search:** by title, inside the chosen filter. It ignores capitals, accents and punctuation (the iPhone types a curly apostrophe).
 - **A row:** cover or letter, title, and what is known of platform, release year and playtime.
-- **The menu** offers only the moves the lifecycle rules allow. Moves and pins have Undo; the Endless switch is its own undo.
+- **Tapping a game** opens its page; going back shows the list as I left it: same filter, search and place.
 - **Holding a pinned game** unpins it. A game that has ended can't be pinned.
 - **Reordering up next:** each queued game has a handle at the right; touching it drags at once. The rest of the row keeps its tap, hold and scroll. The page scrolls while the finger is near the top or bottom. Letting go saves, with Undo; a touch the phone interrupts saves nothing. The handles show in All and Up next with two or more queued games, and not while searching or in Endless: with queued games hidden, a place in the list isn't a place in the queue. The geometry is `src/logic/queueDrag.ts`.
+
+### Game Detail
+One page per game (`#/game/<id>`); the rules are `src/logic/gameDetail.ts`. Built so far (P4a.5): the header, the playtime and what I can change. Sessions and clock times (P4a.6), the notes timeline (P4a.7), the badge (P4a.8) and editing the review (P4a.10) follow.
+- **Header:** cover or letter, title, platform, release date as precisely as known.
+- **Stage:** a button with the stage's name. It opens a pop-up with only the moves the lifecycle rules allow. A move has Undo.
+- **Playtime:** the total, untimed sessions it's missing, the number of sessions, and when I last played. Hours I typed for a past game don't count as having played then.
+- **"About 55m not in a session"** is the estimated untracked playtime. Hidden when there is none, and for a game logged only when I stop or once a week: nearly all its play would count as that.
+- **When it's known:** the end date of a finished or dropped game, my tier and my review, to read only.
+- **Endless** and **Pin to Home** are switches that save at once; the pin also has Undo.
+- **How I log:** "Same as Settings", or this game's own choice.
+- **A game that has ended** has no pin and no "How I log", because they would do nothing.
+- **Edit or delete** opens Edit game.
 
 ### Home screen detail
 **Top half — dashboard for the current game:**
@@ -249,7 +261,7 @@ The rules are `src/logic/library.ts`.
 - Also above it, only when one is due or half typed: the **"Weekly check-in"** row
 - Also above it, only while a session was put off with Later: the **"Forgotten session"** row
 - Also above it, only when the automatic backup needs me: **"Last backup was 4 days ago"**, with a link to Settings
-- Cover art, fading out towards the bottom with the title on the faded part
+- Cover art, fading out towards the bottom with the title on the faded part; tapping the title opens the game's page
 - Total playtime (and how many untimed sessions it is missing) and session count, which is hidden while there are none; after a weekly check-in also what it came to, for a week
 - **"Last played 3 weeks ago"**, from a week after I last played. Playing means a session or a clock time, not a note. Hidden while a session runs.
 - **"Where you left off"**: the newest next-session note with its age and a **Done** button, until it's done. An older one doesn't take its place.
@@ -467,7 +479,8 @@ From the Figma mockup (2026-12-17); decide each when its task comes up:
 - *"Still playing?" and auto-close pop-ups (2026-12-22, P2.10):* both are pop-ups over whatever screen is showing; the screen stays as it was underneath, so a half-typed note survives. They have no close button because each can be answered with one tap. The first version asked for the end time; after trying it, Cole changed it to the in-game clock or how long I played, because the end time is the hardest thing to remember. The boxes start empty, because an estimate would include hours I may not have played. The auto-closed flag now means "this end time hasn't been checked" (auto-close, or No to "Are you still playing?"): the pop-up keeps coming back, even after iOS kills the app, until I answer, which clears the flag. No schema change; the cost is that a checked session no longer shows it was auto-closed. No pop-ups or auto-close on the End session screen, where I'm already ending it.
 - *"Session live" strip (2026-12-22, P2.9):* kept, above the buttons in Home's bottom bar, counting whole minutes rather than the mockup's seconds: a forgotten session is easy to spot without a number that never stops moving, and Home redraws once a minute. Home's playtime moves with it. The redraw is timed from the session's start, and also runs when the app returns from the background (iOS pauses timers there). Cole chose minutes.
 - *Games with no ending (2026-12-30, P4a.1):* a stage **On break** plus an **Endless** flag. The flag says what kind of game it is, the stage says where it is now; the flag alone would still leave a stopped game with nowhere to go. Cole chose both. He also wanted to tell endless games he might pick up again from ones he's over (Mobile Legends), so the dropped stage reads **Retired** on an endless game. Not a third stage: it would behave exactly like dropped. Endless games can't be finished, because that would record an ending that didn't happen.
-- *Tab bar and Library menu (2026-12-31, P4a.2):* two tabs now, Home and Library, and only on those screens: on a writing screen tabs would take room from the note and invite a wrong tap. The cost is a strip of Home's height. A game's moves are in a menu that slides up, not the mockup's dropdown on each row: there is room for Endless and the pin as well, and it lists only the moves the rules allow. When Game Detail exists, a tap can open that instead. Cole OK'd.
+- *Tab bar and Library menu (2026-12-31, P4a.2):* two tabs now, Home and Library, and only on those screens: on a writing screen tabs would take room from the note and invite a wrong tap. The cost is a strip of Home's height. A game's moves are in a menu that slides up, not the mockup's dropdown on each row: there is room for Endless and the pin as well, and it lists only the moves the rules allow. When Game Detail exists, a tap can open that instead (it does since P4a.5). Cole OK'd.
+- *Game Detail replaces the Library menu (2027-01-01, P4a.5):* one place for a game's stage, Endless and pin instead of two. The cost: changing a stage from the Library takes one more tap. End date, tier and review are shown read-only ahead of P4a.10, because most of my games come from the old tracker and their page would be nearly empty without them. Cole OK'd.
 - *Platform on the game too (2026-12-31, P4a.4):* it was only on the playthrough, and a game in the backlog has none, so "PS5" had nowhere to go and Start playing left it empty. The game now holds the plan and the playthrough the fact; changing the plan never rewrites a run. The Library shows the played one first. Ruled out: opening a playthrough at adding, which would say I'd started. Existing games have no plan filled in, because guessing it from old runs would store something I didn't enter. Cole OK'd.
 - *Past games (2026-12-21, built 2027-01-01 as P4a.11):* saved as a normal Game plus one ended Playthrough, so Library, Rankings and playtime need no special case.
   - *Stored:* `startedAt` may be empty (not known), `endedOn` holds a rough end date, and `outcome` alone decides whether a run is over. Before, an empty end time meant "ongoing", which can't say "finished some time in 2019".

@@ -66,6 +66,11 @@ export function loggingStyleOf(game: Pick<Game, 'loggingStyle'>, setting: Loggin
   return game.loggingStyle ?? setting
 }
 
+/** Whether anything is logged once a week: every game, or one by its own choice. */
+export function usesWeekly(setting: LoggingStyle, games: readonly Pick<Game, 'loggingStyle' | 'deletedAt'>[]): boolean {
+  return setting === 'weekly' || games.some((g) => g.deletedAt === null && g.loggingStyle === 'weekly')
+}
+
 /** The longest session limit the Settings screen offers. */
 const LONGEST_MAX_HOURS = 12
 

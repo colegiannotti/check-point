@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_SETTINGS, loggingStyleOf, sessionMaxOptions, sessionMaxProblem, settingsProblems, withDefaults } from './settings'
+import { DEFAULT_SETTINGS, loggingStyleOf, sessionMaxOptions, sessionMaxProblem, settingsProblems, withDefaults, usesWeekly } from './settings'
 import type { LoggingStyle, Session } from './types'
 
 describe('DEFAULT_SETTINGS', () => {
@@ -108,5 +108,14 @@ describe('the weekly check-in', () => {
     expect(settingsProblems({ loggingStyle: 'weekly', weeklyDay: 6, weeklyCheckedAt: '2027-01-03T12:00:00.000Z' })).toEqual([])
     for (const weeklyDay of [-1, 7, 1.5, Number.NaN]) expect(settingsProblems({ weeklyDay })).toHaveLength(1)
     expect(settingsProblems({ weeklyCheckedAt: 'x' })).toHaveLength(1)
+  })
+})
+
+describe('usesWeekly: whether the day of the weekly check-in matters', () => {
+  const own = (loggingStyle: LoggingStyle | null, deletedAt: string | null = null) => ({ loggingStyle, deletedAt })
+  it('is so for the setting, or for one game with its own choice', () => {
+    expect(usesWeekly('weekly', [])).toBe(true)
+    expect(usesWeekly('startEnd', [own(null), own('weekly')])).toBe(true)
+    expect(usesWeekly('startEnd', [own(null), own('onStop'), own('weekly', '2026-12-01T00:00:00.000Z')])).toBe(false)
   })
 })

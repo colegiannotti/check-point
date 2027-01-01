@@ -1,12 +1,11 @@
-// The Library screen: which games it lists, in what order, and what the menu
-// on a game offers (P4a.2). See SPEC.md "Library". The stage rules themselves
-// are in stages.ts and the pin rule in currentGame.ts; this only asks them.
+// The Library screen: which games it lists, and in what order (P4a.2). See
+// SPEC.md "Library". What I can do with one game is in gameDetail.ts.
 
 import { canPin } from './currentGame'
 import { formatPlaytime } from './homeDashboard'
 import { gamePlaytime, type PlaytimeInput } from './playtime'
 import { isOver, latestRun } from './runs'
-import { asksToContinue, isWaiting, stageLabel, stageMoves, upNextQueue } from './stages'
+import { isWaiting, stageLabel, upNextQueue } from './stages'
 import type { Game, Id, LifecycleStage, Playthrough, Timestamp } from './types'
 
 /** Groups and filters go from what I'm playing to what I'm done with. */
@@ -135,31 +134,4 @@ export const plainTitle = (text: string) =>
 function titleMatches(title: string, search: string): boolean {
   const inTitle = plainTitle(title)
   return search.split(/\s+/).every((word) => inTitle.includes(plainTitle(word)))
-}
-
-// ---------------------------------------------------------------------------
-// The menu on a game
-// ---------------------------------------------------------------------------
-
-export interface LibraryMenu {
-  /** Where the game is now. */
-  stage: string
-  /** `asks`: playing it first needs an answer, continue the old save or start over. */
-  moves: { to: LifecycleStage; label: string; asks: boolean }[]
-  endless: boolean
-  /** null = a game that has ended can't be pinned. */
-  pin: 'pin' | 'unpin' | null
-}
-
-export function libraryMenu(game: Game, playthroughs: readonly Playthrough[], pinnedGameId: Id | null): LibraryMenu {
-  return {
-    stage: stageLabel(game),
-    moves: stageMoves(game, playthroughs).map((to) => ({
-      to,
-      label: stageLabel({ stage: to, endless: game.endless }),
-      asks: to === 'playing' && asksToContinue(game, playthroughs),
-    })),
-    endless: game.endless,
-    pin: !canPin(game) ? null : game.id === pinnedGameId ? 'unpin' : 'pin',
-  }
 }

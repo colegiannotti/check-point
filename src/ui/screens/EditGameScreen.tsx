@@ -24,7 +24,7 @@ import './screens.css'
 
 type Loaded = { editable: EditableGame; saved: Form; platforms: string[]; alsoDeletes: string | null }
 
-// Editing a saved game (P4a.11), opened from its Library menu. Like Edit Entry
+// Editing a saved game (P4a.11), opened from its page. Like Edit Entry
 // it reads once when it opens, keeps unsaved changes as a draft, and goes back
 // after Save and Delete. Delete's toast offers Undo.
 export function EditGameScreen({ gameId }: { gameId: Id }) {
@@ -120,7 +120,7 @@ export function EditGameScreen({ gameId }: { gameId: Id }) {
           )
         },
       })
-      goBack()
+      goBack(2) // past the game's page, which is gone too
     } catch (failure) {
       setError(`Couldn't delete: ${(failure as Error).message}`)
       setBusy(false)

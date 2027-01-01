@@ -2,7 +2,8 @@ import { useRef } from 'react'
 import { ADD_STAGES, stageLabel, type AddChoice, type AddGameDraft, type PastFields } from '../../logic'
 import { LAST_WORDS_MS } from '../lastWords'
 import { putKeyboardAway } from '../putKeyboardAway'
-import { Chip, DateField, EndlessSwitch, Group, OutcomeField, PastDetailFields, PlatformField, TitleField } from './GameFields'
+import { Chip, DateField, Group, OutcomeField, PastDetailFields, PlatformField, TitleField } from './GameFields'
+import { EndlessSwitch } from './Switch'
 
 const CHOICES: readonly AddChoice[] = [...ADD_STAGES, 'alreadyPlayed']
 
