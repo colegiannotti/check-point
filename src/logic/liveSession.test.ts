@@ -13,7 +13,7 @@ const game = (id: string, title: string): Game => ({
   completionGoal: 'none', trophyProgressPercent: null, missableNotes: '', reviewText: '', tier: null, loggingStyle: null, endless: false, platform: null,
 })
 const playthrough = (id: string, gameId: string): Playthrough => ({
-  ...base(id), gameId, platform: null, label: '', startedAt: at(0), endedAt: null, outcome: null,
+  ...base(id), gameId, platform: null, label: '', startedAt: at(0), endedAt: null, endedOn: null, outcome: null,
 })
 const session = (startedAt: string, endedAt: string | null = null): Session => ({
   ...base('s'), playthroughId: 'p', startedAt, endedAt, endState: 'known', stillPlayingAt: null,

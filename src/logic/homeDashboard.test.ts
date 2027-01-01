@@ -33,7 +33,7 @@ function game(id: string, stage: LifecycleStage = 'playing', extra: Partial<Game
 }
 
 function playthrough(id: string, gameId: string, extra: Partial<Playthrough> = {}): Playthrough {
-  return { ...base(id), gameId, platform: null, label: '', startedAt: at(1, 0), endedAt: null, outcome: null, ...extra }
+  return { ...base(id), gameId, platform: null, label: '', startedAt: at(1, 0), endedAt: null, endedOn: null, outcome: null, ...extra }
 }
 
 function session(id: string, playthroughId: string, startedAt: string, endedAt: string | null): Session {

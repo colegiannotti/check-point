@@ -27,6 +27,7 @@ import {
   type ExportFile,
   type ExportTables,
 } from './exportImport'
+import { runProblem } from './runs'
 import { settingsProblems } from './settings'
 import {
   CLOCK_READING_SOURCES,
@@ -109,6 +110,11 @@ export const IMPORT_MIGRATIONS: Readonly<Record<number, (tables: RawTables) => R
     ...tables,
     settings: (tables.settings ?? []).map((s) => ({ weeklyDay: 0, weeklyCheckedAt: null, ...s })),
   }),
+  // v8 → v9 (P4a.11): playthroughs gain endedOn, a rough end date; none had one.
+  8: (tables) => ({
+    ...tables,
+    playthroughs: (tables.playthroughs ?? []).map((p) => ({ endedOn: null, ...p })),
+  }),
 }
 
 // ---------------------------------------------------------------------------
@@ -185,8 +191,9 @@ const FIELD_RULES = {
     gameId: id,
     platform: orNull(text),
     label: text,
-    startedAt: timestamp,
+    startedAt: orNull(timestamp),
     endedAt: orNull(timestamp),
+    endedOn: orNull(calendarDate),
     outcome: orNull(oneOf(PLAYTHROUGH_OUTCOMES)),
   },
   sessions: {
@@ -380,6 +387,11 @@ function recordRuleProblems(tables: ExportTables): string[] {
     if (session && session.playthroughId !== reading.playthroughId) {
       problems.push(`clockReadings ${reading.id}: its session belongs to another playthrough`)
     }
+  }
+
+  for (const p of tables.playthroughs) {
+    const problem = runProblem(p)
+    if (problem !== null) problems.push(`playthroughs ${p.id}: ${problem}`)
   }
 
   // Sessions: end not before start; at most one live open session.

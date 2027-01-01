@@ -12,8 +12,14 @@ import {
   planPlaceInQueue,
   planPlay,
   planShelve,
+  platformRun,
+  editableGame,
+  endedOnProblem,
+  pastOutcomes,
   sameTitleText,
+  type CalendarDate,
   type Game,
+  type GameEdit,
   type Id,
   type LifecycleStage,
   type NewGameInput,
@@ -37,11 +43,17 @@ export interface StageMove {
   to: LifecycleStage
   /** The game, and any queued games that got a new number. */
   games: Pick<Game, 'id' | 'stage' | 'upNextPosition'>[]
-  playthroughs: Pick<Playthrough, 'id' | 'endedAt' | 'outcome'>[]
+  playthroughs: Pick<Playthrough, 'id' | 'endedAt' | 'endedOn' | 'outcome'>[]
   newPlaythroughId: Id | null
   /** The running session the move ended, with the end time it got. */
   endedSession: Pick<Session, 'id' | 'endedAt'> | null
   unpinned: boolean
+}
+
+export interface AddedGame {
+  gameId: Id
+  /** The clock time that holds a past game's hours, or null. */
+  readingId: Id | null
 }
 
 export interface GameCommands {
@@ -49,10 +61,17 @@ export interface GameCommands {
    * Adds a game by hand. Up next puts it at the end of the queue; playing opens
    * a playthrough, as Start playing does. A title I already have is refused
    * with SameTitleError until `confirmed`.
+   * Finished and dropped are for a game I already played: one run that is over,
+   * with `past` as far as I know it, its hours saved as a clock time.
    */
-  add(input: NewGameInput, options?: { confirmed?: boolean }): Promise<{ gameId: Id }>
-  /** Removes a game just added. Refused once something is logged on it. */
-  undoAdd(id: Id): Promise<void>
+  add(input: NewGameInput, options?: { confirmed?: boolean }): Promise<AddedGame>
+  /** Removes a game just added. Refused once something is logged on it; `readingId` is the clock time add saved. */
+  undoAdd(id: Id, added?: Pick<AddedGame, 'readingId'>): Promise<void>
+  /**
+   * Changes a saved game (editGame.ts says what can). A title another game has
+   * is refused with SameTitleError until `confirmed`.
+   */
+  edit(id: Id, changes: GameEdit, options?: { confirmed?: boolean }): Promise<void>
   /**
    * The game moves to playing and leaves the up-next queue. It goes on with its
    * open playthrough, or a new one opens now, which makes the game current.
@@ -131,7 +150,7 @@ export function createGameCommands(deps: Deps): GameCommands {
         gameId: id,
         to: outcome,
         games: [before(game)],
-        playthroughs: plan.endRunIds.map((runId) => ({ id: runId, endedAt: null, outcome: null })),
+        playthroughs: plan.endRunIds.map((runId) => ({ id: runId, endedAt: null, endedOn: null, outcome: null })),
         newPlaythroughId: null,
         ...stopped,
       }
@@ -139,24 +158,42 @@ export function createGameCommands(deps: Deps): GameCommands {
   }
 
   /** Sessions, clock times or notes on this playthrough? */
-  async function loggedOn(runId: Id): Promise<boolean> {
+  async function loggedOn(runId: Id, except: Id | null = null): Promise<boolean> {
     const logged = await Promise.all([
       sessions.listBy('playthroughId', runId),
       clockReadings.listBy('playthroughId', runId),
       logEntries.listBy('playthroughId', runId),
     ])
-    return logged.some((records) => records.length > 0)
+    return logged.some((records) => records.some((r) => r.id !== except))
   }
 
+  async function checkTitle(title: string, confirmed: boolean, self?: Id) {
+    const doubt = sameTitleText((await games.list()).filter((g) => g.id !== self), title)
+    if (doubt !== null && !confirmed) throw new SameTitleError(doubt)
+  }
+
+  /** What a past run's end may be: an outcome this game can have, and a day that has been. */
+  function checkEnd(endless: boolean, outcome: PlaythroughOutcome, stored: Playthrough | null, endedOn: CalendarDate | null | undefined) {
+    if (!pastOutcomes(endless, stored?.outcome ?? undefined).includes(outcome)) {
+      throw new DataIntegrityError("games: an endless game can't be finished")
+    }
+    const problem = endedOn == null ? null : endedOnProblem(endedOn, stored?.startedAt ?? null, now())
+    if (problem !== null) throw new DataIntegrityError(`games: ${problem}`)
+  }
+
+  const saveHours = async (playthroughId: Id, minutes: number) =>
+    (await clockReadings.record({ playthroughId, sessionId: null, inGameMinutes: minutes, takenAt: now(), source: 'manual' })).id
+
   const commands: GameCommands = {
-    add({ title, platform, stage, releaseDate, endless }, { confirmed = false } = {}) {
+    add({ title, platform, stage, releaseDate, endless, past }, { confirmed = false } = {}) {
       return inTransaction(async () => {
-        const doubt = sameTitleText(await games.list(), title)
-        if (doubt !== null && !confirmed) throw new SameTitleError(doubt)
+        await checkTitle(title, confirmed)
+        const outcome = stage === 'finished' || stage === 'dropped' ? stage : null
+        if (outcome !== null) checkEnd(endless, outcome, null, past?.endedOn)
         const moves = stage === 'upNext' || stage === 'playing'
         const { id } = await games.create({
           title: title.trim(),
-          platform,
+          platform: outcome === null ? platform : null, // where I played it is on the run
           // From here the stage rules take over, so a new game queues or starts like any other.
           stage: moves ? 'backlog' : stage,
           releaseDate,
@@ -167,25 +204,75 @@ export function createGameCommands(deps: Deps): GameCommands {
           completionGoal: 'none',
           trophyProgressPercent: null,
           missableNotes: '',
-          reviewText: '',
-          tier: null,
+          reviewText: past?.reviewText ?? '',
+          tier: past?.tier ?? null,
           loggingStyle: null,
         })
         if (moves) await commands.moveTo(id, stage)
-        return { gameId: id }
+        if (outcome === null) return { gameId: id, readingId: null }
+        const run = await playthroughs.create({
+          gameId: id, platform, label: '', startedAt: null, endedAt: null, endedOn: past?.endedOn ?? null, outcome,
+        })
+        return { gameId: id, readingId: past?.minutes == null ? null : await saveHours(run.id, past.minutes) }
       })
     },
 
-    undoAdd(id) {
+    undoAdd(id, { readingId } = { readingId: null }) {
       return inTransaction(async () => {
         const game = await getLive(id)
         const runs = await playthroughs.listBy('gameId', id)
-        const onRuns = await Promise.all(runs.map((p) => loggedOn(p.id)))
+        const onRuns = await Promise.all(runs.map((p) => loggedOn(p.id, readingId)))
         // Deleting the game would take these with it.
         if (onRuns.includes(true) || (await logEntries.listBy('gameId', id)).length > 0) {
           throw new DataIntegrityError(`games: you've logged something on "${game.title}" since, so adding it can't be undone`)
         }
         await games.softDelete(id)
+      })
+    },
+
+    edit(id, { title, platform, releaseDate, endless, past }, { confirmed = false } = {}) {
+      return inTransaction(async () => {
+        const editable = editableGame(id, {
+          games: await games.list(),
+          playthroughs: await playthroughs.list(),
+          sessions: await sessions.list(),
+          clockReadings: await clockReadings.list(),
+          entries: [],
+        })
+        if (editable === null) throw new RecordNotFoundError('games', id)
+        const { game, pastRun, hours } = editable
+        if (title !== undefined) await checkTitle(title, confirmed, id)
+        await games.update(id, {
+          ...(title !== undefined && { title: title.trim() }),
+          ...(releaseDate !== undefined && { releaseDate }),
+          ...(endless !== undefined && { endless }),
+        })
+
+        if (platform !== undefined) {
+          const run = platformRun(game, await playthroughs.listBy('gameId', id))
+          if (run !== null) await playthroughs.update(run.id, { platform })
+          // The plan follows when it said the same; another plan, for the next run, stays.
+          if (run === null || game.platform === editable.platform) await games.update(id, { platform })
+        }
+
+        if (past === undefined) return
+        if (pastRun === null) {
+          throw new DataIntegrityError(`games: "${game.title}" wasn't played before it was added, so its end can't be edited`)
+        }
+        const { outcome = pastRun.outcome!, endedOn, minutes, tier, reviewText } = past
+        checkEnd(endless ?? game.endless, outcome, pastRun, endedOn)
+        // A date I typed replaces the exact end: the two can't both be right.
+        await playthroughs.update(pastRun.id, { outcome, ...(endedOn !== undefined && { endedOn, endedAt: null }) })
+        await games.update(id, {
+          stage: outcome,
+          ...(tier !== undefined && { tier }),
+          ...(reviewText !== undefined && { reviewText }),
+        })
+        if (minutes !== undefined) {
+          if (hours === null) throw new DataIntegrityError(`games: "${game.title}" has sessions or clock times, so its hours can't be replaced`)
+          if (hours.readingId !== null) await clockReadings.softDelete(hours.readingId)
+          if (minutes !== null) await saveHours(pastRun.id, minutes)
+        }
       })
     },
 
@@ -195,14 +282,14 @@ export function createGameCommands(deps: Deps): GameCommands {
         const runs = await playthroughs.listBy('gameId', id)
         const plan = rule(() => planPlay(game, runs, now(), resume))
         const reopened = runs.filter((p) => p.id === plan.reopenId)
-        for (const p of reopened) await playthroughs.update(p.id, { endedAt: null, outcome: null })
+        for (const p of reopened) await playthroughs.update(p.id, { endedAt: null, endedOn: null, outcome: null })
         const created = plan.newPlaythrough ? await playthroughs.create(plan.newPlaythrough) : null
         await games.update(id, plan.gameChanges)
         return {
           gameId: id,
           to: 'playing',
           games: [before(game)],
-          playthroughs: reopened.map(({ id: runId, endedAt, outcome }) => ({ id: runId, endedAt, outcome })),
+          playthroughs: reopened.map(({ id: runId, endedAt, endedOn, outcome }) => ({ id: runId, endedAt, endedOn, outcome })),
           newPlaythroughId: created?.id ?? null,
           endedSession: null,
           unpinned: false,

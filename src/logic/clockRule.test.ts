@@ -6,7 +6,7 @@ import type { ClockReading, Playthrough, Session } from './types'
 const at = (d: number, h: number, m = 0) => new Date(Date.UTC(2026, 11, d, h, m)).toISOString()
 const base = (id: string) => ({ id, createdAt: at(1, 0), updatedAt: at(1, 0), deletedAt: null })
 const run = (id: string): Playthrough => ({
-  ...base(id), gameId: 'g', platform: null, label: '', startedAt: at(1, 0), endedAt: null, outcome: null,
+  ...base(id), gameId: 'g', platform: null, label: '', startedAt: at(1, 0), endedAt: null, endedOn: null, outcome: null,
 })
 const reading = (inGameMinutes: number, takenAt: string, extra: Partial<ClockReading> = {}): ClockReading => ({
   ...base(`r-${takenAt}`), playthroughId: 'p', sessionId: null, inGameMinutes, takenAt, source: 'manual', ...extra,

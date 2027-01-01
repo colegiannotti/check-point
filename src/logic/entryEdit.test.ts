@@ -26,7 +26,7 @@ const playthrough = (id: string, gameId: string, extra: Partial<Playthrough> = {
   label: '',
   startedAt: T0,
   endedAt: null,
-  outcome: null,
+  endedOn: null, outcome: null,
   ...extra,
 })
 

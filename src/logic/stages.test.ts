@@ -29,11 +29,11 @@ function game(stage: LifecycleStage, extra: Partial<Game> = {}): Game {
 }
 
 function run(id: string, extra: Partial<Playthrough> = {}): Playthrough {
-  return { ...base(id), gameId: 'g', platform: 'PS5', label: '', startedAt: T0, endedAt: null, outcome: null, ...extra }
+  return { ...base(id), gameId: 'g', platform: 'PS5', label: '', startedAt: T0, endedAt: null, endedOn: null, outcome: null, ...extra }
 }
 const dropped = (id: string, endedAt = T0) => run(id, { endedAt, outcome: 'dropped' })
 const finished = (id: string, endedAt = T0) => run(id, { endedAt, outcome: 'finished' })
-const newRun = { gameId: 'g', platform: null, label: '', startedAt: NOW, endedAt: null, outcome: null }
+const newRun = { gameId: 'g', platform: null, label: '', startedAt: NOW, endedAt: null, endedOn: null, outcome: null }
 
 describe('stageMoves', () => {
   it('lists where a game can go from each stage', () => {
@@ -120,6 +120,15 @@ describe('planPlay', () => {
     expect(asksToContinue(game('upNext'), [dropped('a', T0), finished('b', T1)])).toBe(false)
     expect(asksToContinue(game('onBreak'), [dropped('a', T1), run('b')])).toBe(false)
     expect(asksToContinue(game('dropped'), [])).toBe(false)
+  })
+
+  it('knows a past run is over though its end time is unknown', () => {
+    const past = run('p', { startedAt: null, endedOn: '2019', outcome: 'dropped' })
+    expect(stageMoves(game('dropped'), [past])).toEqual(['playing', 'upNext', 'backlog'])
+    expect(asksToContinue(game('dropped'), [past])).toBe(true)
+    expect(planPlay(game('dropped'), [past], NOW, 'continue')).toMatchObject({ reopenId: 'p', newPlaythrough: null })
+    expect(asksToContinue(game('finished'), [past, finished('q')])).toBe(false)
+    expect(planPlay(game('finished'), [run('p', { startedAt: null, outcome: 'finished' })], NOW).newPlaythrough).toEqual(newRun)
   })
 
   it('refuses a deleted game and one already playing', () => {

@@ -1,4 +1,4 @@
-import type { Game, LibraryMenu, LifecycleStage } from '../../logic'
+import { routeHash, type Game, type LibraryMenu, type LifecycleStage } from '../../logic'
 import { useTapGuard } from '../useTapGuard'
 import { EntryGameHeader } from './EntryFields'
 
@@ -9,13 +9,15 @@ type Props = {
   onMove: (to: LifecycleStage, asks: boolean) => void
   onEndless: (endless: boolean) => void
   onPin: (pin: boolean) => void
+  /** Runs as the Edit link is followed. */
+  onEdit: () => void
   onClose: () => void
   busy: boolean
   error: string | null
 }
 
 // The menu on a game in the Library (P4a.2). Display only: LibraryScreen saves.
-export function GameMenu({ game, menu, onMove, onEndless, onPin, onClose, busy, error }: Props) {
+export function GameMenu({ game, menu, onMove, onEndless, onPin, onEdit, onClose, busy, error }: Props) {
   // It opens under my finger, so the second tap of a double tap would land on a button here.
   const guard = useTapGuard()
   const tap = (action: () => void) => () => {
@@ -61,6 +63,16 @@ export function GameMenu({ game, menu, onMove, onEndless, onPin, onClose, busy, 
             {menu.pin === 'pin' ? 'Pin to Home' : 'Unpin from Home'}
           </button>
         )}
+        <a
+          className="btn-secondary btn-link"
+          href={routeHash({ screen: 'editGame', gameId: game.id })}
+          onClick={(e) => {
+            if (busy || guard.isStray()) e.preventDefault()
+            else onEdit()
+          }}
+        >
+          Edit or delete
+        </a>
         <button type="button" className="sheet-link" onClick={tap(onClose)}>
           Close
         </button>

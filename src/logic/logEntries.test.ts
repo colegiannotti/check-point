@@ -24,7 +24,7 @@ function playthrough(id: string, gameId: string, extra: Partial<Playthrough> = {
     label: '',
     startedAt: at(1),
     endedAt: null,
-    outcome: null,
+    endedOn: null, outcome: null,
     ...extra,
   }
 }
@@ -70,6 +70,9 @@ describe('openPlaythrough', () => {
   })
 
   it('skips ended and deleted playthroughs', () => {
+    const unknownStart = playthrough('0', 'ff7', { startedAt: null })
+    expect(openPlaythrough('ff7', [unknownStart])?.id).toBe('0')
+    expect(openPlaythrough('ff7', [unknownStart, playthrough('1', 'ff7')])?.id).toBe('1')
     const ended = playthrough('a', 'ff7', { endedAt: at(5), outcome: 'finished' })
     const deleted = playthrough('b', 'ff7', { deletedAt: at(5) })
     expect(openPlaythrough('ff7', [ended, deleted])).toBeNull()

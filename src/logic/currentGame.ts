@@ -97,7 +97,7 @@ function latestActivityByGame(input: CurrentGameInput): Map<Id, Activity> {
   for (const p of input.playthroughs) {
     if (p.deletedAt !== null) continue
     gameOfPlaythrough.set(p.id, p.gameId)
-    note(p.gameId, p.startedAt)
+    if (p.startedAt !== null) note(p.gameId, p.startedAt)
   }
 
   for (const s of input.sessions) {

@@ -25,6 +25,18 @@ export interface DateFields {
 
 export const EMPTY_DATE: DateFields = { year: '', month: '', day: '' }
 
+/** A stored date as fields to edit. */
+export function dateFields(date: CalendarDate | null): DateFields {
+  const [year = '', month = '', day = ''] = date?.split('-') ?? []
+  return { year, month: month.replace(/^0/, ''), day: day.replace(/^0/, '') }
+}
+
+/** Whether a stored draft's value really is date fields. */
+export function isDateFields(value: unknown): value is DateFields {
+  const v = value as DateFields | null | undefined
+  return typeof v?.year === 'string' && typeof v.month === 'string' && typeof v.day === 'string'
+}
+
 /** The date in the fields (null when all are empty), or what's wrong with it. */
 export function readDateFields(fields: DateFields): { date: CalendarDate | null } | { problem: string } {
   const year = fields.year.trim()

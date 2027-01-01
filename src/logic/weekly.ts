@@ -95,7 +95,7 @@ export function withNewSave(draft: WeeklyDraft, playthroughId: Id, isNew: boolea
 /** Whether the run started since the last check-in (without one, in the last 7 days) and has no clock time. */
 function startedSince({ playthroughs, weeklyCheckedAt }: WeeklyInput, { playthroughId, lastMinutes }: WeeklyGame, now: Timestamp): boolean {
   const run = playthroughs.find((p) => p.id === playthroughId)
-  if (run === undefined || lastMinutes !== null) return false
+  if (run === undefined || lastMinutes !== null || run.startedAt === null) return false
   const since = weeklyCheckedAt === null ? Date.parse(now) - 7 * DAY_MS : Date.parse(weeklyCheckedAt)
   return Date.parse(run.startedAt) > since
 }
@@ -103,7 +103,7 @@ function startedSince({ playthroughs, weeklyCheckedAt }: WeeklyInput, { playthro
 /** The records as they'd be with 0:00 at the run's start. */
 function withStart(input: WeeklyInput, playthroughId: Id): WeeklyInput {
   const takenAt = input.playthroughs.find((p) => p.id === playthroughId)?.startedAt
-  if (takenAt === undefined) return input
+  if (takenAt == null) return input
   const zero: ClockReading = {
     id: '', createdAt: takenAt, updatedAt: takenAt, deletedAt: null, playthroughId, sessionId: null, inGameMinutes: 0, takenAt, source: 'weekly',
   }

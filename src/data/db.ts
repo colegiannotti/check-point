@@ -23,7 +23,7 @@ import type {
 } from '../logic'
 
 /** Current schema version. Bump EXPORT_SCHEMA_VERSION (src/logic/exportImport.ts) with it; a test checks they match. */
-export const DB_VERSION = 8
+export const DB_VERSION = 9
 
 /** Default database name. Tests pass a unique name so each gets an empty database. */
 export const DB_NAME = 'checkpoint'
@@ -168,6 +168,18 @@ export class CheckpointDB extends Dexie {
           .modify((settings: Record<string, unknown>) => {
             if (settings.weeklyDay === undefined) settings.weeklyDay = 0
             if (settings.weeklyCheckedAt === undefined) settings.weeklyCheckedAt = null
+          }),
+      )
+    // v9 (P4a.11): playthroughs gain endedOn, a rough end date; the exact ones
+    // stay. startedAt may be null from here on. No index changes.
+    this.version(9)
+      .stores(SCHEMA_V1)
+      .upgrade((tx) =>
+        tx
+          .table('playthroughs')
+          .toCollection()
+          .modify((run: Record<string, unknown>) => {
+            if (run.endedOn === undefined) run.endedOn = null
           }),
       )
   }

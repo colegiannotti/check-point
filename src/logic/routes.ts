@@ -9,6 +9,7 @@
 // edits that entry (plain '#/entry' is New Entry), '#/notes/<game id>' lists
 // that game's notes, and '#/start/<session id>'
 // and '#/stop/<session id>' are the screens after Start and End.
+// '#/edit-game/<game id>' edits a saved game.
 // '#/checkpoint/<playthrough id>' logs a game once I've stopped.
 // '#/add-game' starts on Backlog, '#/add-game/up-next' (from Home) on Up next.
 
@@ -23,6 +24,7 @@ export type Route =
   | { screen: Screen }
   | { screen: 'addGame'; stage: Extract<AddStage, 'backlog' | 'upNext'> }
   | { screen: 'editEntry'; entryId: Id }
+  | { screen: 'editGame'; gameId: Id }
   | { screen: 'notes'; gameId: Id }
   | { screen: 'startClock' | 'stop'; sessionId: Id }
   | { screen: 'checkpoint'; playthroughId: Id }
@@ -39,9 +41,10 @@ const PATHS: Record<Screen, string> = {
 /** Reads a location hash ('', '#', '#/entry', ...) into a route. */
 export function parseRoute(hash: string): Route {
   const path = hash.replace(/^#/, '').replace(/^\/+|\/+$/g, '')
-  const [, kind, id] = /^(entry|notes|start|stop|checkpoint)\/([^/]+)$/i.exec(path) ?? []
+  const [, kind, id] = /^(entry|edit-game|notes|start|stop|checkpoint)\/([^/]+)$/i.exec(path) ?? []
   if (id !== undefined) {
     if (kind.toLowerCase() === 'entry') return { screen: 'editEntry', entryId: id }
+    if (kind.toLowerCase() === 'edit-game') return { screen: 'editGame', gameId: id }
     if (kind.toLowerCase() === 'notes') return { screen: 'notes', gameId: id }
     if (kind.toLowerCase() === 'checkpoint') return { screen: 'checkpoint', playthroughId: id }
     return { screen: kind.toLowerCase() === 'stop' ? 'stop' : 'startClock', sessionId: id }
@@ -56,6 +59,7 @@ export function parseRoute(hash: string): Route {
 export function routeHash(route: Route): string {
   if (route.screen === 'addGame') return route.stage === 'upNext' ? '#/add-game/up-next' : '#/add-game'
   if (route.screen === 'editEntry') return `#/${PATHS.entry}/${route.entryId}`
+  if (route.screen === 'editGame') return `#/edit-game/${route.gameId}`
   if (route.screen === 'notes') return `#/notes/${route.gameId}`
   if (route.screen === 'startClock') return `#/start/${route.sessionId}`
   if (route.screen === 'stop') return `#/stop/${route.sessionId}`

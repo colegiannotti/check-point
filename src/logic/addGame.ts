@@ -2,24 +2,31 @@
 // SPEC.md "Add Game". The data layer (repos.games.add) asks the title rules
 // here on every save; the date rule is calendarDate.ts.
 
-import { EMPTY_DATE, readDateFields, type DateFields } from './calendarDate'
+import { EMPTY_DATE, isDateFields, readDateFields, type DateFields } from './calendarDate'
 import { plainTitle } from './library'
+import { EMPTY_PAST, isPastFields, pastOutcome, readPastFields, type PastDetails, type PastFields } from './pastGame'
 import { stageLabel } from './stages'
-import type { CalendarDate, Game, Playthrough } from './types'
+import type { CalendarDate, Game, Playthrough, PlaythroughOutcome, Timestamp } from './types'
 
 /**
  * The stages a new game can start in, in the order to offer them. On break is
- * for a game I started here, and a game I already played is P4a.11.
+ * for a game I started here.
  */
 export const ADD_STAGES = ['backlog', 'upNext', 'playing', 'watchlist'] as const
 export type AddStage = (typeof ADD_STAGES)[number]
 
+/** What the form offers: a stage, or that I played it before (pastGame.ts asks how it ended). */
+export type AddChoice = AddStage | 'alreadyPlayed'
+
 export interface NewGameInput {
   title: string
   platform: string | null
-  stage: AddStage
   releaseDate: CalendarDate | null
   endless: boolean
+  /** Finished and dropped are for a game I already played. */
+  stage: AddStage | PlaythroughOutcome
+  /** What I know about that; only with finished and dropped. */
+  past?: PastDetails
 }
 
 // ---------------------------------------------------------------------------
@@ -74,47 +81,55 @@ export function knownPlatforms(games: readonly Game[], playthroughs: readonly Pl
 export interface AddGameDraft {
   title: string
   platform: string
-  stage: AddStage
+  stage: AddChoice
   date: DateFields
   endless: boolean
+  /** Asked, and used, only for "Already played". */
+  past: PastFields
 }
 
-export function emptyAddGame(stage: AddStage): AddGameDraft {
-  return { title: '', platform: '', stage, date: EMPTY_DATE, endless: false }
+export function emptyAddGame(stage: AddChoice): AddGameDraft {
+  return { title: '', platform: '', stage, date: EMPTY_DATE, endless: false, past: EMPTY_PAST }
 }
 
 /** What Save sends to repos.games.add, or why it can't yet. */
 export function addGameInput(
   draft: AddGameDraft,
   platforms: readonly string[],
+  now: Timestamp,
+  timeZone?: string,
 ): { input: NewGameInput } | { problem: string } {
   const titleProblem = gameTitleProblem(draft.title)
   if (titleProblem !== null) return { problem: titleProblem }
-  const read = readDateFields(draft.date)
-  if ('problem' in read) return read
-  const platform = draft.platform.trim()
-  const known = platforms.find((p) => p.toLowerCase() === platform.toLowerCase())
-  return {
-    input: {
-      title: draft.title.trim(),
-      platform: known ?? (platform === '' ? null : platform),
-      stage: draft.stage,
-      releaseDate: read.date,
-      endless: draft.endless,
-    },
+  const { title, stage, endless, past: fields } = draft
+  const game = { title: title.trim(), platform: spelledAsKnown(draft.platform, platforms), endless }
+  if (stage === 'alreadyPlayed') {
+    const read = readPastFields(fields, { startedAt: null, now, timeZone })
+    if ('problem' in read) return read
+    return { input: { ...game, releaseDate: null, stage: pastOutcome(fields, endless), past: read.past } }
   }
+  const read = readDateFields(draft.date)
+  return 'problem' in read ? read : { input: { ...game, releaseDate: read.date, stage } }
 }
 
-/** The draft after a change, or null when the form is as it opened (`start` = the stage it opened on). */
+/** A typed platform (null = empty), spelled as I already do. */
+export function spelledAsKnown(typed: string, platforms: readonly string[]): string | null {
+  const platform = typed.trim()
+  return platforms.find((p) => p.toLowerCase() === platform.toLowerCase()) ?? (platform === '' ? null : platform)
+}
+
+/** The draft after a change, or null when the form is as it opened (`start`). */
 export function nextAddGameDraft(
   current: AddGameDraft,
   change: Partial<AddGameDraft>,
-  start: AddStage,
+  start: AddGameDraft,
 ): AddGameDraft | null {
   const next = { ...current, ...change }
-  const { year, month, day } = next.date
-  const untouched = [next.title, next.platform, year, month, day].every((text) => text === '') && !next.endless
-  return untouched && next.stage === start ? null : next
+  const typed = ({ title, platform, date, past }: AddGameDraft) =>
+    [title, platform, date.year, date.month, date.day, past.ended.year, past.ended.month, past.ended.day, past.hours, past.review]
+  const untouched =
+    typed(next).every((text) => text === '') && !next.endless && next.past.tier === null && next.past.outcome === start.past.outcome
+  return untouched && next.stage === start.stage ? null : next
 }
 
 /** Reads a stored draft. Anything damaged reads as no draft. */
@@ -125,8 +140,10 @@ export function readAddGameDraft(raw: string | null): AddGameDraft | null {
   } catch {
     return null
   }
-  const d = value as AddGameDraft | null
-  const text = (...values: unknown[]) => values.every((v) => typeof v === 'string')
-  if (!text(d?.title, d?.platform, d?.date?.year, d?.date?.month, d?.date?.day)) return null
-  return ADD_STAGES.includes(d!.stage) && typeof d!.endless === 'boolean' ? d : null
+  // A draft from before P4a.11 has no `past`.
+  const d = typeof value === 'object' && value !== null ? ({ past: EMPTY_PAST, ...value } as AddGameDraft) : null
+  const good =
+    typeof d?.title === 'string' && typeof d.platform === 'string' && isDateFields(d.date) && typeof d.endless === 'boolean' &&
+    [...ADD_STAGES, 'alreadyPlayed'].includes(d.stage) && isPastFields(d.past)
+  return good ? d : null
 }

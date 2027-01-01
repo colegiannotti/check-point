@@ -24,6 +24,7 @@
 // Functions take records and the current time as parameters and return the
 // values to store; src/data reads and writes the database.
 
+import { isOver } from './runs'
 import { isPastAutoClose } from './sessions'
 import type { Id, LogEntry, LogEntryType, Playthrough, Session, Timestamp } from './types'
 
@@ -45,16 +46,16 @@ export interface EntryTargetInput {
 }
 
 /**
- * The game's ongoing playthrough: live and not ended. Normally zero or one;
+ * The game's ongoing playthrough: live and not over. Normally zero or one;
  * if there are several, the latest started wins (ties: lowest id).
  */
 export function openPlaythrough(gameId: Id, playthroughs: readonly Playthrough[]): Playthrough | null {
   let best: Playthrough | null = null
   for (const p of playthroughs) {
-    if (p.gameId !== gameId || p.deletedAt !== null || p.endedAt !== null) continue
+    if (p.gameId !== gameId || p.deletedAt !== null || isOver(p)) continue
     if (
       best === null ||
-      Date.parse(p.startedAt) > Date.parse(best.startedAt) ||
+      (p.startedAt ?? '') > (best.startedAt ?? '') || // ISO strings compare as text; unknown = oldest
       (p.startedAt === best.startedAt && p.id < best.id)
     ) {
       best = p

@@ -5,7 +5,8 @@
 import { canPin } from './currentGame'
 import { formatPlaytime } from './homeDashboard'
 import { gamePlaytime, type PlaytimeInput } from './playtime'
-import { asksToContinue, stageLabel, stageMoves, upNextQueue } from './stages'
+import { isOver, latestRun } from './runs'
+import { asksToContinue, isWaiting, stageLabel, stageMoves, upNextQueue } from './stages'
 import type { Game, Id, LifecycleStage, Playthrough, Timestamp } from './types'
 
 /** Groups and filters go from what I'm playing to what I'm done with. */
@@ -97,7 +98,7 @@ function inOrder(stage: LifecycleStage, games: Game[]): Game[] {
 function row(game: Game, input: LibraryInput, now: Timestamp): LibraryRow {
   const minutes = gamePlaytime(game.id, input, now).totalMinutes
   const details = [
-    latestPlatform(game.id, input.playthroughs) ?? game.platform,
+    shownPlatform(game, input.playthroughs),
     game.releaseDate?.slice(0, 4),
     minutes > 0 ? formatPlaytime(minutes) : null,
   ]
@@ -111,14 +112,16 @@ function row(game: Game, input: LibraryInput, now: Timestamp): LibraryRow {
   }
 }
 
-/** The platform of the newest playthrough that has one. */
-function latestPlatform(gameId: Id, playthroughs: readonly Playthrough[]): string | null {
-  let latest: Playthrough | null = null
-  for (const p of playthroughs) {
-    if (p.gameId !== gameId || p.deletedAt !== null || p.platform === null) continue
-    if (latest === null || p.startedAt > latest.startedAt) latest = p
-  }
-  return latest?.platform ?? null
+/** The run whose platform counts for this game; null = the next run is a new one, so the plan does. */
+export function platformRun(game: Game, playthroughs: readonly Playthrough[]): Playthrough | null {
+  const run = latestRun(game.id, playthroughs)
+  return run === null || (isWaiting(game) && isOver(run)) ? null : run
+}
+
+/** Where I play or played it; for a game that waits for a new run, first where I plan to. */
+export function shownPlatform(game: Game, playthroughs: readonly Playthrough[]): string | null {
+  const played = latestRun(game.id, playthroughs.filter((p) => p.platform !== null))?.platform ?? null
+  return platformRun(game, playthroughs) === null ? (game.platform ?? played) : (played ?? game.platform)
 }
 
 /** Letters and digits only, without capitals or accents: the iPhone types ’ where a title may have '. */

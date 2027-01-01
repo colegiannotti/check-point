@@ -14,6 +14,7 @@
 // - Stopping (leaving Playing, or ending the game) also ends its running
 //   session and removes its pin.
 
+import { isOver, latestRun } from './runs'
 import type { Game, Id, LifecycleStage, Playthrough, PlaythroughOutcome, Timestamp } from './types'
 
 /** Where a game can go from each stage, in the order to offer it. */
@@ -37,6 +38,10 @@ const LABELS: Record<LifecycleStage, string> = {
   dropped: 'Dropped',
 }
 
+/** Whether the game waits for me to start it, or to start it again. */
+export const isWaiting = ({ stage }: Pick<Game, 'stage'>): boolean =>
+  stage === 'watchlist' || stage === 'backlog' || stage === 'upNext'
+
 /** The stage's name on screen. */
 export function stageLabel({ stage, endless }: Pick<Game, 'stage' | 'endless'>): string {
   return endless && stage === 'dropped' ? 'Retired' : LABELS[stage]
@@ -46,7 +51,7 @@ const runsOf = (game: Game, playthroughs: readonly Playthrough[]) =>
   playthroughs.filter((p) => p.gameId === game.id && p.deletedAt === null)
 
 const openRuns = (game: Game, playthroughs: readonly Playthrough[]) =>
-  runsOf(game, playthroughs).filter((p) => p.endedAt === null)
+  runsOf(game, playthroughs).filter((p) => !isOver(p))
 
 /** The stages this game can move to now. */
 export function stageMoves(game: Game, playthroughs: readonly Playthrough[]): LifecycleStage[] {
@@ -89,11 +94,7 @@ export interface PlayPlan {
 
 /** The playthrough I dropped last, if that's how the latest one ended and none is open. */
 function lastDropped(game: Game, playthroughs: readonly Playthrough[]): Playthrough | null {
-  let latest: Playthrough | null = null
-  for (const p of runsOf(game, playthroughs)) {
-    if (p.endedAt === null) return null
-    if (latest === null || p.endedAt > latest.endedAt!) latest = p
-  }
+  const latest = latestRun(game.id, playthroughs)
   return latest?.outcome === 'dropped' ? latest : null
 }
 
@@ -116,7 +117,7 @@ export function planPlay(game: Game, playthroughs: readonly Playthrough[], now: 
     reopenId,
     newPlaythrough: goesOn
       ? null
-      : { gameId: game.id, platform: game.platform, label: '', startedAt: now, endedAt: null, outcome: null },
+      : { gameId: game.id, platform: game.platform, label: '', startedAt: now, endedAt: null, endedOn: null, outcome: null },
   }
 }
 

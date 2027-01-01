@@ -149,7 +149,7 @@ The pin is **provisional**: I may replace it after real use. Keep it isolated so
 - **Every move can be undone**, until the game moves again or something is logged on the playthrough the move opened.
 
 **Add Game** (P4a.4; the rules are `src/logic/addGame.ts`): adding a game by hand.
-- **Fields:** title, stage (Backlog, Up next, Playing or Watchlist), platform, release date, Endless. Only the title is required.
+- **Fields:** title, Endless, stage (Backlog, Up next, Playing or Watchlist), platform, release date. Only the title is required. Endless is right under the title, here and in Edit game, because it changes what the fields below offer.
 - **Opened from** Add in the Library (starts on Backlog) and from Home when nothing is queued (starts on Up next).
 - **Stage:** up next joins the end of the queue; playing opens a playthrough now, as Start playing does.
 - **Platform:** typed, or picked from the ones I already use. It's the plan, kept on the game: the next new playthrough starts with it.
@@ -158,15 +158,25 @@ The pin is **provisional**: I may replace it after real use. Keep it isolated so
 - **After saving** I'm back where I was. Undo removes the game and opens the form as it was; it's refused once something is logged on the game.
 - **What I typed stays** when I leave without saving. Clear empties the form, with Undo.
 - The keyboard's Done key only puts the keyboard away; the button saves.
-- Editing a saved game's title, platform, release date and Endless comes with P4a.11, for every game. Until the game database lookup exists, a new game shows its letter as cover.
+- Until the game database lookup exists, a new game shows its letter as cover.
 
-**Past games (approved, not built yet: P4a.11).** I can add a game I already played straight to finished or dropped, without going through the life cycle: no sessions, no finish flow.
-- **Required:** title, and finished or dropped. **Optional:** platform, when it ended (year, month or exact day), hours played, tier, a short review.
-- **Adding several:** Save clears the form and stays on it.
-- **Where:** an "Already played" choice in Add Game. Saved games show in the Library under finished or dropped, where they can be opened to edit or delete (with Undo).
+**Past games** (P4a.11; the rules are `src/logic/pastGame.ts` and `runs.ts`): I can add a game I already played straight to finished or dropped, without going through the life cycle: no sessions, no finish flow.
+- **Where:** "Already played", next to the stages in Add Game.
+- **Required:** title, and finished or dropped. **Optional:** platform, when it ended (year, month or exact day, not in the future), hours played (42 or 42.5), tier, a short review. What I leave empty is stored as not known.
+- **An endless game** can only have been dropped, which reads "Retired".
+- **Adding several:** Save empties the form and stays on "Already played". The toast names the game, with Undo.
 - **Same title as an existing game:** a warning, but saving is allowed.
+- **What counts as a past game:** its latest run ended before it was added to the app, or has no exact end. So the games from my old tracker count too.
 - **No "No tier yet" badge** on past games. I can still add any of those later.
 - Rubric scores come with P4b, and cover art with the game database lookup.
+
+**Edit game** (P4a.11; the rules are `src/logic/editGame.ts`): "Edit or delete" in a game's Library menu, for every game.
+- **Every game:** title, platform, release date, Endless. **A finished or dropped past game** also: how it ended, when, hours, tier, review.
+- **Platform** is the one the Library shows: where I play or played the game, or where I plan to play it while it waits for a new run. Changing where I played it leaves a different plan alone.
+- **Hours** can change only while they are all that's known about the run's playtime. One number can't replace sessions or several clock times, so then the box isn't there.
+- **An end date I change** replaces an exact one; it can't be before a known start.
+- **Unsaved changes stay** when I leave; "Use saved" drops them, with Undo. Save and Delete go back to the Library as I left it: same filter, search and place.
+- **Delete** takes the game's notes, sessions and clock times with it, says so, and has Undo.
 
 ### 4. Review
 - When a game is finished, show all its log entries together plus an AI summary of my opinions (once the AI integration exists), and write the review from them.
@@ -212,7 +222,8 @@ Everything here is built. What's left of the review is in PLAN.md: the logging s
 | Your notes | All of one game's notes, newest first, each with its day, type and whether its step is done. Tapping one opens Edit Entry; going back returns to the same place in the list. Opened from Home. |
 | Edit Entry | One entry's text, type and session; delete with Undo. Opened by tapping an entry. |
 | Library | All games, grouped by stage, with filters and a title search. Tapping a game opens its menu: move it, Endless, pin. Holding a game pins it. Up next can be dragged into another order. Add opens Add Game. See Library, below. |
-| Add Game | Title, stage, platform, release date, Endless. Opened from the Library, and from Home when nothing is queued. See Planning, Add Game. |
+| Add Game | Title, stage, platform, release date, Endless; or "Already played" with how it ended. Opened from the Library, and from Home when nothing is queued. See Planning, Add Game. |
+| Edit game | A saved game's title, platform, release date and Endless; for a past game also how it ended, hours, tier and review. Delete with Undo. Opened from the game's menu in the Library. See Planning, Edit game. |
 | Game Detail | One game's full history: stage, pin toggle, "No tier yet" badge, cover art, playtime (incl. estimated untracked), sessions, clock readings (add/edit), entries timeline grouped by session (entries with no session shown on their own), plan notes, review, rubric scoring, tier, trophy progress. |
 | Rankings | Finished games, and rated endless ones, by score or by tier. |
 | Rubric Editor | Manage categories, subcategories, point values. |
@@ -287,7 +298,9 @@ The row stays fixed at the bottom of the screen while the dashboard scrolls behi
 - Up-next position is a stored number (lower first) because the order is a fact I enter. A plain number so a game can later go between two others (e.g. 2.5) without renumbering.
 
 **Playthrough** — belongs to a game; one run of it (e.g. my 2027 PS5 save, or a New Game+ in 2030)
-- platform, label (optional, e.g. "NG+"), start time, end time and outcome (finished | dropped; both empty while ongoing)
+- platform, label (optional, e.g. "NG+"), start time (empty = not known, since schema version 9), end time and outcome (finished | dropped)
+- rough end date (year, month or day; schema version 9), for a run whose exact end isn't known. Never together with an end time.
+- **Only the outcome says a run is over.** An ended run may have an end time, a rough end date, or neither; a run without an outcome has none of them. The data layer and import refuse anything else.
 - Why it exists: an in-game clock belongs to a save file. A replay or restart starts a new clock at 0:00, which would break "total playtime = latest reading" if readings belonged to the game. Sessions and clock readings therefore belong to a playthrough.
 - Stage stays on Game (the plan now); playthroughs are the history of runs. A game finished in 2027 and queued for a replay is in "up next" with one finished playthrough. The lifecycle rules open a playthrough on "Start playing" (if none is open) and close it with an outcome on finish or drop. Resuming a dropped game asks: continue the old save (reopen that playthrough) or start over (new playthrough). A break keeps the playthrough open.
 - Review, tier, rubric scores, completion goal and trophy progress stay on Game: trophies usually carry across runs, and Rankings use one current opinion per game.
@@ -329,7 +342,8 @@ The row stays fixed at the bottom of the screen while the dashboard scrolls behi
 **Computed, never stored**
 - Playtime of a playthrough: its latest clock reading by time taken (0 if none) + recorded session time after it (sessions with a known end only). A game's total across runs: the sum of its playthroughs' playtimes.
 - Estimated untracked playtime: for each pair of a playthrough's consecutive readings, clock time gained minus session time recorded between them, floored at 0. Overlapping sessions count once; an open session runs until now.
-- A game's finished or dropped date: its playthroughs' end times.
+- A game's finished or dropped date: its playthroughs' end times or rough end dates.
+- Whether a game is one I played before adding it (see Past games).
 - Untimed sessions missing from the total: sessions without a known end since the latest clock reading.
 - Session duration and session count.
 - A week's play: the last weekly check-in's clock time minus the one before.
@@ -455,12 +469,12 @@ From the Figma mockup (2026-12-17); decide each when its task comes up:
 - *Games with no ending (2026-12-30, P4a.1):* a stage **On break** plus an **Endless** flag. The flag says what kind of game it is, the stage says where it is now; the flag alone would still leave a stopped game with nowhere to go. Cole chose both. He also wanted to tell endless games he might pick up again from ones he's over (Mobile Legends), so the dropped stage reads **Retired** on an endless game. Not a third stage: it would behave exactly like dropped. Endless games can't be finished, because that would record an ending that didn't happen.
 - *Tab bar and Library menu (2026-12-31, P4a.2):* two tabs now, Home and Library, and only on those screens: on a writing screen tabs would take room from the note and invite a wrong tap. The cost is a strip of Home's height. A game's moves are in a menu that slides up, not the mockup's dropdown on each row: there is room for Endless and the pin as well, and it lists only the moves the rules allow. When Game Detail exists, a tap can open that instead. Cole OK'd.
 - *Platform on the game too (2026-12-31, P4a.4):* it was only on the playthrough, and a game in the backlog has none, so "PS5" had nowhere to go and Start playing left it empty. The game now holds the plan and the playthrough the fact; changing the plan never rewrites a run. The Library shows the played one first. Ruled out: opening a playthrough at adding, which would say I'd started. Existing games have no plan filled in, because guessing it from old runs would store something I didn't enter. Cole OK'd.
-- *Past games (2026-12-21, approved design for P4a.11, not built):* saved as a normal Game plus one ended Playthrough, so Library, Rankings and playtime need no special case.
-  - *Data change needed:* today `Playthrough.startedAt` is required and an empty `endedAt` means "ongoing", which can't say "finished some time in 2019". Planned: `startedAt` may be empty (not known); a new `endedOn` holds the rough end date (year, month or day precision, like release dates; empty = not known); `outcome` alone decides whether a run is over. Needs the next Dexie version, an export `schemaVersion` bump and an import migration (existing playthroughs get an empty `endedOn`). The Data model section above describes the current schema until then.
-  - *Hours* are stored as one manual clock reading with no session, so total playtime follows the existing rule.
-  - *Badges:* a past game is recognised by a finished or dropped playthrough with no start time, so no extra flag is stored.
+- *Past games (2026-12-21, built 2027-01-01 as P4a.11):* saved as a normal Game plus one ended Playthrough, so Library, Rankings and playtime need no special case.
+  - *Stored:* `startedAt` may be empty (not known), `endedOn` holds a rough end date, and `outcome` alone decides whether a run is over. Before, an empty end time meant "ongoing", which can't say "finished some time in 2019".
+  - *Hours* are stored as one manual clock reading with no session, so total playtime follows the existing rule. It's dated when I typed it.
+  - *Recognising one:* the run has no exact end, or ended before its record was created. The first design went by a missing start time, but the games from my tracker have one. No flag is stored.
   - *Ruled out:* made-up exact dates (no schema change, but stores things that aren't true), and a finished date on Game (breaks when the game is replayed).
-  - *When:* after the Library and Add Game exist, because finished games have no screen to show on before that. Cole approved the design, and asked for it to be recorded now and built in its proper place.
+  - Cole OK'd.
 - *UX review (2026-12-22):* the built app felt clunky because it did what I had described, one form at a time. Sixteen agents reviewed it from different angles and I went through the result section by section. Approved: Approved UX changes (section 7) and the new finish flow. These replace parts of the P2.6 to P2.10 decisions above once built: Back dropping the draft, Save at the bottom, the clock prompt before Start, hold to quick start/end, and "Not sure" keeping the guessed end time.
   - *Save next to Clear:* Clear already takes the box's bottom row, so Save adds no height there and the row looks balanced. Top right was ruled out because the toast's Undo appears in the same place, so a double tap would delete the note.
   - *Stop screen kept:* I considered staying on Home after End, with the extras behind a strip, and chose the screen.

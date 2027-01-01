@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { getAppData } from '../../data'
 import { canPin, libraryMenu, libraryView, routeHash, type Id, type LibraryFilter, type LifecycleStage, type Resume } from '../../logic'
+import { startNavigation } from '../navigation'
 import { Sheet } from '../Sheet'
 import { Shell } from '../Shell'
 import { useLiveData } from '../useLiveData'
@@ -28,12 +29,19 @@ export function LibraryScreen() {
     return { records: { games, playthroughs, sessions, clockReadings, pinnedGameId }, readAt: new Date().toISOString() }
   }, [repos])
 
-  const [filter, setFilter] = useState<LibraryFilter>('all')
-  const [search, setSearch] = useState('')
+  // Back from Edit game, the list is as I left it: same filter, search and place.
+  const [kept] = useState(() => startNavigation().keptView() as { filter: LibraryFilter; search: string } | undefined)
+  const [filter, setFilter] = useState<LibraryFilter>(kept?.filter ?? 'all')
+  const [search, setSearch] = useState(kept?.search ?? '')
   const [open, setOpen] = useState<{ gameId: Id; asking: boolean } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const showToast = useToast()
+
+  const loaded = data !== undefined
+  useLayoutEffect(() => {
+    if (loaded) startNavigation().restoreScroll()
+  }, [loaded])
 
   const view = data && libraryView(data.records, { filter, search }, data.readAt)
   const game = data?.records.games.find((g) => g.id === open?.gameId)
@@ -213,6 +221,7 @@ export function LibraryScreen() {
                   show(null)
                 })
               }
+              onEdit={() => startNavigation().keepScroll({ filter, search })}
               onClose={() => show(null)}
               busy={busy}
               error={error}

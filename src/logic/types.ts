@@ -29,7 +29,8 @@ export type Timestamp = string
 /**
  * A calendar date with no time of day, at year, month or day precision:
  * "YYYY", "YYYY-MM" or "YYYY-MM-DD", e.g. "2027", "2027-09", "2027-09-14".
- * Used for release dates, which often aren't announced to the day. Storing them
+ * Used for release dates, which often aren't announced to the day, and for when
+ * I finished a game years ago. Storing them
  * as UTC instants could shift them a day; as text they sort correctly at any precision.
  */
 export type CalendarDate = string
@@ -156,9 +157,13 @@ export interface Playthrough extends BaseRecord {
   platform: string | null
   /** Optional name, '' when blank, e.g. "NG+", "Hard mode", "Second try". */
   label: string
-  startedAt: Timestamp
-  /** endedAt and outcome are both null while the run is ongoing, set together when it ends. */
+  /** null = not known: a game I played before it was in the app. Could be null from schema v9 on (P4a.11). */
+  startedAt: Timestamp | null
+  /** The exact end, for a run I ended in the app. null = ongoing, or not known exactly. */
   endedAt: Timestamp | null
+  /** The end as a rough date, when that's all I know. Never together with endedAt. Added in schema v9 (P4a.11). */
+  endedOn: CalendarDate | null
+  /** null = ongoing. This alone says whether the run is over (runs.ts). */
   outcome: PlaythroughOutcome | null
 }
 

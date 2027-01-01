@@ -67,7 +67,7 @@ async function seedRun() {
     label: '',
     startedAt: '2026-12-01T20:00:00.000Z',
     endedAt: null,
-    outcome: null,
+    endedOn: null, outcome: null,
   })
   const session = await repos.sessions.create({
     playthroughId: playthrough.id,
@@ -89,9 +89,9 @@ function entryInput(
 }
 
 describe('database', () => {
-  it('opens at schema version 8 with one table per record type', async () => {
+  it('opens at schema version 9 with one table per record type', async () => {
     await db.open()
-    expect(DB_VERSION).toBe(8)
+    expect(DB_VERSION).toBe(9)
     expect(db.verno).toBe(DB_VERSION)
     expect(db.tables.map((t) => t.name).sort()).toEqual([
       'clockReadings',
@@ -140,7 +140,7 @@ describe('create and read', () => {
   it('listBy finds children by their parent link', async () => {
     const { game, playthrough } = await seedRun()
     const other = await repos.games.create(gameInput('Nine Sols'))
-    await repos.playthroughs.create({ gameId: other.id, platform: null, label: '', startedAt: '2026-12-02T20:00:00.000Z', endedAt: null, outcome: null })
+    await repos.playthroughs.create({ gameId: other.id, platform: null, label: '', startedAt: '2026-12-02T20:00:00.000Z', endedAt: null, endedOn: null, outcome: null })
     expect((await repos.playthroughs.listBy('gameId', game.id)).map((p) => p.id)).toEqual([playthrough.id])
   })
 })
@@ -205,7 +205,7 @@ describe('soft delete and restore', () => {
 describe('link checks', () => {
   it('refuses a link to a record that does not exist', async () => {
     await expect(
-      repos.playthroughs.create({ gameId: 'ghost', platform: null, label: '', startedAt: '2026-12-01T20:00:00.000Z', endedAt: null, outcome: null }),
+      repos.playthroughs.create({ gameId: 'ghost', platform: null, label: '', startedAt: '2026-12-01T20:00:00.000Z', endedAt: null, endedOn: null, outcome: null }),
     ).rejects.toThrow(DataIntegrityError)
   })
 
@@ -241,7 +241,7 @@ describe('link checks', () => {
 
   it("refuses an entry's session from another playthrough, or a session without a playthrough", async () => {
     const { game, session } = await seedRun()
-    const run2 = await repos.playthroughs.create({ gameId: game.id, platform: 'Switch 2', label: 'NG+', startedAt: '2026-12-10T20:00:00.000Z', endedAt: null, outcome: null })
+    const run2 = await repos.playthroughs.create({ gameId: game.id, platform: 'Switch 2', label: 'NG+', startedAt: '2026-12-10T20:00:00.000Z', endedAt: null, endedOn: null, outcome: null })
     await expect(repos.logEntries.create(entryInput(game.id, run2.id, session.id))).rejects.toThrow(
       /belongs to playthrough/,
     )
@@ -252,7 +252,7 @@ describe('link checks', () => {
 
   it("refuses a clock reading whose session is from another playthrough", async () => {
     const { game, session } = await seedRun()
-    const run2 = await repos.playthroughs.create({ gameId: game.id, platform: null, label: '', startedAt: '2026-12-10T20:00:00.000Z', endedAt: null, outcome: null })
+    const run2 = await repos.playthroughs.create({ gameId: game.id, platform: null, label: '', startedAt: '2026-12-10T20:00:00.000Z', endedAt: null, endedOn: null, outcome: null })
     await expect(
       repos.clockReadings.record({ playthroughId: run2.id, sessionId: session.id, inGameMinutes: 60, takenAt: '2026-12-15T19:00:00.000Z', source: 'sessionStart' }),
     ).rejects.toThrow(/belongs to playthrough/)

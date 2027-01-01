@@ -3,6 +3,7 @@ import { AchievementsScreen } from './screens/AchievementsScreen'
 import { AddGameScreen } from './screens/AddGameScreen'
 import { CheckpointScreen } from './screens/CheckpointScreen'
 import { EditEntryScreen } from './screens/EditEntryScreen'
+import { EditGameScreen } from './screens/EditGameScreen'
 import { EntryScreen } from './screens/EntryScreen'
 import { HomeScreen } from './screens/HomeScreen'
 import { LibraryScreen } from './screens/LibraryScreen'
@@ -35,6 +36,7 @@ function renderScreen(route: Route) {
   if (route.screen === 'stop') return <StopScreen key={route.sessionId} sessionId={route.sessionId} />
   if (route.screen === 'checkpoint') return <CheckpointScreen key={route.playthroughId} playthroughId={route.playthroughId} />
   if (route.screen === 'addGame') return <AddGameScreen stage={route.stage} />
+  if (route.screen === 'editGame') return <EditGameScreen key={route.gameId} gameId={route.gameId} />
   if (route.screen === 'notes') return <NotesScreen gameId={route.gameId} />
   const ScreenComponent = SCREEN_COMPONENTS[route.screen]
   return <ScreenComponent />
@@ -45,7 +47,7 @@ startNavigation()
 
 function App() {
   const route = useRoute()
-  const writing = ['entry', 'editEntry', 'addGame', 'startClock', 'stop', 'checkpoint', 'weekly'].includes(route.screen)
+  const writing = ['entry', 'editEntry', 'addGame', 'editGame', 'startClock', 'stop', 'checkpoint', 'weekly'].includes(route.screen)
   return (
     <ToastProvider>
       <SessionWatch quiet={writing}>{renderScreen(route)}</SessionWatch>

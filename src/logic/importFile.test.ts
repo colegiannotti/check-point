@@ -40,7 +40,7 @@ const playthrough = (id: string, gameId: string): Playthrough => ({
   label: '',
   startedAt: T,
   endedAt: null,
-  outcome: null,
+  endedOn: null, outcome: null,
 })
 const session = (id: string, playthroughId: string, extra: Partial<Session> = {}): Session => ({
   ...base(id),
@@ -409,6 +409,22 @@ describe('migrations', () => {
     expect(settings[0]).toMatchObject({ loggingStyle: 'weekly', weeklyDay: 6, weeklyCheckedAt: T })
     expect(clockReadings[0].source).toBe('weekly')
     expect(problemsOf(edited(7))).toEqual([expect.stringMatching(/weeklyDay must be/)])
+  })
+
+  it('v8 → v9: no playthrough had a rough end date; other fields untouched', () => {
+    const text = editedText((f) => {
+      f.schemaVersion = 8
+      for (const p of f.tables.playthroughs) delete p.endedOn
+    })
+    expect(parseImport(text).tables).toEqual(goodTables())
+  })
+
+  it('keeps a past run with a rough end and no start, and refuses an end without an outcome', () => {
+    const edited = (run: object) => editedText((f) => Object.assign(f.tables.playthroughs[0], run))
+    const past = { startedAt: null, endedAt: null, endedOn: '2019', outcome: 'finished' }
+    expect(parseImport(edited(past)).tables.playthroughs[0]).toMatchObject(past)
+    expect(problemsOf(edited({ ...past, outcome: null }))).toEqual([expect.stringMatching(/^playthroughs .*outcome/)])
+    expect(problemsOf(edited({ ...past, endedOn: '2019-13' }))).toEqual([expect.stringMatching(/endedOn must be a date like/)])
   })
 
   it('refuses a release date that is not on the calendar', () => {

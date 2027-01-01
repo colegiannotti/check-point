@@ -15,7 +15,7 @@
 // The clock and ID generator are passed in (RepoOptions), so tests can use a
 // fake clock and get the same timestamps on every run.
 
-import { gameTitleProblem, isCalendarDate, type BaseRecord, type Id, type Timestamp } from '../logic'
+import { gameTitleProblem, isCalendarDate, runProblem, type BaseRecord, type Id, type Playthrough, type Timestamp } from '../logic'
 import type { CheckpointDB, TableName, TableRecords } from './db'
 import { createCheckpointCommands, type CheckpointCommands } from './checkpoints'
 import { createClockReadingsRepo, type ClockReadingsRepo } from './clockReadings'
@@ -280,7 +280,13 @@ export function createRepos(db: CheckpointDB, options: RepoOptions = {}): Repos 
       }
     }
 
-    // 5. At most one live score per game + subcategory.
+    // 5. Playthroughs: the outcome and the end agree (runs.ts).
+    if (name === 'playthroughs') {
+      const problem = runProblem(record as unknown as Playthrough)
+      if (problem !== null) throw new DataIntegrityError(`playthroughs: ${problem}`)
+    }
+
+    // 6. At most one live score per game + subcategory.
     if (name === 'rubricScores') {
       const sameGame = await table('rubricScores').where('gameId').equals(record.gameId as Id).toArray()
       const duplicate = sameGame.find(
