@@ -149,7 +149,7 @@ The pin is **provisional**: I may replace it after real use. Keep it isolated so
 - **Every move can be undone**, until the game moves again or something is logged on the playthrough the move opened.
 
 **Add Game** (P4a.4; the rules are `src/logic/addGame.ts`): adding a game by hand.
-- **Fields:** title, stage (Backlog, Up next, Playing or Watchlist), platform, release date, Endless. Only the title is required.
+- **Fields:** title, Endless, stage (Backlog, Up next, Playing or Watchlist), platform, release date. Only the title is required. Endless is right under the title, here and in Edit game, because it changes what the fields below offer.
 - **Opened from** Add in the Library (starts on Backlog) and from Home when nothing is queued (starts on Up next).
 - **Stage:** up next joins the end of the queue; playing opens a playthrough now, as Start playing does.
 - **Platform:** typed, or picked from the ones I already use. It's the plan, kept on the game: the next new playthrough starts with it.

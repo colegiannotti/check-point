@@ -47,11 +47,11 @@ export function EditGameForm({ editable, form, platforms, onChange, onSave, canS
       }}
     >
       <TitleField inputRef={titleRef} value={form.title} onChange={(title) => change({ title })} />
+      <EndlessSwitch on={form.endless} onChange={(endless) => change({ endless })} />
       {past && <OutcomeField value={past} onChange={changePast} endless={form.endless} stored={editable.pastRun?.outcome ?? undefined} />}
       <PlatformField value={form.platform} platforms={platforms} onChange={(platform) => change({ platform })} />
       {past && <PastDetailFields value={past} onChange={changePast} reviewRef={reviewRef} hoursLocked={editable.hours === null} />}
       <DateField label="Release date" value={form.date} onChange={(date) => change({ date })} />
-      <EndlessSwitch on={form.endless} onChange={(endless) => change({ endless })} />
 
       {(error ?? sameTitle) !== null && (
         <p className="form-error" role="alert">

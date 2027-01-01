@@ -45,6 +45,7 @@ export function AddGameForm({ form, platforms, onChange, onSave, canSave, sameTi
       }}
     >
       <TitleField inputRef={titleRef} value={form.title} onChange={(title) => onChange({ title })} />
+      <EndlessSwitch on={endless} onChange={(on) => onChange({ endless: on })} />
 
       <Group label="Stage">
         <div className="entry-chips">
@@ -63,7 +64,6 @@ export function AddGameForm({ form, platforms, onChange, onSave, canSave, sameTi
       ) : (
         <DateField label="Release date" value={form.date} onChange={(date) => onChange({ date })} />
       )}
-      <EndlessSwitch on={endless} onChange={(on) => onChange({ endless: on })} />
 
       {(error ?? sameTitle) !== null && (
         <p className="form-error" role="alert">
