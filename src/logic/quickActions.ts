@@ -12,6 +12,8 @@
 //   session the app would treat as over.
 // - Checkpoint: takes Start's place when the current game is logged "Only when I
 //   stop" (P2.19). It opens a screen; nothing is running, so nothing ends.
+// - Weekly: takes Start's place for a game logged "Once a week" (P2.22). It opens
+//   the check-in, which asks about every such game, so it names none.
 // - Unavailable: no current game, or it has no open playthrough to attach to.
 //
 // New Entry (center): enabled only with a current game, because saving an
@@ -41,6 +43,7 @@ export type SessionAction =
   | { kind: 'start'; playthroughId: Id }
   | { kind: 'end'; sessionId: Id }
   | { kind: 'checkpoint'; playthroughId: Id }
+  | { kind: 'weekly' }
   /** style: which button it would be. */
   | { kind: 'unavailable'; reason: QuickActionUnavailableReason; style: LoggingStyle }
 
@@ -73,6 +76,7 @@ function sessionAction(input: QuickActionsInput, now: Timestamp): SessionAction 
   if (input.currentGameId === null) return { kind: 'unavailable', reason: 'noGame', style }
   const playthrough = openPlaythrough(input.currentGameId, input.playthroughs)
   if (playthrough === null) return { kind: 'unavailable', reason: 'noPlaythrough', style }
+  if (style === 'weekly') return { kind: 'weekly' }
   return { kind: style === 'onStop' ? 'checkpoint' : 'start', playthroughId: playthrough.id }
 }
 

@@ -4,7 +4,7 @@ import type { LoggingStyle, Session } from './types'
 
 describe('DEFAULT_SETTINGS', () => {
   it('is a 4-hour session max and no pin', () => {
-    expect(DEFAULT_SETTINGS).toEqual({ sessionMaxMinutes: 240, pinnedGameId: null, loggingStyle: 'startEnd' })
+    expect(DEFAULT_SETTINGS).toEqual({ sessionMaxMinutes: 240, pinnedGameId: null, loggingStyle: 'startEnd', weeklyDay: 0, weeklyCheckedAt: null })
   })
 
   it("can't be changed at runtime", () => {
@@ -22,11 +22,13 @@ describe('withDefaults', () => {
       sessionMaxMinutes: 90,
       pinnedGameId: 'g1',
       loggingStyle: 'onStop',
+      weeklyDay: 0,
+      weeklyCheckedAt: null,
     })
   })
 
   it('fills a field missing from an older record', () => {
-    expect(withDefaults({ pinnedGameId: 'g1' })).toEqual({ sessionMaxMinutes: 240, pinnedGameId: 'g1', loggingStyle: 'startEnd' })
+    expect(withDefaults({ pinnedGameId: 'g1' })).toEqual({ sessionMaxMinutes: 240, pinnedGameId: 'g1', loggingStyle: 'startEnd', weeklyDay: 0, weeklyCheckedAt: null })
   })
 })
 
@@ -94,5 +96,17 @@ describe('sessionMaxProblem', () => {
 
   it('ignores ended and deleted sessions', () => {
     expect(sessionMaxProblem([session({ endedAt: NOW }), session({ deletedAt: NOW })], 60, NOW)).toBeNull()
+  })
+})
+
+describe('the weekly check-in', () => {
+  it('starts on Sunday, with none done yet', () => {
+    expect(withDefaults(undefined)).toMatchObject({ weeklyDay: 0, weeklyCheckedAt: null })
+  })
+
+  it('takes a day from 0 (Sunday) to 6, and a real time', () => {
+    expect(settingsProblems({ loggingStyle: 'weekly', weeklyDay: 6, weeklyCheckedAt: '2027-01-03T12:00:00.000Z' })).toEqual([])
+    for (const weeklyDay of [-1, 7, 1.5, Number.NaN]) expect(settingsProblems({ weeklyDay })).toHaveLength(1)
+    expect(settingsProblems({ weeklyCheckedAt: 'x' })).toHaveLength(1)
   })
 })

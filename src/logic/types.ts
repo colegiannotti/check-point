@@ -87,8 +87,8 @@ export type Tier = (typeof TIERS)[number]
 export const PLAYTHROUGH_OUTCOMES = ['finished', 'dropped'] as const
 export type PlaythroughOutcome = (typeof PLAYTHROUGH_OUTCOMES)[number]
 
-/** Where a clock reading was entered. */
-export const CLOCK_READING_SOURCES = ['sessionStart', 'sessionEnd', 'manual'] as const
+/** Where a clock reading was entered. 'weekly' = on the weekly check-in (added in schema v8). */
+export const CLOCK_READING_SOURCES = ['sessionStart', 'sessionEnd', 'manual', 'weekly'] as const
 export type ClockReadingSource = (typeof CLOCK_READING_SOURCES)[number]
 
 /** Optional log entry type: thought, plan note, next-session note. */
@@ -96,10 +96,11 @@ export const LOG_ENTRY_TYPES = ['thought', 'planNote', 'nextSessionNote'] as con
 export type LogEntryType = (typeof LOG_ENTRY_TYPES)[number]
 
 /**
- * How I log a game: with a timer ('startEnd'), or with one Checkpoint button
- * once I've stopped ('onStop').
+ * How I log a game: with a timer ('startEnd'), with one Checkpoint button once
+ * I've stopped ('onStop'), or with its clock time once a week ('weekly', added
+ * in schema v8).
  */
-export const LOGGING_STYLES = ['startEnd', 'onStop'] as const
+export const LOGGING_STYLES = ['startEnd', 'onStop', 'weekly'] as const
 export type LoggingStyle = (typeof LOGGING_STYLES)[number]
 
 // ---------------------------------------------------------------------------
@@ -258,4 +259,8 @@ export interface Settings extends BaseRecord {
   pinnedGameId: Id | null
   /** For every game without a choice of its own. Added in schema v5 (P2.19). */
   loggingStyle: LoggingStyle
+  /** The day the weekly check-in comes up: 0 = Sunday … 6 = Saturday. Added in schema v8 (P2.22). */
+  weeklyDay: number
+  /** When I last did or skipped the weekly check-in; null = never. Added in schema v8 (P2.22). */
+  weeklyCheckedAt: Timestamp | null
 }

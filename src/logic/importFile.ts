@@ -103,6 +103,12 @@ export const IMPORT_MIGRATIONS: Readonly<Record<number, (tables: RawTables) => R
     ...tables,
     games: (tables.games ?? []).map((g) => ({ platform: null, ...g })),
   }),
+  // v7 → v8 (P2.22): the weekly check-in, on Sunday and never done. The new
+  // logging style and clock reading source need no change to stored records.
+  7: (tables) => ({
+    ...tables,
+    settings: (tables.settings ?? []).map((s) => ({ weeklyDay: 0, weeklyCheckedAt: null, ...s })),
+  }),
 }
 
 // ---------------------------------------------------------------------------
@@ -212,7 +218,14 @@ const FIELD_RULES = {
   rubricCategories: { ...BASE_FIELDS, name: text, displayOrder: number },
   rubricSubcategories: { ...BASE_FIELDS, categoryId: id, name: text, maxPoints: number, displayOrder: number },
   rubricScores: { ...BASE_FIELDS, gameId: id, subcategoryId: id, points: number, maxPointsAtScoring: number },
-  settings: { ...BASE_FIELDS, sessionMaxMinutes: number, pinnedGameId: orNull(id), loggingStyle: oneOf(LOGGING_STYLES) },
+  settings: {
+    ...BASE_FIELDS,
+    sessionMaxMinutes: number,
+    pinnedGameId: orNull(id),
+    loggingStyle: oneOf(LOGGING_STYLES),
+    weeklyDay: number,
+    weeklyCheckedAt: orNull(timestamp),
+  },
 } satisfies { [T in keyof ExportTables]: Record<keyof ExportTables[T][number], FieldRule> }
 
 /** Links between tables: field → table it points into. Same links as the data layer's LINKS. */

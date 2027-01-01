@@ -116,6 +116,8 @@ const settings = {
   sessionMaxMinutes: 240,
   pinnedGameId: null,
   loggingStyle: 'startEnd',
+  weeklyDay: 0,
+  weeklyCheckedAt: null,
 } satisfies Settings
 
 // ---- Things that must NOT compile --------------------------------------

@@ -197,3 +197,19 @@ describe('currentGameId: deleted records', () => {
     expect(currentGameId(input({ games: [A, B], playthroughs: [pA, pB], sessions, entries }))).toBe('b')
   })
 })
+
+describe('currentGameId: after a weekly check-in', () => {
+  const weekly = (id: string, run: string, d: number, inGameMinutes: number) => reading(id, run, day(d), { inGameMinutes, source: 'weekly' })
+  const games = [A, B]
+  const playthroughs = [pA, pB]
+
+  it('is the game played most that week, not the one with the lower id', () => {
+    const clockReadings = [weekly('1', 'pa', 3, 100), weekly('2', 'pb', 3, 100), weekly('3', 'pa', 10, 130), weekly('4', 'pb', 10, 300)]
+    expect(currentGameId(input({ games, playthroughs, clockReadings }))).toBe('b')
+  })
+
+  it("isn't changed by a starting point, which doesn't show I played", () => {
+    const entries = [entry('e', 'b', day(5))]
+    expect(currentGameId(input({ games, playthroughs, entries, clockReadings: [weekly('1', 'pa', 10, 5000)] }))).toBe('b')
+  })
+})

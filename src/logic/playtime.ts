@@ -150,6 +150,23 @@ export function sessionStartEstimate(
   return untimedCount > 0 ? null : Math.round(totalMinutes)
 }
 
+/**
+ * What the clock gained since the run's clock time before this one. null = this
+ * is the run's first. `readings` may hold other runs' and deleted ones.
+ */
+export function clockGain(reading: ClockReading, readings: readonly ClockReading[]): number | null {
+  const before = readings
+    .filter((r) => r.playthroughId === reading.playthroughId && r.deletedAt === null && byTakenAt(r, reading) < 0)
+    .sort(byTakenAt)
+    .at(-1)
+  return before === undefined ? null : reading.inGameMinutes - before.inGameMinutes
+}
+
+/** A weekly check-in's first clock time of a run only says where the clock stood, not that I played. */
+export function isStartingPoint(reading: ClockReading, readings: readonly ClockReading[]): boolean {
+  return reading.source === 'weekly' && clockGain(reading, readings) === null
+}
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------

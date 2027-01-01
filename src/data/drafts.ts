@@ -10,7 +10,7 @@
 // drafts still work until the app closes, and isSafe() turns false so the
 // form can say so.
 
-import { readAddGameDraft, readCheckpointDrafts, readEditDraft, readNewDraft, readStopDrafts, type AddGameDraft, type CheckpointDraft, type EntryDraft, type Id, type NewEntryDraft, type StopDraft } from '../logic'
+import { readAddGameDraft, readCheckpointDrafts, readEditDraft, readNewDraft, readStopDrafts, readWeeklyDraft, type AddGameDraft, type CheckpointDraft, type EntryDraft, type Id, type NewEntryDraft, type StopDraft, type WeeklyDraft } from '../logic'
 
 export type DraftStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
@@ -29,6 +29,9 @@ export interface DraftStore {
   getCheckpoints(): readonly CheckpointDraft[]
   getCheckpoint(playthroughId: Id): CheckpointDraft | null
   setCheckpoint(playthroughId: Id, draft: CheckpointDraft | null): void
+  /** What's typed on the weekly check-in. The same object until it changes. */
+  getWeekly(): WeeklyDraft | null
+  setWeekly(draft: WeeklyDraft | null): void
   /** What's typed on Add Game. The same object until it changes. */
   getAddGame(): AddGameDraft | null
   setAddGame(draft: AddGameDraft | null): void
@@ -43,6 +46,7 @@ const NO_STOPS: readonly StopDraft[] = []
 const STOPS_KEY = 'checkpoint.draft.stops'
 const NO_CHECKPOINTS: readonly CheckpointDraft[] = []
 const CHECKPOINTS_KEY = 'checkpoint.draft.checkpoints'
+const WEEKLY_KEY = 'checkpoint.draft.weekly'
 const ADD_GAME_KEY = 'checkpoint.draft.addGame'
 const editKey = (entryId: Id) => `checkpoint.draft.edit.${entryId}`
 
@@ -100,6 +104,8 @@ export function createDraftStore(getStorage: () => DraftStorage = () => localSto
       const others = getCheckpoints().filter((d) => d.playthroughId !== playthroughId)
       writeList(CHECKPOINTS_KEY, draft === null ? others : [...others, draft])
     },
+    getWeekly: () => read(WEEKLY_KEY, readWeeklyDraft),
+    setWeekly: (draft) => write(WEEKLY_KEY, draft),
     getAddGame: () => read(ADD_GAME_KEY, readAddGameDraft),
     setAddGame: (draft) => write(ADD_GAME_KEY, draft),
     isSafe: () => safe,

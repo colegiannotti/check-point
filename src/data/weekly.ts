@@ -1,0 +1,64 @@
+// Saving a weekly check-in (P2.22). Reached as repos.weekly.save / undo. What it
+// asks and when is explained in src/logic/weekly.ts.
+
+import type { Id, Timestamp, WeeklyChanges } from '../logic'
+import type { ClockReadingsRepo } from './clockReadings'
+import { DataIntegrityError } from './errors'
+import type { SettingsRepo } from './settings'
+
+/** What a check-in saved, for its Undo. */
+export interface SavedWeekly {
+  readingIds: Id[]
+  /** When the check-in before this one was done. */
+  previousCheckedAt: Timestamp | null
+}
+
+export interface WeeklyCommands {
+  /**
+   * Save the clock times and that I checked in. No clock times = I didn't play,
+   * or skipped it. All or nothing: a clock time that looks wrong refuses the
+   * whole check-in with a ClockDoubtError, unless confirmed.
+   */
+  save(changes: WeeklyChanges, options?: { confirmed?: boolean }): Promise<SavedWeekly>
+  /** Takes back what save saved. */
+  undo(saved: SavedWeekly): Promise<void>
+}
+
+interface Deps {
+  clockReadings: ClockReadingsRepo
+  settings: SettingsRepo
+  now: () => Timestamp
+  inTransaction: <R>(fn: () => Promise<R>) => Promise<R>
+}
+
+export function createWeeklyCommands({ clockReadings, settings, now, inTransaction }: Deps): WeeklyCommands {
+  return {
+    save({ readAt, clocks }, { confirmed = false } = {}) {
+      return inTransaction(async () => {
+        const time = now()
+        // Written this way round so an unreadable time (NaN) is refused too.
+        if (!(Date.parse(readAt) <= Date.parse(time))) {
+          throw new DataIntegrityError(`weekly: ${readAt} isn't a time up to now (${time})`)
+        }
+        const { weeklyCheckedAt: previousCheckedAt } = await settings.get()
+        const readingIds: Id[] = []
+        for (const { playthroughId, minutes } of clocks) {
+          const reading = await clockReadings.record(
+            { playthroughId, sessionId: null, inGameMinutes: minutes, takenAt: readAt, source: 'weekly' },
+            { clockConfirmed: confirmed },
+          )
+          readingIds.push(reading.id)
+        }
+        await settings.update({ weeklyCheckedAt: time })
+        return { readingIds, previousCheckedAt }
+      })
+    },
+
+    undo({ readingIds, previousCheckedAt }) {
+      return inTransaction(async () => {
+        for (const id of readingIds) await clockReadings.softDelete(id)
+        await settings.update({ weeklyCheckedAt: previousCheckedAt })
+      })
+    },
+  }
+}

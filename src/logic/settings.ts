@@ -11,12 +11,14 @@ import { isPastAutoClose } from './sessions'
 import { LOGGING_STYLES, type Game, type LoggingStyle, type Session, type Settings, type Timestamp } from './types'
 
 /** The user-editable part of Settings: everything except the bookkeeping fields. */
-export type SettingsValues = Pick<Settings, 'sessionMaxMinutes' | 'pinnedGameId' | 'loggingStyle'>
+export type SettingsValues = Pick<Settings, 'sessionMaxMinutes' | 'pinnedGameId' | 'loggingStyle' | 'weeklyDay' | 'weeklyCheckedAt'>
 
 export const DEFAULT_SETTINGS: Readonly<SettingsValues> = Object.freeze({
   sessionMaxMinutes: 240, // 4 hours
   pinnedGameId: null,
   loggingStyle: 'startEnd',
+  weeklyDay: 0, // Sunday
+  weeklyCheckedAt: null,
 })
 
 /**
@@ -28,6 +30,8 @@ export function withDefaults(stored: Partial<SettingsValues> | undefined): Setti
     sessionMaxMinutes: stored?.sessionMaxMinutes ?? DEFAULT_SETTINGS.sessionMaxMinutes,
     pinnedGameId: stored?.pinnedGameId ?? DEFAULT_SETTINGS.pinnedGameId,
     loggingStyle: stored?.loggingStyle ?? DEFAULT_SETTINGS.loggingStyle,
+    weeklyDay: stored?.weeklyDay ?? DEFAULT_SETTINGS.weeklyDay,
+    weeklyCheckedAt: stored?.weeklyCheckedAt ?? DEFAULT_SETTINGS.weeklyCheckedAt,
   }
 }
 
@@ -45,6 +49,14 @@ export function settingsProblems(values: Partial<SettingsValues>): string[] {
   const style = values.loggingStyle
   if (style !== undefined && !LOGGING_STYLES.includes(style)) {
     problems.push(`loggingStyle must be one of ${LOGGING_STYLES.join(', ')} (got ${String(style)})`)
+  }
+  const day = values.weeklyDay
+  if (day !== undefined && !(Number.isInteger(day) && day >= 0 && day <= 6)) {
+    problems.push(`weeklyDay must be 0 (Sunday) to 6 (Saturday) (got ${String(day)})`)
+  }
+  const checked = values.weeklyCheckedAt
+  if (checked !== undefined && checked !== null && Number.isNaN(Date.parse(checked))) {
+    problems.push(`weeklyCheckedAt must be a time (got ${String(checked)})`)
   }
   return problems
 }

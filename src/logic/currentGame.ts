@@ -11,7 +11,9 @@
 //      - a clock reading being taken,
 //      - a log entry being written (with or without a session).
 //    A "playing" game with no activity at all still qualifies, ranked last.
-//    Ties go to the lowest game id so the answer never flips at random.
+//    Not a weekly check-in's starting point: it doesn't show I played (P2.22).
+//    A check-in's clock times share one moment, so there the game whose clock
+//    gained most wins. Other ties go to the lowest game id so the answer never flips at random.
 // 3. Else null: Home shows the empty state.
 //
 // The current game is never stored (it's derived), so this runs on every read.
@@ -22,6 +24,7 @@
 //
 // Removing the pin later = delete step 1 and the pinnedGameId argument.
 
+import { clockGain, isStartingPoint } from './playtime'
 import type { ClockReading, Game, Id, LogEntry, Playthrough, Session, Timestamp } from './types'
 
 export interface CurrentGameInput {
@@ -58,27 +61,35 @@ export function currentGameId(input: CurrentGameInput): Id | null {
 
   const latest = latestActivityByGame(input)
   let best: Game | null = null
-  let bestTime: Timestamp | null = null
+  let bestActivity: Activity | null = null
   for (const game of playing) {
-    const time = latest.get(game.id) ?? null
-    if (best === null || isBetter(time, game.id, bestTime, best.id)) {
+    const activity = latest.get(game.id) ?? null
+    if (best === null || isBetter(activity, game.id, bestActivity, best.id)) {
       best = game
-      bestTime = time
+      bestActivity = activity
     }
   }
   return best === null ? null : best.id
 }
 
+/** When something last happened, and how far the clock had moved if it was a clock time. */
+interface Activity {
+  time: Timestamp
+  gained: number
+}
+
 /**
- * The latest activity time per game id, from live records only.
+ * The latest activity per game id, from live records only.
  * Timestamps are ISO 8601 UTC strings of one fixed format, so comparing them
  * as text gives the same order as comparing the times.
  */
-function latestActivityByGame(input: CurrentGameInput): Map<Id, Timestamp> {
-  const latest = new Map<Id, Timestamp>()
-  const note = (gameId: Id, time: Timestamp) => {
+function latestActivityByGame(input: CurrentGameInput): Map<Id, Activity> {
+  const latest = new Map<Id, Activity>()
+  const note = (gameId: Id, time: Timestamp, gained = 0) => {
     const current = latest.get(gameId)
-    if (current === undefined || time > current) latest.set(gameId, time)
+    if (current === undefined || time > current.time || (time === current.time && gained > current.gained)) {
+      latest.set(gameId, { time, gained })
+    }
   }
 
   // Playthrough id → game id, live playthroughs only.
@@ -98,8 +109,8 @@ function latestActivityByGame(input: CurrentGameInput): Map<Id, Timestamp> {
 
   for (const r of input.clockReadings) {
     const gameId = gameOfPlaythrough.get(r.playthroughId)
-    if (r.deletedAt !== null || gameId === undefined) continue
-    note(gameId, r.takenAt)
+    if (r.deletedAt !== null || gameId === undefined || isStartingPoint(r, input.clockReadings)) continue
+    note(gameId, r.takenAt, clockGain(r, input.clockReadings) ?? 0)
   }
 
   for (const e of input.entries) {
@@ -110,12 +121,9 @@ function latestActivityByGame(input: CurrentGameInput): Map<Id, Timestamp> {
   return latest
 }
 
-/** Is candidate A ahead of candidate B? Later activity wins; no activity is last; ties → lower id. */
-function isBetter(timeA: Timestamp | null, idA: Id, timeB: Timestamp | null, idB: Id): boolean {
-  if (timeA !== timeB) {
-    if (timeA === null) return false
-    if (timeB === null) return true
-    return timeA > timeB
-  }
-  return idA < idB
+/** Is candidate A ahead of candidate B? Later activity wins; no activity is last; ties → the clock that gained more, then the lower id. */
+function isBetter(a: Activity | null, idA: Id, b: Activity | null, idB: Id): boolean {
+  if (a === null || b === null) return a === b ? idA < idB : a !== null
+  if (a.time !== b.time) return a.time > b.time
+  return a.gained === b.gained ? idA < idB : a.gained > b.gained
 }

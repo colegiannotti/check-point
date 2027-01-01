@@ -10,6 +10,7 @@ import { NotesScreen } from './screens/NotesScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
 import { StartClockScreen } from './screens/StartClockScreen'
 import { StopScreen } from './screens/StopScreen'
+import { WeeklyScreen } from './screens/WeeklyScreen'
 import { startNavigation } from './navigation'
 import { SessionWatch } from './SessionWatch'
 import { ToastProvider } from './toast'
@@ -24,6 +25,7 @@ const SCREEN_COMPONENTS: Record<Screen, () => React.JSX.Element> = {
   entry: EntryScreen,
   settings: SettingsScreen,
   achievements: AchievementsScreen,
+  weekly: WeeklyScreen,
 }
 
 function renderScreen(route: Route) {
@@ -43,7 +45,7 @@ startNavigation()
 
 function App() {
   const route = useRoute()
-  const writing = ['entry', 'editEntry', 'addGame', 'startClock', 'stop', 'checkpoint'].includes(route.screen)
+  const writing = ['entry', 'editEntry', 'addGame', 'startClock', 'stop', 'checkpoint', 'weekly'].includes(route.screen)
   return (
     <ToastProvider>
       <SessionWatch quiet={writing}>{renderScreen(route)}</SessionWatch>

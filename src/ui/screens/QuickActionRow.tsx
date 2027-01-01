@@ -3,7 +3,7 @@ import { routeHash, type QuickActions, type QuickActionUnavailableReason, type S
 type Props = {
   /** What quickActions() in src/logic decided for each button. */
   actions: QuickActions
-  /** Start session, End session or Checkpoint tapped; HomeScreen does the work. */
+  /** Start session, End session, Checkpoint or Weekly check-in tapped; HomeScreen does the work. */
   onSession: () => void
   /** True while a session start/end is saving: the button locks so a double tap can't run it twice. */
   busy?: boolean
@@ -19,12 +19,15 @@ const REASON_TEXT: Record<QuickActionUnavailableReason, string> = {
 /** Which button the left one is. */
 function sessionFace(session: SessionAction) {
   if (session.kind === 'end') return { label: 'End session', icon: <StopIcon /> }
+  if (session.kind === 'weekly' || (session.kind === 'unavailable' && session.style === 'weekly')) {
+    return { label: 'Check-in', icon: <CalendarIcon /> }
+  }
   const onStop = session.kind === 'checkpoint' || (session.kind === 'unavailable' && session.style === 'onStop')
   return onStop ? { label: 'Checkpoint', icon: <FlagIcon /> } : { label: 'Start session', icon: <PlayIcon /> }
 }
 
 // Home's bottom half (SPEC "Home screen detail"; look: docs/design/figma/home.jpg):
-// small round Start/End session (or Checkpoint, P2.19) on the left, the big purple + New entry in the
+// small round Start/End session (or Checkpoint, P2.19, or the weekly check-in, P2.22) on the left, the big purple + New entry in the
 // middle, small round Achievements on the right. Each whole column is the tap
 // target, label included. Display only.
 export function QuickActionRow({ actions, onSession, busy = false, error = null }: Props) {
@@ -115,6 +118,15 @@ function FlagIcon() {
   return (
     <svg {...svgProps} width="20" height="20">
       <path d="M6 21V4M6 5h11l-2.5 4 2.5 4H6" />
+    </svg>
+  )
+}
+
+function CalendarIcon() {
+  return (
+    <svg {...svgProps} width="20" height="20">
+      <rect x="4" y="5.5" width="16" height="14.5" rx="2" />
+      <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M9 15l2 2 4-4" />
     </svg>
   )
 }

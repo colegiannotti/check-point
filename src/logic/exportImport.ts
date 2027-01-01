@@ -32,8 +32,9 @@ import type {
  * 5 = games and settings have loggingStyle (P2.19).
  * 6 = games have endless, and the stage 'onBreak' exists (P4a.1).
  * 7 = games have platform (P4a.4).
+ * 8 = settings have weeklyDay and weeklyCheckedAt, and the logging style and clock reading source 'weekly' exist (P2.22).
  */
-export const EXPORT_SCHEMA_VERSION = 7
+export const EXPORT_SCHEMA_VERSION = 8
 
 /** Marks the file as a Checkpoint export, so import can reject any other JSON. */
 export const EXPORT_FORMAT = 'checkpoint-export'

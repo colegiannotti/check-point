@@ -24,6 +24,7 @@ import { createGameCommands, type GameCommands } from './games'
 import { createLogEntryCommands, type LogEntryCommands } from './logEntries'
 import { createSessionCommands, type SessionCommands } from './sessions'
 import { createSettingsRepo, type SettingsRepo } from './settings'
+import { createWeeklyCommands, type WeeklyCommands } from './weekly'
 
 export { ClockDoubtError, DataIntegrityError, RecordNotFoundError }
 
@@ -92,6 +93,8 @@ export type Repos = { [T in Exclude<RecordTable, 'clockReadings'>]: Repo<T> } & 
   settings: SettingsRepo
   /** Logging a game only when I stop (checkpoints.ts). Not a table: it saves notes, clock times and sessions. */
   checkpoints: CheckpointCommands
+  /** The weekly check-in (weekly.ts). Not a table: it saves clock times and a setting. */
+  weekly: WeeklyCommands
   /** The standard calls plus adding by hand and the stage moves (games.ts). */
   games: Repo<'games'> & GameCommands
   /** The standard calls plus start/end/confirmStillPlaying/autoCloseOverdue (sessions.ts). */
@@ -468,5 +471,6 @@ export function createRepos(db: CheckpointDB, options: RepoOptions = {}): Repos 
     rubricScores: makeRepo('rubricScores'),
     settings,
     checkpoints: createCheckpointCommands({ playthroughs, sessions, clockReadings, logEntries, now, inTransaction }),
+    weekly: createWeeklyCommands({ clockReadings, settings, now, inTransaction }),
   }
 }

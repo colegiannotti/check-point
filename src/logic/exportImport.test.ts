@@ -94,6 +94,8 @@ describe('buildExport', () => {
       sessionMaxMinutes: 240,
       pinnedGameId: null,
       loggingStyle: 'startEnd',
+      weeklyDay: 0,
+      weeklyCheckedAt: null,
     }
     const tables = { ...emptyTables(), settings: [settings] }
     const file = buildExport({ tables, exportedAt: T, appVersion: '0.0.0' })

@@ -42,3 +42,11 @@ export function parseClock({ hours, minutes }: ClockFields): number | null {
 export function stepClock(totalMinutes: number, delta: number): number {
   return Math.max(0, totalMinutes + delta)
 }
+
+/** What to say under the boxes while they aren't a clock time; '' = nothing. */
+export function clockNote(fields: ClockFields, optional: boolean): string {
+  if (parseClock(fields) !== null) return ''
+  if (Number(fields.minutes) > 59) return 'Minutes go from 0 to 59.'
+  if (optional && fields.hours === '' && fields.minutes === '') return ''
+  return 'Enter the hours and minutes.'
+}
