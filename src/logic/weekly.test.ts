@@ -8,6 +8,7 @@ import {
   weeklyDue,
   weeklyGames,
   weeklyRow,
+  withNewSave,
   type WeeklyDraft,
   type WeeklyInput,
 } from './weekly'
@@ -34,7 +35,7 @@ const input = (parts: Partial<WeeklyInput> = {}): WeeklyInput => ({
   games: [game('b'), game('a')], playthroughs: [run('a'), run('b')], sessions: [], clockReadings: [],
   loggingStyle: 'weekly', weeklyDay: 0, weeklyCheckedAt: null, ...parts,
 })
-const draft = (fields: WeeklyDraft['fields'], filledAt = NOW): WeeklyDraft => ({ fields, filledAt })
+const draft = (fields: WeeklyDraft['fields'], filledAt = NOW): WeeklyDraft => ({ fields, newSaves: [], filledAt })
 
 describe('weeklyDue', () => {
   const due = (checked: string | null, now: string, weeklyDay = 0) => weeklyDue({ weeklyDay, weeklyCheckedAt: checked }, now, TZ)
@@ -134,7 +135,7 @@ describe('weeklyPlay', () => {
 describe('the draft', () => {
   it('keeps what is typed per game, and goes when everything is cleared', () => {
     const one = nextWeeklyDraft(null, 'p-a', { hours: '10', minutes: '' }, at(10))
-    expect(one).toEqual({ fields: { 'p-a': { hours: '10', minutes: '' } }, filledAt: at(10) })
+    expect(one).toEqual({ fields: { 'p-a': { hours: '10', minutes: '' } }, newSaves: [], filledAt: at(10) })
     const two = nextWeeklyDraft(one, 'p-b', { hours: '1', minutes: '05' }, at(11))
     expect(two?.filledAt).toBe(at(11))
     const back = nextWeeklyDraft(two, 'p-a', { hours: '', minutes: '' }, at(12))
@@ -146,6 +147,7 @@ describe('the draft', () => {
     const d = draft({ 'p-a': { hours: '10', minutes: '35' } })
     expect(readWeeklyDraft(JSON.stringify(d))).toEqual(d)
     expect(readWeeklyDraft(JSON.stringify({ ...d, fields: { ...d.fields, 'p-b': { hours: 3 }, c: null } }))).toEqual(d)
+    expect(readWeeklyDraft(JSON.stringify({ fields: d.fields, filledAt: d.filledAt }))).toEqual(d) // from before newSaves
     for (const bad of [null, '{', 'null', '[]', '{"fields":{}}', JSON.stringify({ ...d, filledAt: 'x' }), JSON.stringify({ ...d, fields: null })]) {
       expect(readWeeklyDraft(bad)).toBeNull()
     }
@@ -194,6 +196,52 @@ describe('weeklyChanges', () => {
     expect(weeklyChanges(input({ clockReadings }), typed, NOW)).toEqual({
       readAt: at(10, 19), clocks: [{ playthroughId: 'p-a', minutes: 635 }],
     })
+  })
+})
+
+describe('a game started since the last check-in', () => {
+  const started = (day: number, parts: Partial<WeeklyInput> = {}) =>
+    input({ games: [game('a')], playthroughs: [run('a', { startedAt: at(day) })], weeklyCheckedAt: at(3), ...parts })
+  const typed = (newSaves: string[] = [], hours = '5') => ({ ...draft({ 'p-a': { hours, minutes: '00' } }), newSaves })
+  const rowOf = (i: WeeklyInput, d: WeeklyDraft) => weeklyAnswer(i, d, NOW).rows[0]
+
+  it('asks whether its save is new, once a clock time is typed', () => {
+    expect(rowOf(started(6), typed())).toMatchObject({ asksNewSave: true, newSave: false, gain: 'Starting point' })
+    expect(rowOf(started(6), typed([], '0')).asksNewSave).toBe(false)
+    expect(weeklyAnswer(started(6), null, NOW).rows[0].asksNewSave).toBe(false)
+  })
+
+  it('a new save counts from 0:00', () => {
+    expect(rowOf(started(6), typed(['p-a']))).toMatchObject({ newSave: true, gain: '+5h 0m', warning: null })
+    expect(weeklyChanges(started(6), typed(['p-a']), NOW).clocks).toEqual([{ playthroughId: 'p-a', minutes: 300, newSave: true }])
+    expect(weeklyChanges(started(6), typed(), NOW).clocks).toEqual([{ playthroughId: 'p-a', minutes: 300 }])
+  })
+
+  it("warns when a new save couldn't have got that far", () => {
+    expect(rowOf(started(10), typed(['p-a'], '30')).warning).toContain('Is it a typo?')
+  })
+
+  it("isn't asked about an older run or one with a clock time, whatever the draft says", () => {
+    const clockReadings = [reading('r', 'p-a', at(7), 60)]
+    for (const i of [started(2), started(6, { clockReadings })]) {
+      expect(rowOf(i, typed(['p-a']))).toMatchObject({ asksNewSave: false, newSave: false })
+      expect(weeklyChanges(i, typed(['p-a']), NOW).clocks[0]).not.toHaveProperty('newSave')
+    }
+  })
+
+  it('before the first check-in, a run of the last 7 days is asked about', () => {
+    expect(rowOf(started(6, { weeklyCheckedAt: null }), typed()).asksNewSave).toBe(true)
+    expect(rowOf(started(2, { weeklyCheckedAt: null }), typed()).asksNewSave).toBe(false)
+  })
+
+  it('the draft keeps the answer while typing, and through a reload', () => {
+    const on = withNewSave(draft({ 'p-a': { hours: '5', minutes: '' } }), 'p-a', true)
+    expect(on.newSaves).toEqual(['p-a'])
+    const next = nextWeeklyDraft(on, 'p-a', { hours: '5', minutes: '30' }, NOW)
+    expect(next?.newSaves).toEqual(['p-a'])
+    expect(readWeeklyDraft(JSON.stringify(next))).toEqual(next)
+    expect(withNewSave(on, 'p-a', false).newSaves).toEqual([])
+    expect(nextWeeklyDraft({ ...on, fields: { ...on.fields, x: { hours: '1', minutes: '' } } }, 'p-a', { hours: '', minutes: '' }, NOW)?.newSaves).toEqual([])
   })
 })
 

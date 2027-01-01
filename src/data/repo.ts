@@ -471,6 +471,6 @@ export function createRepos(db: CheckpointDB, options: RepoOptions = {}): Repos 
     rubricScores: makeRepo('rubricScores'),
     settings,
     checkpoints: createCheckpointCommands({ playthroughs, sessions, clockReadings, logEntries, now, inTransaction }),
-    weekly: createWeeklyCommands({ clockReadings, settings, now, inTransaction }),
+    weekly: createWeeklyCommands({ playthroughs, clockReadings, settings, now, inTransaction }),
   }
 }
