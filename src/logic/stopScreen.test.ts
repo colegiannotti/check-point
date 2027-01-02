@@ -48,7 +48,7 @@ describe('stopScreen', () => {
       kind: 'ready', sessionId: 's', game: { gameId: 'g', title: 'Final Fantasy VII', coverArtUrl: null },
       startedAt: at(20, 20), endedAt: at(20, 20, 42), sessionMinutes: 42, estimateMinutes: 547,
       clockAtStart: { minutes: 505, estimated: true }, canUndo: true,
-      clockCheck: { last: { minutes: 505, takenAt: at(19, 22) }, readAt: at(20, 20, 42), playtime: { nowMinutes: 547, atZeroMinutes: 0 } },
+      clockCheck: { last: { minutes: 505, takenAt: at(19, 22) }, next: null, readAt: at(20, 20, 42), playtime: { nowMinutes: 547, atZeroMinutes: 0 } },
     })
   })
 

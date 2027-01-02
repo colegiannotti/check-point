@@ -1,6 +1,6 @@
 import { useLayoutEffect, useState } from 'react'
 import { getAppData } from '../../data'
-import { gameDetail, openSessions, routeHash, type Id, type LifecycleStage, type Resume } from '../../logic'
+import { gameDetail, openSessions, playHistory, routeHash, type Id, type LifecycleStage, type Resume } from '../../logic'
 import { startNavigation } from '../navigation'
 import { Sheet } from '../Sheet'
 import { Shell } from '../Shell'
@@ -23,7 +23,9 @@ export function GameDetailScreen({ gameId }: { gameId: Id }) {
   const data = useLiveData(async () => ({ records: await loadHomeRecords(repos), readAt: new Date().toISOString() }), [repos])
   // While a session runs, the playtime counts up.
   const minuteNow = useMinuteNow(data ? (openSessions(data.records.sessions)[0]?.startedAt ?? null) : null)
-  const detail = data && gameDetail(gameId, data.records, data.readAt > minuteNow ? data.readAt : minuteNow)
+  const now = data && data.readAt > minuteNow ? data.readAt : minuteNow
+  const detail = data && gameDetail(gameId, data.records, now)
+  const history = data && playHistory(gameId, data.records, now)
 
   const [asking, setAsking] = useState<'stage' | 'resume' | null>(null)
   const [busy, setBusy] = useState(false)
@@ -35,7 +37,7 @@ export function GameDetailScreen({ gameId }: { gameId: Id }) {
   // closes: the second tap of a double tap would flip a switch here.
   const guard = useTapGuard()
 
-  // Back from Edit game, the page is where I left it.
+  // Back from Edit game or the play history, the page is where I left it.
   const loaded = data !== undefined
   useLayoutEffect(() => {
     if (loaded) startNavigation().restoreScroll()
@@ -77,9 +79,9 @@ export function GameDetailScreen({ gameId }: { gameId: Id }) {
         }}
       >
         <Shell title="Game">
-          {detail === undefined ? (
+          {detail === undefined || history === undefined ? (
             <p className="muted">Loading…</p>
-          ) : detail === null ? (
+          ) : detail === null || history === null ? (
             <div className="settings-section">
               <p>This game was deleted or doesn't exist.</p>
               <a className="btn-secondary btn-link" href={routeHash({ screen: 'library' })}>
@@ -93,7 +95,8 @@ export function GameDetailScreen({ gameId }: { gameId: Id }) {
               onEndless={(endless) => save(repos.games.update(gameId, { endless }))}
               onPin={(pin) => save(setPin(pin ? gameId : null))}
               onLogging={(loggingStyle) => save(repos.games.update(gameId, { loggingStyle }))}
-              onEdit={() => startNavigation().keepScroll()}
+              history={history}
+              onLeave={() => startNavigation().keepScroll()}
             />
           )}
         </Shell>

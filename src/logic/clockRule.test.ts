@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clockCheck, clockDoubt, clockDoubtText, isClockMinutes, lastClockTime } from './clockRule'
+import { clockCheck, clockDoubt, clockDoubtText, isClockMinutes, lastClockTime, nextClockTime } from './clockRule'
 import type { ClockReading, Playthrough, Session } from './types'
 
 /** 2026-12-<d> at hh:mm UTC. */
@@ -34,9 +34,17 @@ describe('lastClockTime', () => {
   })
 })
 
+describe('nextClockTime', () => {
+  it('is the run’s first clock time after that moment, or null', () => {
+    const readings = [reading(900, at(21, 9)), reading(700, at(21, 1)), reading(505, at(20, 22)), reading(90, at(21, 0), { playthroughId: 'p2' })]
+    expect(nextClockTime(readings, 'p', at(20, 22))).toEqual({ minutes: 700, takenAt: at(21, 1) })
+    expect(nextClockTime(readings, 'p', at(21, 9))).toBeNull()
+  })
+})
+
 describe('clockDoubt', () => {
   /** 8:25 at 20:00, read again 2 hours later. */
-  const check = { last: { minutes: 505, takenAt: at(20, 20) }, readAt: at(20, 22) }
+  const check = { last: { minutes: 505, takenAt: at(20, 20) }, next: null, readAt: at(20, 22) }
 
   it('accepts the same time, and any gain that fits in the real time since', () => {
     expect(clockDoubt(check, 505)).toBeNull()
@@ -55,6 +63,29 @@ describe('clockDoubt', () => {
 
   it('has nothing to compare a first clock time with', () => {
     expect(clockDoubt({ ...check, last: null }, 5331)).toBeNull()
+  })
+})
+
+describe('clockDoubt with a later clock time', () => {
+  /** Between 8:25 at 20:00 and 10:25 at 23:00, read at 22:00. */
+  const check = { last: { minutes: 505, takenAt: at(20, 20) }, next: { minutes: 625, takenAt: at(20, 23) }, readAt: at(20, 22) }
+
+  it('accepts one that leaves the later one possible', () => {
+    expect(clockDoubt(check, 565)).toBeNull()
+    expect(clockDoubt(check, 625)).toBeNull()
+    expect(clockDoubt(check, 560)).toBeNull() // 65 minutes in an hour, within the slack
+  })
+
+  it('doubts one higher than the later one', () => {
+    expect(clockDoubt({ ...check, last: null }, 626)).toBe('aboveNext')
+  })
+
+  it('doubts one that leaves the later one too much to gain', () => {
+    expect(clockDoubt(check, 559)).toBe('nextTooFast')
+  })
+
+  it('names the earlier clock time first when both look wrong', () => {
+    expect(clockDoubt(check, 30)).toBe('lower')
   })
 })
 
@@ -92,6 +123,26 @@ describe('clockDoubtText', () => {
 
   it('leaves the playtime out when a later clock time decides it', () => {
     const data = input([], [reading(505, at(20, 20)), reading(700, at(21, 9))])
-    expect(text(data, 30, at(20, 22), at(21, 10))).toBe('Your last clock time was 8:25. Right if you loaded an older save.')
+    expect(text(data, 30, at(20, 22), at(21, 10))).toBe('The clock time before it was 8:25. Right if you loaded an older save.')
+  })
+
+  it('says what is wrong next to the later clock time', () => {
+    const data = input([], [reading(505, at(20, 20)), reading(625, at(20, 23))])
+    expect(text(data, 626, at(20, 22), at(21, 10))).toBe(
+      'The clock time after it was 10:25, which is lower. Right if you loaded an older save in between.',
+    )
+    expect(text(data, 505, at(20, 22), at(21, 10))).toBe(
+      'The clock time after it was 10:25. That’s 2h 0m more, but only 1h 0m passed in between. Is it a typo?',
+    )
+  })
+
+  it('a clock time being changed is not compared with itself', () => {
+    const last = reading(5050, at(20, 22))
+    const data = input([], [reading(505, at(20, 20)), last])
+    const check = clockCheck(data, 'p', { readAt: last.takenAt, replaces: last.id }, at(21, 0))
+    expect(clockDoubtText(check, 600)).toBeNull()
+    expect(clockDoubtText(check, 30)).toBe(
+      'Your last clock time was 8:25. Saving this changes your playtime from 84h 10m to 30m. Right if you loaded an older save.',
+    )
   })
 })

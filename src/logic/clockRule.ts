@@ -8,6 +8,8 @@
 // - A clock normally only goes up, and never faster than real time. So a time
 //   lower than the last one, or one that gained more than the time that has
 //   passed, is doubted.
+// - One from before others (added later, or corrected) is compared with the one
+//   after it the same way: that one mustn't be lower, or gain too much (P4a.6).
 // - Doubted is not refused: an older save really does lower the clock, and the
 //   earlier time may be the typo. It takes a confirmation.
 // - A run's first clock time has nothing to be compared with.
@@ -40,23 +42,43 @@ export function lastClockTime(readings: readonly ClockReading[], playthroughId: 
   return last === undefined ? null : { minutes: last.inGameMinutes, takenAt: last.takenAt }
 }
 
-/** 'lower' than the last clock time, or gained 'tooFast' for the real time since. */
-export type ClockDoubt = 'lower' | 'tooFast'
+/** The run's first clock time after `readAt`, or null. */
+export function nextClockTime(readings: readonly ClockReading[], playthroughId: Id, readAt: Timestamp): LastClockTime | null {
+  const next = readings
+    .filter((r) => r.playthroughId === playthroughId && r.deletedAt === null && r.takenAt > readAt)
+    .sort(byTakenAt)[0]
+  return next === undefined ? null : { minutes: next.inGameMinutes, takenAt: next.takenAt }
+}
+
+/**
+ * 'lower' than the last clock time, or gained 'tooFast' for the real time since.
+ * The same seen from the clock time after it: 'aboveNext', or 'nextTooFast'.
+ */
+export type ClockDoubt = 'lower' | 'tooFast' | 'aboveNext' | 'nextTooFast'
 
 /** Why a clock time looks wrong, or null if it doesn't. `readAt` = when I read it off the game. */
 export function clockDoubt(
-  { last, readAt }: { last: LastClockTime | null; readAt: Timestamp },
+  { last, next, readAt }: { last: LastClockTime | null; next: LastClockTime | null; readAt: Timestamp },
   minutes: number,
 ): ClockDoubt | null {
-  if (last === null) return null
-  const gained = minutes - last.minutes
+  const read = { minutes, takenAt: readAt }
+  const before = last === null ? null : misfit(last, read)
+  if (before !== null) return before
+  const after = next === null ? null : misfit(read, next)
+  return after === null ? null : after === 'lower' ? 'aboveNext' : 'nextTooFast'
+}
+
+function misfit(from: LastClockTime, to: LastClockTime): 'lower' | 'tooFast' | null {
+  const gained = to.minutes - from.minutes
   if (gained < 0) return 'lower'
-  return gained > realMinutes(last.takenAt, readAt) + CLOCK_SLACK_MINUTES ? 'tooFast' : null
+  return gained > realMinutes(from.takenAt, to.takenAt) + CLOCK_SLACK_MINUTES ? 'tooFast' : null
 }
 
 /** What a screen needs to check a clock time while it's being typed. */
 export interface ClockCheck {
   last: LastClockTime | null
+  /** Only for one from before other clock times. */
+  next: LastClockTime | null
   readAt: Timestamp
   /**
    * The game's playtime now, and what it would be with 0:00 saved (so with
@@ -65,16 +87,20 @@ export interface ClockCheck {
   playtime: { nowMinutes: number; atZeroMinutes: number } | null
 }
 
-/** `takenAt`: the time the clock time is saved at, when that isn't when it was read. */
+/**
+ * `takenAt`: the time the clock time is saved at, when that isn't when it was read.
+ * `replaces`: the saved one being changed, which isn't compared with itself.
+ */
 export function clockCheck(
   input: PlaytimeInput,
   playthroughId: Id,
-  { readAt, takenAt = readAt }: { readAt: Timestamp; takenAt?: Timestamp },
+  { readAt, takenAt = readAt, replaces }: { readAt: Timestamp; takenAt?: Timestamp; replaces?: Id },
   now: Timestamp,
 ): ClockCheck {
-  const { clockReadings, playthroughs } = input
+  const { playthroughs } = input
+  const others = input.clockReadings.filter((r) => r.id !== replaces)
   const gameId = playthroughs.find((p) => p.id === playthroughId)?.gameId
-  const decidedLater = clockReadings.some(
+  const decidedLater = others.some(
     (r) => r.playthroughId === playthroughId && r.deletedAt === null && r.takenAt > takenAt,
   )
   const zero: ClockReading = {
@@ -82,36 +108,48 @@ export function clockCheck(
     playthroughId, sessionId: null, inGameMinutes: 0, takenAt, source: 'manual',
   }
   return {
-    last: lastClockTime(clockReadings, playthroughId, readAt),
+    last: lastClockTime(others, playthroughId, readAt),
+    next: nextClockTime(others, playthroughId, readAt),
     readAt,
     playtime:
       gameId === undefined || decidedLater
         ? null
         : {
             nowMinutes: gamePlaytime(gameId, input, now).totalMinutes,
-            atZeroMinutes: gamePlaytime(gameId, { ...input, clockReadings: [...clockReadings, zero] }, now).totalMinutes,
+            atZeroMinutes: gamePlaytime(gameId, { ...input, clockReadings: [...others, zero] }, now).totalMinutes,
           },
   }
 }
 
 /** The warning for a clock time that looks wrong, or null if it doesn't. */
 export function clockDoubtText(check: ClockCheck, minutes: number): string | null {
-  const { last, readAt, playtime } = check
+  const { last, next, readAt, playtime } = check
   const doubt = clockDoubt(check, minutes)
-  if (doubt === null || last === null) return null
+  if (doubt === null) return null
   const effect =
     playtime === null
       ? []
       : [`Saving this changes your playtime from ${formatPlaytime(playtime.nowMinutes)} to ${formatPlaytime(playtime.atZeroMinutes + minutes)}.`]
-  const was = formatClock(last.minutes)
-  return doubt === 'lower'
-    ? [`Your last clock time was ${was}.`, ...effect, 'Right if you loaded an older save.'].join(' ')
-    : [
-        `That’s ${formatPlaytime(minutes - last.minutes)} more than your last clock time (${was}), but only ${formatPlaytime(realMinutes(last.takenAt, readAt))} have passed.`,
-        ...effect,
-        'Is it a typo?',
-      ].join(' ')
+
+  if (last !== null && (doubt === 'lower' || doubt === 'tooFast')) {
+    const was = formatClock(last.minutes)
+    const which = next === null ? 'your last clock time' : 'the clock time before it'
+    return doubt === 'lower'
+      ? [`${capital(which)} was ${was}.`, ...effect, 'Right if you loaded an older save.'].join(' ')
+      : [
+          `That’s ${formatPlaytime(minutes - last.minutes)} more than ${which} (${was}), but only ${formatPlaytime(realMinutes(last.takenAt, readAt))} ${next === null ? 'have passed' : 'passed in between'}.`,
+          ...effect,
+          'Is it a typo?',
+        ].join(' ')
+  }
+  if (next === null) return null
+  const then = formatClock(next.minutes)
+  return doubt === 'aboveNext'
+    ? `The clock time after it was ${then}, which is lower. Right if you loaded an older save in between.`
+    : `The clock time after it was ${then}. That’s ${formatPlaytime(next.minutes - minutes)} more, but only ${formatPlaytime(realMinutes(readAt, next.takenAt))} passed in between. Is it a typo?`
 }
+
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 function realMinutes(from: Timestamp, to: Timestamp): number {
   return (Date.parse(to) - Date.parse(from)) / MINUTE_MS

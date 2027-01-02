@@ -435,7 +435,7 @@ export function createRepos(db: CheckpointDB, options: RepoOptions = {}): Repos 
   const games = makeRepo('games')
   const playthroughs = makeRepo('playthroughs')
   const sessions = makeRepo('sessions')
-  const clockReadings = createClockReadingsRepo({ clockReadings: makeRepo('clockReadings'), inTransaction })
+  const clockReadings = createClockReadingsRepo({ clockReadings: makeRepo('clockReadings'), sessions, playthroughs, now, inTransaction })
   const logEntries = makeRepo('logEntries')
   const sessionsWithCommands = {
     ...sessions,

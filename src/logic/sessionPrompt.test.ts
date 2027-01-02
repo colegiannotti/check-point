@@ -77,7 +77,7 @@ describe('sessionPrompt', () => {
       clockAtStart: { minutes: 505, estimated: false },
       clockTells: true,
       // Read off the game now, though it's saved at the guessed end.
-      clockCheck: { last: { minutes: 505, takenAt: at(19) }, readAt: at(33), playtime: { nowMinutes: 505, atZeroMinutes: 0 } },
+      clockCheck: { last: { minutes: 505, takenAt: at(19) }, next: null, readAt: at(33), playtime: { nowMinutes: 505, atZeroMinutes: 0 } },
     })
   })
 
@@ -171,7 +171,7 @@ describe('msToNextSessionCheck', () => {
 })
 
 const review = (clockAtStart: ReviewPrompt['clockAtStart']): ReviewPrompt => ({
-  clockCheck: { last: null, readAt: at(33), playtime: null },
+  clockCheck: { last: null, next: null, readAt: at(33), playtime: null },
   kind: 'review',
   sessionId: 'a',
   game: { gameId: 'g1', title: 'Final Fantasy VII', coverArtUrl: null },

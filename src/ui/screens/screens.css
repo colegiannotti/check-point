@@ -1208,6 +1208,107 @@
   line-height: var(--leading);
 }
 
+/* Sessions and clock times (P4a.6) */
+.history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.history-add {
+  display: flex;
+  align-items: center;
+  flex: none;
+  min-height: var(--tap);
+  padding-left: var(--space-4);
+  color: var(--primary-strong);
+  font-weight: var(--weight-semibold);
+}
+
+.history-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history-list li {
+  border-bottom: 1px solid var(--line);
+}
+
+.settings-section .history-list li:last-child {
+  border-bottom: none;
+}
+
+.history-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  padding: var(--space-3) 0;
+  transition: opacity var(--fast) var(--ease);
+}
+
+.history-row:active {
+  opacity: 0.6;
+}
+
+.history-row svg {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.history-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.history-values {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: var(--space-3);
+}
+
+.history-clock {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.history-group + .history-group {
+  margin-top: var(--space-5);
+}
+
+.clock-when {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* iOS gives a date box its own look and a width that sticks out. */
+.clock-when input {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+
+.clock-when input::-webkit-date-and-time-value {
+  text-align: left;
+}
+
 .game-options {
   gap: var(--space-4);
 }

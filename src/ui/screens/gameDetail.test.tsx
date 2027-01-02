@@ -112,7 +112,7 @@ test('how I log it: its own choice, or the same as Settings', async () => {
 
 test('a game I already played shows what I know about it, and nothing to log', async () => {
   await openGame({ title: 'Ico', stage: 'finished', past: { endedOn: '2009-08', minutes: 540, tier: 'A', reviewText: 'Lovely.\nShort.' } })
-  screen.getByText('9h 0m')
+  expect(screen.getAllByText('9h 0m')).toHaveLength(2) // the total, and the hours I typed
   screen.getByText('Ended Aug 2009')
   screen.getByText('A')
   screen.getByText(/Lovely\./)

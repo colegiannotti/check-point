@@ -15,6 +15,11 @@ export function formatDayTime(time: Timestamp, now: Timestamp, timeZone?: string
   return formatDate(time, now, { hour: 'numeric', minute: '2-digit' }, timeZone)
 }
 
+/** The time of day for display, e.g. "8:30 PM". */
+export function formatTime(time: Timestamp, timeZone?: string): string {
+  return new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone }).format(new Date(time)).replace(/\u202f/g, ' ')
+}
+
 function formatDate(time: Timestamp, now: Timestamp, clock: Intl.DateTimeFormatOptions, timeZone?: string): string {
   const date = new Date(time)
   const year = new Intl.DateTimeFormat('en-US', { year: 'numeric', timeZone })

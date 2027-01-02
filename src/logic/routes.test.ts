@@ -94,6 +94,22 @@ describe('notes address', () => {
   })
 })
 
+describe('play history addresses (P4a.6)', () => {
+  it('carry the id of what they show', () => {
+    const routes = [
+      ['#/history/g-1', { screen: 'history', gameId: 'g-1' }],
+      ['#/session/s-1', { screen: 'session', sessionId: 's-1' }],
+      ['#/clock/r-1', { screen: 'editClock', readingId: 'r-1' }],
+      ['#/add-clock/p-1', { screen: 'addClock', playthroughId: 'p-1' }],
+    ] as const
+    for (const [hash, route] of routes) {
+      expect(routeHash(route)).toBe(hash)
+      expect(parseRoute(`${hash}/`)).toEqual(route)
+    }
+    expect(parseRoute('#/add-clock')).toEqual({ screen: 'home' })
+  })
+})
+
 describe('routeHash', () => {
   it('writes each screen as a hash that parses back to the same route', () => {
     expect(routeHash({ screen: 'home' })).toBe('#/')
