@@ -10,6 +10,8 @@
 // that game's notes, and '#/start/<session id>'
 // and '#/stop/<session id>' are the screens after Start and End.
 // '#/game/<game id>' is a game's own page, '#/edit-game/<game id>' edits it.
+// '#/history/<game id>' lists its sessions and clock times; '#/session/<id>' and
+// '#/clock/<id>' show one of them, '#/add-clock/<playthrough id>' adds a clock time.
 // '#/checkpoint/<playthrough id>' logs a game once I've stopped.
 // '#/add-game' starts on Backlog, '#/add-game/up-next' (from Home) on Up next.
 
@@ -25,9 +27,10 @@ export type Route =
   | { screen: 'addGame'; stage: Extract<AddStage, 'backlog' | 'upNext'> }
   | { screen: 'editEntry'; entryId: Id }
   | { screen: 'game' | 'editGame'; gameId: Id }
-  | { screen: 'notes'; gameId: Id }
-  | { screen: 'startClock' | 'stop'; sessionId: Id }
-  | { screen: 'checkpoint'; playthroughId: Id }
+  | { screen: 'notes' | 'history'; gameId: Id }
+  | { screen: 'startClock' | 'stop' | 'session'; sessionId: Id }
+  | { screen: 'checkpoint' | 'addClock'; playthroughId: Id }
+  | { screen: 'editClock'; readingId: Id }
 
 const PATHS: Record<Screen, string> = {
   home: '',
@@ -41,12 +44,16 @@ const PATHS: Record<Screen, string> = {
 /** Reads a location hash ('', '#', '#/entry', ...) into a route. */
 export function parseRoute(hash: string): Route {
   const path = hash.replace(/^#/, '').replace(/^\/+|\/+$/g, '')
-  const [, kind, id] = /^(entry|game|edit-game|notes|start|stop|checkpoint)\/([^/]+)$/i.exec(path) ?? []
+  const [, kind, id] = /^(entry|game|edit-game|notes|history|start|stop|session|clock|add-clock|checkpoint)\/([^/]+)$/i.exec(path) ?? []
   if (id !== undefined) {
     if (kind.toLowerCase() === 'entry') return { screen: 'editEntry', entryId: id }
     if (kind.toLowerCase() === 'game') return { screen: 'game', gameId: id }
     if (kind.toLowerCase() === 'edit-game') return { screen: 'editGame', gameId: id }
     if (kind.toLowerCase() === 'notes') return { screen: 'notes', gameId: id }
+    if (kind.toLowerCase() === 'history') return { screen: 'history', gameId: id }
+    if (kind.toLowerCase() === 'session') return { screen: 'session', sessionId: id }
+    if (kind.toLowerCase() === 'clock') return { screen: 'editClock', readingId: id }
+    if (kind.toLowerCase() === 'add-clock') return { screen: 'addClock', playthroughId: id }
     if (kind.toLowerCase() === 'checkpoint') return { screen: 'checkpoint', playthroughId: id }
     return { screen: kind.toLowerCase() === 'stop' ? 'stop' : 'startClock', sessionId: id }
   }
@@ -63,6 +70,10 @@ export function routeHash(route: Route): string {
   if (route.screen === 'game') return `#/game/${route.gameId}`
   if (route.screen === 'editGame') return `#/edit-game/${route.gameId}`
   if (route.screen === 'notes') return `#/notes/${route.gameId}`
+  if (route.screen === 'history') return `#/history/${route.gameId}`
+  if (route.screen === 'session') return `#/session/${route.sessionId}`
+  if (route.screen === 'editClock') return `#/clock/${route.readingId}`
+  if (route.screen === 'addClock') return `#/add-clock/${route.playthroughId}`
   if (route.screen === 'startClock') return `#/start/${route.sessionId}`
   if (route.screen === 'stop') return `#/stop/${route.sessionId}`
   if (route.screen === 'checkpoint') return `#/checkpoint/${route.playthroughId}`

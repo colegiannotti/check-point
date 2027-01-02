@@ -1,23 +1,26 @@
-import { formatPlaytime, routeHash, type GameDetail, type LoggingStyle } from '../../logic'
+import { formatPlaytime, routeHash, type GameDetail, type LoggingStyle, type PlayHistory } from '../../logic'
 import { ChevronIcon } from './ChevronIcon'
 import { CoverArt } from './CoverArt'
+import { HistoryRows } from './HistoryRows'
 import { LOGGING_STYLE_OPTIONS, LOGGING_STYLE_TEXT } from './loggingStyles'
 import { EndlessSwitch, Switch } from './Switch'
 
 type Props = {
   /** What gameDetail() in src/logic says. What isn't known is left out. */
   detail: GameDetail
+  /** What playHistory() in src/logic says: the last few sessions and clock times. */
+  history: PlayHistory
   onStage: () => void
   onEndless: (endless: boolean) => void
   onPin: (pin: boolean) => void
   /** null = same as Settings. */
   onLogging: (choice: LoggingStyle | null) => void
-  /** Runs as the Edit link is followed. */
-  onEdit: () => void
+  /** Runs as a link on the page is followed. */
+  onLeave: () => void
 }
 
 // A game's page (P4a.5). Display only: GameDetailScreen saves.
-export function GameDetailCard({ detail: d, onStage, onEndless, onPin, onLogging, onEdit }: Props) {
+export function GameDetailCard({ detail: d, history, onStage, onEndless, onPin, onLogging, onLeave }: Props) {
   const played = d.sessionCount > 0 || Math.round(d.totalMinutes) > 0
   return (
     <div className="game-detail">
@@ -63,6 +66,26 @@ export function GameDetailCard({ detail: d, onStage, onEndless, onPin, onLogging
         </div>
       </section>
 
+      {(history.count > 0 || history.addTo !== null) && (
+        <section className="settings-section" aria-label="Sessions and clock times" onClick={onLeave}>
+          <div className="history-head">
+            <h3 className="settings-heading">Sessions and clock times</h3>
+            {history.addTo !== null && (
+              <a className="history-add" href={routeHash({ screen: 'addClock', playthroughId: history.addTo })} aria-label="Add a clock time">
+                + Add
+              </a>
+            )}
+          </div>
+          {history.count === 0 ? <p className="muted">None yet.</p> : <HistoryRows rows={history.recent} />}
+          {history.count > history.recent.length && (
+            <a className="dash-all" href={routeHash({ screen: 'history', gameId: d.gameId })}>
+              See all {history.count}
+              <ChevronIcon />
+            </a>
+          )}
+        </section>
+      )}
+
       <section className="settings-section game-options" aria-label="Options">
         <EndlessSwitch on={d.endless} onChange={onEndless} />
         {d.pinned !== null && <Switch label="Pin to Home" hint="Home always shows this game" on={d.pinned} onChange={onPin} />}
@@ -92,7 +115,7 @@ export function GameDetailCard({ detail: d, onStage, onEndless, onPin, onLogging
         )}
       </section>
 
-      <a className="btn-secondary btn-link" href={routeHash({ screen: 'editGame', gameId: d.gameId })} onClick={onEdit}>
+      <a className="btn-secondary btn-link" href={routeHash({ screen: 'editGame', gameId: d.gameId })} onClick={onLeave}>
         Edit or delete
       </a>
     </div>

@@ -94,6 +94,7 @@ The pin is **provisional**: I may replace it after real use. Keep it isolated so
 - **Clock times are checked.** A clock time looks wrong when it's lower than the playthrough's last clock time, or gained more than the real time since then (over 5 minutes more).
   - It isn't saved until I confirm it. The warning names the last clock time and what saving does to the playtime ("from 8h 25m to 30m"), and Save becomes **Save anyway**. Changing the number clears it.
   - Asked, not refused: an older save really does lower the clock, and the earlier clock time may be the wrong one.
+  - One from before others (added for an earlier day, or corrected) is also compared with the clock time after it: that one mustn't be lower, or have gained more than the real time in between.
   - The same rule holds everywhere a clock time is typed. A playthrough's first clock time has nothing to be compared with.
 - A clock reading can also be added on its own from Game Detail, with no session (e.g. "I played at a friend's house, it says 32:10 now").
 - **Total playtime follows the latest in-game clock reading**, not the sum of recorded sessions, plus any recorded session time after that reading (a session ended without a reading). A playthrough with no readings shows its session time.
@@ -225,6 +226,9 @@ Everything here is built. What's left of the review is in PLAN.md: the finish fl
 | Add Game | Title, stage, platform, release date, Endless; or "Already played" with how it ended. Opened from the Library, and from Home when nothing is queued. See Planning, Add Game. |
 | Edit game | A saved game's title, platform, release date and Endless; for a past game also how it ended, hours, tier and review. Delete with Undo. Opened from the game's page. See Planning, Edit game. |
 | Game Detail | One game's full history: stage, pin toggle, "No tier yet" badge, cover art, playtime (incl. estimated untracked), sessions, clock readings (add/edit), entries timeline grouped by session (entries with no session shown on their own), plan notes, review, rubric scoring, tier, trophy progress. Opened from the Library, and from the title on Home. Built so far: see Game Detail, below. |
+| Play history | All of one game's sessions and clock times, newest first. Opened by "See all" on its page. |
+| Session | One session: length, times, its clock times (each opens Clock time), Delete with Undo. |
+| Clock time | Add one, or change or delete a saved one; its date too when it stands on its own. |
 | Rankings | Finished games, and rated endless ones, by score or by tier. |
 | Rubric Editor | Manage categories, subcategories, point values. |
 | Release Tracker | Watchlist games by upcoming release date, with countdown and day-one flag. |
@@ -244,11 +248,19 @@ The rules are `src/logic/library.ts`.
 - **Reordering up next:** each queued game has a handle at the right; touching it drags at once. The rest of the row keeps its tap, hold and scroll. The page scrolls while the finger is near the top or bottom. Letting go saves, with Undo; a touch the phone interrupts saves nothing. The handles show in All and Up next with two or more queued games, and not while searching or in Endless: with queued games hidden, a place in the list isn't a place in the queue. The geometry is `src/logic/queueDrag.ts`.
 
 ### Game Detail
-One page per game (`#/game/<id>`); the rules are `src/logic/gameDetail.ts`. Built so far (P4a.5): the header, the playtime and what I can change. Sessions and clock times (P4a.6), the notes timeline (P4a.7), the badge (P4a.8) and editing the review (P4a.10) follow.
+One page per game (`#/game/<id>`); the rules are `src/logic/gameDetail.ts`. Built so far (P4a.5, P4a.6): the header, the playtime, sessions and clock times, and what I can change. The notes timeline (P4a.7), the badge (P4a.8) and editing the review (P4a.10) follow.
 - **Header:** cover or letter, title, platform, release date as precisely as known.
 - **Stage:** a button with the stage's name. It opens a pop-up with only the moves the lifecycle rules allow. A move has Undo.
 - **Playtime:** the total, untimed sessions it's missing, the number of sessions, and when I last played. Hours I typed for a past game don't count as having played then.
 - **"About 55m not in a session"** is the estimated untracked playtime. Hidden when there is none, and for a game logged only when I stop or once a week: nearly all its play would count as that.
+- **Sessions and clock times:** the last three, **See all** for the whole list, and **+ Add**. The rules are `src/logic/playHistory.ts` and `clockEdit.ts`.
+  - **A session** is one row with its length and its clock times ("42m, 8:53 → 9:35"). It opens the session, where each clock time can be changed. Its start, end and length can't be.
+  - **A weekly check-in** says what it came to ("2h 10m in a week", "5h 10m in 2 weeks"), by the rule Home uses, so past weeks can be looked up. Any other clock time without a session shows what it gained.
+  - **Hours I typed for a past game** are listed without a day, because that day says nothing about when I played.
+  - **Played more than once:** listed per run, the one going on first.
+  - **+ Add** saves a clock time without a session, for now or an earlier moment, on the latest run. Not there for a game I never started, or one from before the app (Edit game has its hours).
+  - **Changing a clock time:** the number always. The date only when it stands on its own: one from a session sits exactly at its start or end, or minutes would count twice, and one from a check-in keeps the check-in's.
+  - **Deleting a session** keeps its notes and clock times, and says what it does to my playtime. Deleting either has Undo.
 - **When it's known:** the end date of a finished or dropped game, my tier and my review, to read only.
 - **Endless** and **Pin to Home** are switches that save at once; the pin also has Undo.
 - **How I log:** "Same as Settings", or this game's own choice.
@@ -293,7 +305,7 @@ The row stays fixed at the bottom of the screen while the dashboard scrolls behi
 - **Timestamps are ISO 8601 UTC strings**, e.g. `2026-12-15T16:32:09.000Z`: readable in the export file, unchanged by JSON, and they sort correctly as text. **Release dates are date-only strings** at year, month or day precision (`2027`, `2027-09`, `2027-09-14`), since unannounced games rarely have a full date and a UTC instant could shift a date by a day.
 - Exact field names and allowed values live in `src/logic/types.ts`.
 - All reads and writes go through one data-access layer; UI code never talks to IndexedDB directly.
-- **Each rule about a value has one owner.** The rule is a pure function in `src/logic`, the data layer enforces it on every save, and screens only show its message. Clock times: `clockRule.ts` owns the rule, and `repos.clockReadings.record` is the one way to save one (there is no plain create or update). It refuses a doubtful time unless told I confirmed it. Importing a backup doesn't ask again; it only refuses clock times that aren't whole minutes from 0 up. Lengths typed on the Checkpoint screen work the same way: `lengthRule.ts` and `repos.checkpoints.save`.
+- **Each rule about a value has one owner.** The rule is a pure function in `src/logic`, the data layer enforces it on every save, and screens only show its message. Clock times: `clockRule.ts` owns the rule, and `repos.clockReadings.record` and `edit` are the only ways to save one (there is no plain create or update). They refuse a doubtful time unless told I confirmed it, and a time later than now always. Importing a backup doesn't ask again; it only refuses clock times that aren't whole minutes from 0 up. Lengths typed on the Checkpoint screen work the same way: `lengthRule.ts` and `repos.checkpoints.save`.
 - **Links stay valid.** The data layer refuses a write whose parent link points at a missing or deleted record, a log entry whose playthrough belongs to another game, an entry or clock reading whose session belongs to another playthrough, or a second live rubric score for the same game and subcategory. Parent links on playthroughs, sessions, clock readings and rubric scores can't change after create.
 - **Deleting cascades, and undo restores the batch.** Deleting a game also soft-deletes its playthroughs, sessions, clock readings, entries and scores; deleting a playthrough, its sessions, clock readings and entries; deleting a rubric category, its subcategories. All share the parent's `deletedAt`, so restoring the parent brings back exactly that batch. Deleting a session keeps its entries and clock readings, which then count as having no session.
 
@@ -441,7 +453,7 @@ The row stays fixed at the bottom of the screen while the dashboard scrolls behi
 New questions from using the prototype go here.
 
 From the Figma mockup (2026-12-17); decide each when its task comes up:
-- **Plan notes with checkboxes** (mark one done)? Needs a new field on log entries, so a Dexie version + export migration. Decide at P4a.6/P4a.7.
+- **Plan notes with checkboxes** (mark one done)? Needs a new field on log entries, so a Dexie version + export migration. Decide at P4a.7.
 - **Platinum after finishing.** The app offers platinum once a tier is B or better, but by then the game has left "playing", and there is no way to go on with the same save. Decide at P4a.9.
 - **Display font** for headings (mockup uses a geometric display face) vs. the system font. A web font must be bundled for offline use. Decide at P3.4.
 
@@ -502,6 +514,7 @@ From the Figma mockup (2026-12-17); decide each when its task comes up:
   - *Two ways to log, built (2026-12-29, P2.19):* a game stores `null` for "same as Settings", so changing the setting reaches it, like the other defaults. Copying the setting into each new game was the first idea, but it would leave the games I already have behind. Schema and export version 5. A made-up session for a clock time was ruled out: it stores a start nobody knows. The cost: such games have no session count, and their play will show as estimated untracked (P4a.5 should hide that for them). Whether a game has a clock isn't stored: it follows from having a clock time. Cole OK'd.
   - *Once a week (2027-01-01, P2.22):* Cole plays in scraps of about 7 minutes between the kids' needs, where starting and stopping a session isn't worth it; the week's total is as useful to him as each day's. A third choice, not a change to "Only when I stop": that one promises never to remind me, and logs one game at a time. Both older ways stay. The reminder is a row on Home, because a push needs a server. Clock times get their own source, `weekly`, so the week is counted from check-in to check-in even if I type a clock time in between. Schema and export version 8. The app can't tell a new game from an old save that was already at 30 hours, so it asks (added the same day, Cole's yes); 0:00 at the start is a true clock time, so nothing else needed to change. Cole OK'd.
   - *Not taken for now:* moving Add Game earlier, replacing the pin with a game switcher, and replacing Home's Achievements button. I'm only testing PRs so far, not using the app for real.
+- *Sessions and clock times on the game's page (2027-01-01, P4a.6):* one list, not two, because a session and its clock times describe the same evening. A session opens its own page instead of having two things to tap in one row. Typed numbers aren't kept as a draft when I leave: it's one clock time, quickly typed again. Deleting a session was added at Cole's request, for one started by mistake. Editing its start and end isn't there: a wrong length matters only until the next clock time. Cole OK'd.
 - *Log entry attaching (2026-12-16, P1.8):* an open session on another game is never attached (it would credit the note to the wrong game's session); a session past its auto-close deadline is treated as closed (it's about to end before the note's time). Cole approved.
 - **Game database licensing:** confirm IGDB's current commercial-use terms (partnership, attribution) before relying on it.
 

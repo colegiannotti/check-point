@@ -17,7 +17,12 @@ export const isOver = (run: Pick<Playthrough, 'outcome'>): boolean => run.outcom
 
 /** The game's run that is going on, else the one that ended last; null = it has none. */
 export function latestRun(gameId: Id, playthroughs: readonly Playthrough[]): Playthrough | null {
-  return playthroughs.filter((p) => p.gameId === gameId && p.deletedAt === null).sort(byEnd).at(-1) ?? null
+  return runsByEnd(gameId, playthroughs).at(-1) ?? null
+}
+
+/** All of the game's runs, the one that ended first at the front and one going on last. */
+export function runsByEnd(gameId: Id, playthroughs: readonly Playthrough[]): Playthrough[] {
+  return playthroughs.filter((p) => p.gameId === gameId && p.deletedAt === null).sort(byEnd)
 }
 
 /**

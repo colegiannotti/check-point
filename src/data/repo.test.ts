@@ -71,7 +71,7 @@ async function seedRun() {
   })
   const session = await repos.sessions.create({
     playthroughId: playthrough.id,
-    startedAt: '2026-12-15T19:00:00.000Z',
+    startedAt: '2026-12-15T11:00:00.000Z',
     endedAt: null,
     endState: 'known',
     stillPlayingAt: null,
@@ -254,9 +254,9 @@ describe('link checks', () => {
     const { game, session } = await seedRun()
     const run2 = await repos.playthroughs.create({ gameId: game.id, platform: null, label: '', startedAt: '2026-12-10T20:00:00.000Z', endedAt: null, endedOn: null, outcome: null })
     await expect(
-      repos.clockReadings.record({ playthroughId: run2.id, sessionId: session.id, inGameMinutes: 60, takenAt: '2026-12-15T19:00:00.000Z', source: 'sessionStart' }),
+      repos.clockReadings.record({ playthroughId: run2.id, sessionId: session.id, inGameMinutes: 60, takenAt: '2026-12-15T11:00:00.000Z', source: 'sessionStart' }),
     ).rejects.toThrow(/belongs to playthrough/)
-    const noSession = await repos.clockReadings.record({ playthroughId: run2.id, sessionId: null, inGameMinutes: 60, takenAt: '2026-12-15T19:00:00.000Z', source: 'manual' })
+    const noSession = await repos.clockReadings.record({ playthroughId: run2.id, sessionId: null, inGameMinutes: 60, takenAt: '2026-12-15T11:00:00.000Z', source: 'manual' })
     expect(noSession.sessionId).toBeNull()
   })
 
@@ -285,7 +285,7 @@ describe('link checks', () => {
 describe('cascade soft delete', () => {
   async function seedFull() {
     const run = await seedRun()
-    const reading = await repos.clockReadings.record({ playthroughId: run.playthrough.id, sessionId: run.session.id, inGameMinutes: 1930, takenAt: '2026-12-15T19:00:00.000Z', source: 'sessionStart' })
+    const reading = await repos.clockReadings.record({ playthroughId: run.playthrough.id, sessionId: run.session.id, inGameMinutes: 1930, takenAt: '2026-12-15T11:00:00.000Z', source: 'sessionStart' })
     const entry = await repos.logEntries.create(entryInput(run.game.id, run.playthrough.id, run.session.id))
     const looseNote = await repos.logEntries.create(entryInput(run.game.id, null, null, 'Want to replay on hard'))
     const cat = await repos.rubricCategories.create({ name: 'Story', displayOrder: 1 })
