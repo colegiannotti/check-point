@@ -19,6 +19,11 @@ Session handoff notes. Claude starts each session with no memory of the last one
 
 ---
 
+## 2027-01-01 — P2.23: Keep the bottom bar still
+**Done:** `overscroll-behavior-y: none` on `html` in `src/ui/theme.css`, so the iPhone no longer bounces the page and the bottom bar with it (Cole's request, from a screen recording). A test in `theme.test.ts` keeps the rule there, seen failing first. SPEC updated. P2.23 checked off.
+**Broke / learned:** Chromium has no such bounce, so nothing here can show the bug or the fix; only the iPhone can. 👤 Pull Home and the Library past the top and the bottom: the bar should stay put. If it still moves, the next step is to scroll only the part between the title and the bar.
+**Next:** P4a.7 (Game Detail: entries timeline; decide plan notes with checkboxes first).
+
 ## 2027-01-01 — P4a.6: Game Detail, sessions and clock times
 **Done:** the last three on a game's page, all of them on Play history (`#/history/<game id>`), one session (`#/session/<id>`) with Delete, and Add / change / delete for a clock time (`#/add-clock/<playthrough id>`, `#/clock/<id>`). `src/logic/playHistory.ts` (the lists), `clockEdit.ts` (the form; which ones have a date to change), `repos.clockReadings.edit`. `clockRule.ts` also compares with the clock time after it, in `record` too, and `record` refuses a time later than now. `weeklyPlay.ts` gives any check-in's play. Deleting a session added at Cole's request. No schema change. SPEC updated. Logic and data tests seen failing first; the screen tests were written with the screens. Browser check (Chromium, touch) at 393×852 and 375×667 with the sample data and five check-ins. Screenshots: `docs/screenshots/p4a.6-*.png`. P4a.6 checked off.
 **Broke / learned:** in a screen test, wait until "Loading…" is gone before counting the 0.4 s of the double-tap guard: it starts when the form appears, not the title. A session's start, end and length still can't be edited. Not tried on an iPhone yet: 👤 add a clock time for an earlier day (the date box is the iPhone's own).

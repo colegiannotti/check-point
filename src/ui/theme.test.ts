@@ -12,4 +12,9 @@ describe('theme.css', () => {
       expect(themeCss).toContain(`${name}:`)
     }
   })
+
+  // No test browser here bounces like the iPhone does, so this only keeps the rule from getting lost.
+  it('turns off the iPhone page bounce, which carried the bottom bar along (P2.23)', () => {
+    expect(themeCss).toMatch(/(^|\n)html \{[^}]*overscroll-behavior-y: none;/)
+  })
 })
