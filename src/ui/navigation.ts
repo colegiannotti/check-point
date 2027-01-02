@@ -11,14 +11,13 @@
 // long enough to scroll.
 
 import { routeHash } from '../logic'
+import { pageScroller } from './pageScroller'
 
 /** The parts of `window` used here, so tests can pass a stand-in. */
 export interface NavigatorWindow {
   history: { readonly state: unknown; replaceState(state: unknown, unused: string, url?: string): void; go(delta: number): void }
   addEventListener(type: 'hashchange', listener: () => void): void
   dispatchEvent(event: Event): boolean
-  readonly scrollY: number
-  scrollTo(x: number, y: number): void
 }
 
 export interface Navigator {
@@ -32,7 +31,7 @@ export interface Navigator {
   keptView(): unknown
 }
 
-export function createNavigator(win: NavigatorWindow): Navigator {
+export function createNavigator(win: NavigatorWindow, scroller: () => { scrollTop: number }): Navigator {
   let step = 0
   let goingBack = false
 
@@ -65,11 +64,11 @@ export function createNavigator(win: NavigatorWindow): Navigator {
       }
     },
     keepScroll(view) {
-      win.history.replaceState({ step, scrollY: win.scrollY, view }, '')
+      win.history.replaceState({ step, scrollTop: scroller().scrollTop, view }, '')
     },
     restoreScroll() {
-      const kept = (win.history.state as { scrollY?: unknown } | null)?.scrollY
-      if (typeof kept === 'number') win.scrollTo(0, kept)
+      const kept = (win.history.state as { scrollTop?: unknown } | null)?.scrollTop
+      if (typeof kept === 'number') scroller().scrollTop = kept
     },
     keptView: () => (win.history.state as { view?: unknown } | null)?.view,
   }
@@ -79,7 +78,7 @@ let navigator: Navigator | undefined
 
 /** Starts counting steps. App calls it before the first screen shows. */
 export function startNavigation(): Navigator {
-  navigator ??= createNavigator(window)
+  navigator ??= createNavigator(window, pageScroller)
   return navigator
 }
 

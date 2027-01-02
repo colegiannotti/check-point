@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { dragTo, dropAt, edgeScrollSpeed, type LibraryRow as Row, type Slot } from '../../logic'
+import { pageScroller } from '../pageScroller'
 import { LibraryRow } from './LibraryRow'
 
 type Props = {
@@ -21,7 +22,7 @@ interface Drag {
   held: boolean
 }
 
-/** What a drag was measured with, in page coordinates, so scrolling doesn't change it. */
+/** What a drag was measured with, counted from the top of the scrolled content, so scrolling doesn't change it. */
 interface Gesture {
   pointerId: number
   slots: Slot[]
@@ -57,7 +58,7 @@ export function QueueList({ labelledBy, rows, onOpen, onHold, onPlace }: Props) 
 
   function follow(from: number) {
     const g = gesture.current!
-    const { to, offsets } = dragTo(g.slots, from, g.screenY + window.scrollY - g.startY)
+    const { to, offsets } = dragTo(g.slots, from, g.screenY + pageScroller().scrollTop - g.startY)
     setDrag({ order, from, to, offsets, held: true })
   }
 
@@ -66,16 +67,15 @@ export function QueueList({ labelledBy, rows, onOpen, onHold, onPlace }: Props) 
     const g = gesture.current!
     g.frame = requestAnimationFrame((now) => {
       const last = g.slots[g.slots.length - 1]
-      // The iPhone's status bar covers the top of the page (see .shell), the tab bar the bottom.
-      const top = parseFloat(getComputedStyle(list.current!.closest('.shell')!).paddingTop) || 0
-      const bottom = document.querySelector('.shell-bottom')?.getBoundingClientRect().top ?? window.innerHeight
+      const scroller = pageScroller()
+      const { top, bottom } = scroller.getBoundingClientRect() // between the title and the tab bar
       const speed = edgeScrollSpeed(
         g.screenY,
         { top, bottom },
-        { top: g.slots[0].top - window.scrollY, bottom: last.top + last.height - window.scrollY },
+        { top: g.slots[0].top - scroller.scrollTop, bottom: last.top + last.height - scroller.scrollTop },
       )
       if (speed !== 0) {
-        window.scrollBy(0, (speed * Math.min(now - before, 50)) / 1000)
+        scroller.scrollBy(0, (speed * Math.min(now - before, 50)) / 1000)
         follow(from)
       }
       scrollAtEdge(from, now)
@@ -108,12 +108,13 @@ export function QueueList({ labelledBy, rows, onOpen, onHold, onPlace }: Props) 
     onPointerDown(e: PointerEvent<HTMLButtonElement>) {
       if (e.button !== 0 || gesture.current !== null || drag !== null) return
       e.currentTarget.setPointerCapture(e.pointerId)
+      const { scrollTop } = pageScroller()
       const slots = Array.from(list.current!.children, (row) => {
         const { top, height } = row.getBoundingClientRect()
-        return { top: top + window.scrollY, height }
+        return { top: top + scrollTop, height }
       })
       gesture.current = {
-        pointerId: e.pointerId, slots, startY: e.clientY + window.scrollY, screenY: e.clientY, frame: 0,
+        pointerId: e.pointerId, slots, startY: e.clientY + scrollTop, screenY: e.clientY, frame: 0,
       }
       follow(index)
       scrollAtEdge(index, performance.now())
@@ -126,7 +127,7 @@ export function QueueList({ labelledBy, rows, onOpen, onHold, onPlace }: Props) 
     onPointerUp(e: PointerEvent) {
       const g = gesture.current
       if (!release(e.pointerId)) return
-      const { to } = dragTo(g!.slots, index, e.clientY + window.scrollY - g!.startY)
+      const { to } = dragTo(g!.slots, index, e.clientY + pageScroller().scrollTop - g!.startY)
       if (to === index) {
         setDrag(null)
         return

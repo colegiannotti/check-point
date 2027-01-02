@@ -13,6 +13,7 @@ import {
   type Route,
 } from '../../logic'
 import { goBack } from '../navigation'
+import { pageScroller } from '../pageScroller'
 import { Shell } from '../Shell'
 import { useAddGameDraft, useDraftWarning } from '../useDrafts'
 import { useLiveData } from '../useLiveData'
@@ -79,7 +80,7 @@ export function AddGameScreen({ stage }: Props) {
       setDoubt(null)
       setBusy(false)
       guard.arm() // the same button is there for the next game
-      window.scrollTo(0, 0)
+      pageScroller().scrollTop = 0
     } catch (failure) {
       if (failure instanceof SameTitleError) {
         setDoubt({ title: read.input.title, text: failure.message })

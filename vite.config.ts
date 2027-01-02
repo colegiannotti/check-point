@@ -27,8 +27,8 @@ export default defineConfig(({ command }) => ({
     ),
   },
   test: {
-    // Vitest blanks CSS files by default (even with ?raw). theme.test.ts reads
-    // theme.css to check its colors, so let that one file through.
-    css: { include: [/theme\.css/] },
+    // Vitest blanks CSS files by default (even with ?raw). theme.test.ts and
+    // shellCss.test.ts read these two files, so let them through.
+    css: { include: [/theme\.css/, /Shell\.css/] },
   },
 }))
