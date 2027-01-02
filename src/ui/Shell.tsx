@@ -18,8 +18,10 @@ type Props = {
 
 export function Shell({ tab, title, action, children, bottomBar }: Props) {
   const isMain = tab !== undefined
+  const hasBar = bottomBar !== undefined || isMain
+  const main = <main className="shell-main">{children}</main>
   return (
-    <div className="shell">
+    <div className={hasBar ? 'shell shell-with-bar' : 'shell'}>
       <header className="shell-bar">
         {isMain ? (
           title === undefined ? (
@@ -45,8 +47,9 @@ export function Shell({ tab, title, action, children, bottomBar }: Props) {
           <span className="shell-icon-spacer" aria-hidden="true" />
         )}
       </header>
-      <main className="shell-main">{children}</main>
-      {(bottomBar !== undefined || isMain) && (
+      {/* pageScroller() finds this box. */}
+      {hasBar ? <div className="shell-scroll">{main}</div> : main}
+      {hasBar && (
         <div className="shell-bottom">
           {bottomBar}
           {isMain && <TabBar current={tab} />}

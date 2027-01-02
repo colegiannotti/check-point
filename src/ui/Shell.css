@@ -21,6 +21,33 @@
   margin: 0 auto;
 }
 
+/*
+ * With a bottom bar (P2.23), the shell is exactly as tall as the screen and only
+ * .shell-scroll, between the title and the bar, scrolls. When the page itself
+ * scrolled, the iPhone's bounce at its end took the bar along. Screens without
+ * a bar still scroll the page, which iOS handles best with the keyboard open.
+ */
+.shell-with-bar {
+  height: 100dvh;
+}
+
+/* A finger on the title or the bar: the page has nothing to scroll, so no bounce either. */
+html:has(.shell-with-bar) {
+  overscroll-behavior-y: none;
+}
+
+.shell-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior-y: contain; /* bounces itself, without passing it on to the page */
+}
+
+/* iOS only bounces what can scroll, so there is always 1px to scroll. */
+.shell-scroll > .shell-main {
+  min-height: calc(100% + 1px);
+}
+
 .shell-bar {
   display: flex;
   align-items: center;
@@ -97,7 +124,7 @@
   padding: var(--space-3) var(--space-4) var(--space-6);
 }
 
-.shell-main:last-child {
+.shell > .shell-main:last-child {
   padding-bottom: calc(env(safe-area-inset-bottom) + var(--space-6));
 }
 
@@ -124,16 +151,8 @@
   font-weight: var(--weight-semibold);
 }
 
-/*
- * Stays on screen while .shell-main scrolls behind it. Sticky, not fixed: it
- * keeps its own space in the page, so the end of the content is never hidden
- * and nothing needs to know the bar's height. Solid background, so scrolled
- * text doesn't show through. Below the toast (z-index 10).
- */
+/* Below .shell-scroll, so it never moves and never hides the end of the content. */
 .shell-bottom {
-  position: sticky;
-  bottom: 0;
-  z-index: 5;
   padding: var(--space-3) var(--space-4) calc(env(safe-area-inset-bottom) + var(--space-2));
   background: var(--bg);
   border-top: 1px solid var(--line);

@@ -20,8 +20,8 @@ Session handoff notes. Claude starts each session with no memory of the last one
 ---
 
 ## 2027-01-01 — P2.23: Keep the bottom bar still
-**Done:** `overscroll-behavior-y: none` on `html` in `src/ui/theme.css`, so the iPhone no longer bounces the page and the bottom bar with it (Cole's request, from a screen recording). A test in `theme.test.ts` keeps the rule there, seen failing first. SPEC updated. P2.23 checked off.
-**Broke / learned:** Chromium has no such bounce, so nothing here can show the bug or the fix; only the iPhone can. 👤 Pull Home and the Library past the top and the bottom: the bar should stay put. If it still moves, the next step is to scroll only the part between the title and the bar.
+**Done:** on Home and the Library only the part between the title and the bar scrolls (`.shell-scroll` in `Shell`), so the iPhone's bounce stays in the content and the bar doesn't move (Cole's request, from a screen recording). `src/ui/pageScroller.ts` says what scrolls; the kept place in the Library (`navigation.ts`) and the Up next drag ask it instead of `window`. Other screens scroll as before. SPEC updated. Tests seen failing first. Browser check (Chromium, touch) at 393×852 and 375×667 with the sample data: bar and title stay put, back to the same place in the Library, a drag that scrolls at the edge, a pop-up covers the bar. P2.23 checked off.
+**Broke / learned:** the first version turned the bounce off everywhere; Cole tried it and missed the bounce. Chromium has no such bounce, so only the iPhone can show it. 👤 On Home and the Library, pull past the top and the bottom: the content bounces, the title and the bar don't move. Also drag a game in Up next.
 **Next:** P4a.7 (Game Detail: entries timeline; decide plan notes with checkboxes first).
 
 ## 2027-01-01 — P4a.6: Game Detail, sessions and clock times

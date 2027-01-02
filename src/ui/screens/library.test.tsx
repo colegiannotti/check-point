@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { getAppData } from '../../data'
 import type { Game, LifecycleStage } from '../../logic'
 import App from '../App'
+import { pageScroller } from '../pageScroller'
 
 // The Library through the whole app (P4a.2).
 
@@ -116,9 +117,10 @@ test('holding a finished game says why it stays unpinned', async () => {
 })
 
 describe('dragging in Up next', () => {
-  // happy-dom has no layout: give the rows one, 60 px each.
+  // happy-dom has no layout: give the rows one, 60 px each, all in sight.
   beforeEach(() => {
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      if (this === pageScroller()) return new DOMRect(0, 0, 300, 800)
       const index = this.tagName === 'LI' ? Array.from(this.parentElement!.children).indexOf(this) : 0
       return new DOMRect(0, 300 + index * 60, 300, 60)
     })

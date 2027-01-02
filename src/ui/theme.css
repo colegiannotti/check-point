@@ -94,15 +94,6 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/*
- * iOS stretches the page past its end and springs it back, even when it fits
- * the screen, and everything in it moves along, also the bar at the bottom
- * (.shell-bottom is sticky). This turns that off. Scrolling itself stays.
- */
-html {
-  overscroll-behavior-y: none;
-}
-
 h1,
 h2,
 h3,

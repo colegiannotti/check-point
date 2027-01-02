@@ -120,8 +120,8 @@ Goal: SPEC development stage 2. Home, Log Entry and sessions working on sample d
   Done when: a note saved on the phone shows up in Dropbox by itself, and that file imports again. (👤 Cole registers the Dropbox app, connects on the phone and checks both.)
 - [x] **P2.22 Weekly check-in.** (Cole's request, 2027-01-01; done before P4a.11, because the two other ways to log don't fit how he plays now.) A third "How I log" choice, "Once a week": one list of clock times per week. Rules: SPEC.md, Sessions and playtime. Dexie version 8, export version 8, import migration.
   Done when: Home asks from the chosen day until it's done or skipped; one Done saves several games and Undo takes it back; Home shows what the week came to; data and backups from the previous version still load (tests). (👤 Cole checks on the phone: typing in the boxes, and Done with the keyboard open.)
-- [x] **P2.23 Keep the bottom bar still.** (Cole's request, 2027-01-01; done before P4a.7.) Turn off the iPhone's page bounce, which moved the bar along with the page.
-  Done when: pulling the page past its end on the iPhone doesn't move the bar. (👤 Cole checks on the phone.)
+- [x] **P2.23 Keep the bottom bar still.** (Cole's request, 2027-01-01; done before P4a.7.) On Home and the Library only the part between the title and the bar scrolls, so the iPhone's bounce no longer takes the bar along.
+  Done when: pulling the content past its end on the iPhone bounces the content and doesn't move the bar. (👤 Cole checks on the phone.)
 - [ ] **P2.13 👤 Prototype review.** Cole uses it for real for a few sessions. Runs alongside Phase 4a; it doesn't block it.
   Done when: findings are written to PROGRESS.md and new questions are added to SPEC.md Open questions.
 
