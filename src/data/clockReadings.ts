@@ -22,8 +22,7 @@ export interface ClockReadingCommands {
   /**
    * Save a clock time. One that looks wrong next to the run's clock time before
    * it, or after it, is refused with a ClockDoubtError, unless clockConfirmed.
-   * `readAt` is when I
-   * read it off the game, if that isn't its takenAt.
+   * `readAt` is when I read it off the game, if that isn't its takenAt.
    */
   record(input: NewRecord<'clockReadings'>, options?: ClockOptions & { readAt?: Timestamp }): Promise<ClockReading>
   /**
